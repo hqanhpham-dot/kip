@@ -1,3 +1,4 @@
+import type React from "react";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { SimulationBanner } from "@/components/simulation-banner";
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#f7f7f2", width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" className={`${beVietnamPro.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-paper text-ink">
