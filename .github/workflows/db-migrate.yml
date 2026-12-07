@@ -1,0 +1,21 @@
+name: Database migrate
+
+# Chạy tay: Actions → Database migrate → Run workflow.
+# Cần secret SUPABASE_DB_URL (Supabase → Connect → Session pooler), đặt trong
+# Settings → Secrets and variables → Actions. Secret không bao giờ nằm trong code.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Áp migration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: ./scripts/migrate.sh

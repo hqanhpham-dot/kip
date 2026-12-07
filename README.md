@@ -35,6 +35,7 @@ npm run build && npm run check:secrets
 - [Kiến trúc](docs/architecture.md)
 - [Cách test](docs/testing.md)
 - [Quyết định kỹ thuật](docs/decisions/)
+- [Deploy](docs/deploy.md)
 
 ## Ngăn xếp
 
