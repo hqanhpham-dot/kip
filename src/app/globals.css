@@ -1,26 +1,64 @@
 @import "tailwindcss";
 
+/*
+ * Token màu Kịp (bảng màu đã chốt 7/12/2026). Nguồn: design system Kịp, tokens.json.
+ * Quy tắc: nút chính nền teal, chữ đen (chữ trắng chỉ đạt 2:1).
+ * Chữ, link, viền ô đang chọn dùng teal đậm `primary-ink`.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f7f7f2;
+  --surface: #ffffff;
+  --sunk: #eeeee6;
+  --line: #e3e3d8;
+  --line-strong: #a1a187;
+  --ink: #090909;
+  --ink-body: #33332b;
+  --ink-muted: #5c5c48;
+  --ink-faint: #7a7a64;
+  --primary: #5cc8c8;
+  --primary-hover: #48b4b4;
+  --on-primary: #090909;
+  --primary-soft: #dcf3f3;
+  --primary-ink: #1d6e6e;
+  --success-mark: #93f828;
+  --caution: #efda10;
+  --caution-soft: #fdf6c4;
+  --caution-ink: #6b5f00;
+  --danger: #d01420;
+  --danger-soft: #fde3e4;
+  --danger-ink: #a3101a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-body: var(--ink-body);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-success-mark: var(--success-mark);
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
+  --color-caution-ink: var(--caution-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --font-sans: var(--font-be-vietnam-pro), system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary-ink);
+  outline-offset: 3px;
 }
