@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kịp
 
-## Getting Started
+**Báo kịp, giữ kịp.** Kịp giúp người vừa bị lừa chuyển tiền ghi lại vụ việc có cấu trúc để ngân hàng của chính họ tiếp nhận, và giúp nhân viên ngân hàng xử lý hồ sơ theo Sổ tay VNBA 71/QĐ-HHNH.
 
-First, run the development server:
+> **Đây là bản demo cho portfolio.** Dữ liệu giả, ngân hàng hư cấu ("Ngân hàng A (mô phỏng)"). Không có ngân hàng thật nào tích hợp với Kịp. Kịp không phong toả được tài khoản, không giữ hay lấy lại tiền, và không bao giờ hỏi mật khẩu, PIN hay OTP.
+
+## Trạng thái
+
+| Phase | Nội dung | Trạng thái |
+|---|---|---|
+| 5 | Nền tảng kỹ thuật: khung app, lược đồ dữ liệu + RLS, máy trạng thái, câu cấm, CI | Đang làm, chưa deploy |
+| 6 | Các luồng MVP theo hi-fi | Chưa bắt đầu |
+| 7 | Kiểm thử (E2E, a11y, Lighthouse, người dùng) | Chưa bắt đầu |
+| 8 | Deploy và case study | Chưa bắt đầu |
+
+## Chạy trên máy
 
 ```bash
+npm ci
+cp .env.example .env.local   # điền khoá Supabase khi có dự án
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Kiểm tra
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint && npm run typecheck
+npm test            # logic thuần: máy trạng thái, câu cấm, ngày làm việc, Mẫu 01
+npm run test:db     # cần Postgres 16, xem docs/testing.md
+npm run build && npm run check:secrets
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tài liệu
 
-## Learn More
+- [Kiến trúc](docs/architecture.md)
+- [Cách test](docs/testing.md)
+- [Quyết định kỹ thuật](docs/decisions/)
 
-To learn more about Next.js, take a look at the following resources:
+## Ngăn xếp
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16 (App Router) + TypeScript, Tailwind CSS 4, Supabase (Postgres + RLS, Auth, Storage), Zod, Vitest, GitHub Actions, Vercel. Tất cả dùng gói miễn phí.
