@@ -1,0 +1,299 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import { useDemoSession } from "@/lib/demo-session";
+import { Button, ErrorBox, Loading, inputCls } from "@/components/ui";
+import { Badge, StaffShell } from "@/components/staff-shell";
+import { EvidenceList } from "@/components/evidence-upload";
+import { EVENT_LABELS, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type TxRow } from "@/lib/case-types";
+import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow } from "@/lib/staff";
+import { applyTransition, statusPair, TRANSITIONS, type TransitionId } from "@/domain/case-state";
+import { findBannedPhrases } from "@/domain/banned-phrases";
+import { referenceMilestones, type DeadlineRule } from "@/domain/business-days";
+import { formatDateTime, formatTime, formatVnd, groupAccount } from "@/lib/format";
+
+const ACTION_LABEL: Partial<Record<TransitionId, string>> = {
+  T2: "Tiếp nhận hồ sơ", T4: "Yêu cầu khách bổ sung", T3: "Từ chối tiếp nhận", T5: "Xác nhận đã đủ phần bổ sung",
+  T6: "Ghi nhận bước gửi yêu cầu hỗ trợ", T7: "Ghi nhận phản hồi từ ngân hàng nhận tiền", T8: "Đóng hồ sơ với kết quả", T9: "Đóng sớm",
+};
+const DECLINE_REASONS: Record<string, string> = {
+  not_customer: "Người khai không phải khách hàng của ngân hàng", out_of_scope: "Không thuộc phạm vi theo quy định của ngân hàng", other: "Khác",
+};
+const CLOSE_EARLY: Record<string, string> = {
+  duplicate: "Trùng với hồ sơ khác", customer_withdrew: "Khách rút yêu cầu", not_eligible: "Không đủ điều kiện theo quy định ngân hàng sau khi xem xét",
+};
+const RECORD_ONLY: { event: string; label: string }[] = [
+  { event: "owner.verified", label: "Đã xác minh chủ tài khoản" },
+  { event: "police_doc.received", label: "Đã nhận giấy tờ công an" },
+];
+
+function defaultText(id: TransitionId, f: Record<string, string>): string {
+  const now = new Date().toISOString();
+  switch (id) {
+    case "T2": return TRANSITIONS.T2.customerText.replace("{time}", formatTime(now));
+    case "T3": return TRANSITIONS.T3.customerText.replace("{reason}", f.explain || "…");
+    case "T4": return TRANSITIONS.T4.customerText.replace("{items}", f.items || "…").replace("{due}", f.due || "…");
+    case "T5": return TRANSITIONS.T5.customerText;
+    case "T6": return TRANSITIONS.T6.customerText.replace("{date}", f.day_t ? f.day_t.split("-").reverse().join("/") : "…");
+    default: return f.text ?? "";
+  }
+}
+
+export function View() {
+  const { id } = useParams<{ id: string }>();
+  const { session, error } = useDemoSession();
+  const [c, setC] = useState<CaseRow | null>(null);
+  const [txs, setTxs] = useState<TxRow[]>([]);
+  const [events, setEvents] = useState<EventRow[]>([]);
+  const [rules, setRules] = useState<DeadlineRule[]>([]);
+  const [dialog, setDialog] = useState<TransitionId | null>(null);
+  const [f, setF] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [dlgErr, setDlgErr] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!session) return;
+    const { sb } = session;
+    const [cs, ts, es, rs] = await Promise.all([
+      sb.from("cases").select("*").eq("id", id).maybeSingle(),
+      sb.from("case_transactions").select("*").eq("case_id", id).order("created_at"),
+      sb.from("case_events").select("*").eq("case_id", id).order("id"),
+      sb.from("deadline_rules").select("*").is("bank_id", null),
+    ]);
+    setC(cs.data as CaseRow);
+    setTxs((ts.data as TxRow[]) ?? []);
+    setEvents((es.data as EventRow[]) ?? []);
+    setRules(((rs.data as Record<string, unknown>[]) ?? []).map((r) => ({
+      key: r.key as string, label: r.label as string, businessDays: r.business_days as number, startEvent: "case.interbank_request_recorded",
+      source: { document: r.source_document as string, article: r.source_article as string, effectiveFrom: r.effective_from as string },
+      version: r.version as number, confirmation: r.confirmation as DeadlineRule["confirmation"],
+    })));
+    const ev = (es.data as EventRow[]) ?? [];
+    if (cs.data && !ev.some((e) => e.event === "case.opened_by_staff")) {
+      await sb.rpc("record_case_event", { p_case: id, p_event: "case.opened_by_staff", p_as: "staff" });
+    }
+  }, [session, id]);
+  // Tải hồ sơ khi có phiên demo.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { load(); }, [load]);
+
+  const allowed = useMemo(() => {
+    if (!c) return [] as TransitionId[];
+    return (Object.keys(ACTION_LABEL) as TransitionId[]).filter((t) => applyTransition(c.state, t, "bank_staff", c.previous_state).ok);
+  }, [c]);
+
+  if (error) return <ErrorBox>{error}</ErrorBox>;
+  if (!c) return <Loading />;
+
+  const comp = caseCompleteness(txs);
+  const total = txs.reduce((s, t) => s + Number(t.amount_vnd), 0);
+  const pair = statusPair(c.state);
+  const lastCustomerText = [...events].reverse().find((e) => e.visible_to_customer && e.customer_text)?.customer_text;
+  const interbank = [...events].reverse().find((e) => e.event === "case.interbank_request_recorded");
+  const dayT = interbank?.payload?.day_t as string | undefined;
+  const milestones = dayT ? referenceMilestones(dayT, rules, []) : [];
+  const preview = dialog ? defaultText(dialog, f) : "";
+  const banned = dialog ? findBannedPhrases(preview, { accepted: !["submitted_to_kip"].includes(c.state) }) : [];
+  const needsOwner = c.filed_by === "on_behalf" && !c.owner_contacted;
+
+  function required(): string | null {
+    switch (dialog) {
+      case "T3": return !f.reason ? "Chọn lý do từ chối." : (f.explain ?? "").trim().length < 5 ? "Viết câu giải thích cho khách." : null;
+      case "T4": return !(f.items ?? "").trim() ? "Ghi rõ khách cần bổ sung gì." : !(f.due ?? "").trim() ? "Ghi hạn bổ sung do ngân hàng đặt." : null;
+      case "T6": return !f.day_t ? "Chọn ngày gửi yêu cầu (ngày T)." : !(f.bank ?? "").trim() ? "Ghi ngân hàng nhận tiền." : null;
+      case "T7": case "T8": return (f.text ?? "").trim().length < 5 ? "Viết câu khách sẽ đọc." : null;
+      case "T9": return !f.reason ? "Chọn lý do đóng sớm." : (f.text ?? "").trim().length < 5 ? "Viết câu giải thích cho khách." : null;
+      case "T2": return needsOwner ? "Hồ sơ khai hộ: ghi nhận đã liên hệ chủ tài khoản trước." : null;
+      default: return null;
+    }
+  }
+
+  async function submit() {
+    if (!session || !c || !dialog) return;
+    const r = required();
+    if (r) { setDlgErr(r); return; }
+    if (banned.length) { setDlgErr(`Câu có cụm từ không được dùng: “${banned[0].match}”. ${banned[0].why}`); return; }
+    setBusy(true); setDlgErr(null);
+    const payload: Record<string, string> = {};
+    if (f.reason) payload.reason = f.reason;
+    if (f.items) payload.items = f.items;
+    if (f.due) payload.due = f.due;
+    if (f.day_t) payload.day_t = f.day_t;
+    if (f.bank) payload.receiving_bank = f.bank;
+    if (f.summary) payload.summary = f.summary;
+    const { error: e } = await session.sb.rpc("transition_case", { p_case: c.id, p_transition: dialog, p_as: "staff", p_customer_text: preview, p_payload: payload });
+    setBusy(false);
+    if (e) { setDlgErr(e.message.includes("banned_phrase") ? "Câu có cụm từ không được dùng." : `Chưa lưu được: ${e.message}`); return; }
+    setDialog(null); setF({}); await load();
+  }
+
+  async function record(event: string) {
+    if (!session) return;
+    await session.sb.rpc("record_case_event", { p_case: id, p_event: event, p_as: "staff" });
+    await load();
+  }
+
+  return (
+    <StaffShell>
+      <Link href="/nhan-vien" className="text-sm font-medium text-primary-ink">← Danh sách hồ sơ</Link>
+      <div className="mt-3 grid gap-8 xl:grid-cols-[1fr_300px]">
+        <div className="min-w-0">
+          {/* 1. Tổng quan */}
+          <section>
+            <p className="text-sm text-ink-muted">{c.code} {c.is_sample ? "· hồ sơ mẫu" : "· hồ sơ bạn vừa khai"}</p>
+            <h1 className="mt-1 text-xl font-semibold leading-snug">
+              {c.contact_name ?? "Khách"} chuyển {formatVnd(total)} sau khi bị lừa ({SCAM_TYPES[c.scam_type ?? "other"]?.toLowerCase()}).
+            </h1>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-[6px] bg-surface px-4 py-3 ring-1 ring-line"><p className="text-xs text-ink-muted">Kịp</p><p className="font-semibold">{pair.kip}</p></div>
+              <div className="rounded-[6px] bg-surface px-4 py-3 ring-1 ring-line"><p className="text-xs text-ink-muted">Ngân hàng A (mô phỏng)</p><p className="font-semibold">{pair.bank}</p></div>
+            </div>
+            {c.filed_by === "on_behalf" && (
+              <p className="mt-3 text-sm"><Badge tone="neutral">Khai hộ</Badge> Chủ tài khoản: <b>{c.owner_name}</b> ({RELATIONS[c.owner_relation ?? "other"]} khai hộ). {c.owner_contacted ? "Đã liên hệ chủ tài khoản." : "Cần liên hệ chủ tài khoản trước khi tiếp nhận."}</p>
+            )}
+            <p className="mt-3 text-sm leading-relaxed text-ink-body">{c.description}</p>
+          </section>
+
+          {/* 2. Thông tin giao dịch */}
+          <section className="mt-8">
+            <h2 className="flex items-center gap-2 font-semibold">Thông tin giao dịch (trường Mẫu 01) <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge></h2>
+            {txs.map((t, i) => {
+              const st = Object.fromEntries(form01ForRow(t).map((x) => [x.field, x.status]));
+              const tag = (s: string) => <Badge tone={s === "complete" ? "ok" : s === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[s as keyof typeof COMPLETENESS_LABEL]}</Badge>;
+              const rows: [string, string, string][] = [
+                ["Ngày giờ", `${t.tx_date.split("-").reverse().join("/")} ${t.time_kind === "exact" ? t.time_from.slice(0, 5) : "· khách không nhớ giờ"}`, "complete"],
+                ["Số tiền", formatVnd(Number(t.amount_vnd)), "complete"],
+                ["Tài khoản chuyển", `•••• ${t.sender_account_last4} (tra số đầy đủ trong hồ sơ khách)`, "bank_lookup"],
+                ["Tài khoản nhận", t.receiving_account ? groupAccount(t.receiving_account) : t.has_receipt_image ? "Chưa biết · có ảnh biên lai" : "Chưa biết", st.receiving_account],
+                ["Ngân hàng nhận", t.receiving_bank ?? "Chưa biết", st.receiving_bank],
+                ["Mã giao dịch", t.trace_code ?? "Chưa biết", st.trace_code],
+              ];
+              return (
+                <table key={t.id} className="mt-3 w-full text-left text-sm">
+                  {txs.length > 1 && <caption className="pb-1 text-left text-xs text-ink-muted">Giao dịch {i + 1}</caption>}
+                  <tbody>{rows.map(([k, v, s]) => (
+                    <tr key={k} className="border-b border-line"><th className="w-40 py-2 pr-3 font-medium text-ink-muted">{k}</th><td className="py-2 pr-3 tabular-nums">{v}</td><td className="w-[200px] py-2">{tag(s)}</td></tr>
+                  ))}</tbody>
+                </table>
+              );
+            })}
+          </section>
+
+          {/* 3. Bằng chứng */}
+          <section className="mt-8"><h2 className="font-semibold">Bằng chứng</h2><EvidenceList caseId={c.id} /></section>
+
+          {/* 4. Lịch sử xử lý */}
+          <section className="mt-8">
+            <h2 className="font-semibold">Lịch sử xử lý</h2>
+            <table className="mt-2 w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-ink-muted"><tr className="border-b border-line"><th className="py-2 pr-3">Lúc</th><th className="py-2 pr-3">Sự kiện</th><th className="py-2 pr-3">Ai</th><th className="py-2">Loại</th></tr></thead>
+              <tbody>{events.map((e) => (
+                <tr key={e.id} className="border-b border-line align-top">
+                  <td className="whitespace-nowrap py-2 pr-3 tabular-nums">{formatDateTime(e.created_at)}</td>
+                  <td className="py-2 pr-3">{EVENT_LABELS[e.event] ?? e.event}{e.customer_text && <div className="text-xs text-ink-muted">Khách đọc: {e.customer_text}</div>}</td>
+                  <td className="py-2 pr-3">{e.actor_kind === "bank_staff" ? "Nhân viên" : e.actor_kind === "customer" ? "Khách" : "Hệ thống"}</td>
+                  <td className="py-2">{e.transition_id ? <Badge tone="neutral">Đổi trạng thái {e.transition_id}</Badge> : <Badge tone="lookup">Chỉ ghi nhận</Badge>}{e.manual_record && <div className="mt-1 text-xs text-ink-muted">ghi nhận thủ công</div>}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+            <p className="mt-2 text-xs text-ink-muted">Nhật ký không sửa, không xoá được.</p>
+          </section>
+
+          {/* 5. Hành động tiếp theo */}
+          <section id="xu-ly" className="mt-8 rounded-[6px] bg-sunk px-4 py-4">
+            <h2 className="font-semibold">Hành động tiếp theo</h2>
+            <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">Đổi trạng thái hồ sơ</p>
+            {allowed.length === 0 ? <p className="mt-1 text-sm text-ink-muted">Không còn bước nào. Hồ sơ đã kết thúc.</p> : (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {allowed.map((t) => (
+                  <Button key={t} variant={t === "T3" ? "secondary" : allowed[0] === t ? "primary" : "secondary"} className={t === "T3" ? "text-danger-ink" : ""}
+                    onClick={() => { setDialog(t); setF(t === "T6" ? { bank: txs[0]?.receiving_bank ?? "" } : {}); setDlgErr(null); }}>{ACTION_LABEL[t]}…</Button>
+                ))}
+              </div>
+            )}
+            <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-ink-muted">Chỉ ghi nhận, không đổi trạng thái</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {needsOwner && <Button variant="secondary" onClick={() => record("owner.contacted")}>Đã liên hệ chủ tài khoản</Button>}
+              {RECORD_ONLY.map((r) => <Button key={r.event} variant="secondary" disabled={!["accepted_by_bank", "interbank_request_recorded", "response_recorded", "info_requested", "submitted_to_kip"].includes(c.state)} onClick={() => record(r.event)}>{r.label}</Button>)}
+            </div>
+          </section>
+        </div>
+
+        <aside className="space-y-5 xl:sticky xl:top-4 xl:self-start">
+          <div className="rounded-[6px] bg-surface px-4 py-3 ring-1 ring-line">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Khách đang thấy</p>
+            <p className="mt-1 text-sm">{lastCustomerText ?? "—"}</p>
+          </div>
+          <div className="rounded-[6px] bg-surface px-4 py-3 ring-1 ring-line">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Mốc tham khảo</p>
+            {milestones.length === 0 ? <p className="mt-1 text-sm text-ink-muted">Hiện sau khi ghi nhận bước gửi yêu cầu hỗ trợ (ngày T).</p> : (
+              <ul className="mt-1 space-y-2 text-sm">{milestones.map((m) => <li key={m.ruleKey}><b className="tabular-nums">{m.date.split("-").reverse().join("/")}</b> · {m.label}<div className="text-xs text-ink-muted">{m.caveat}. Chưa tính ngày nghỉ lễ.</div></li>)}</ul>
+            )}
+          </div>
+          <a href="#xu-ly" className="block text-sm font-medium text-primary-ink">Đến phần xử lý ↓</a>
+        </aside>
+      </div>
+
+      {dialog && (
+        <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[6px] bg-surface p-5">
+            <h2 id="dlg-title" className="text-lg font-semibold">{ACTION_LABEL[dialog]} · {c.code}</h2>
+            {dialog === "T3" && (
+              <>
+                <label className="mt-4 block text-sm font-semibold" htmlFor="reason">Lý do (bắt buộc)</label>
+                <select id="reason" className={`${inputCls()} mt-2`} value={f.reason ?? ""} onChange={(e) => setF({ ...f, reason: e.target.value })}>
+                  <option value="">Chọn lý do</option>{Object.entries(DECLINE_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+                <label className="mt-4 block text-sm font-semibold" htmlFor="explain">Giải thích cho khách và việc khách có thể làm</label>
+                <textarea id="explain" rows={3} className={`${inputCls()} mt-2 py-2`} value={f.explain ?? ""} onChange={(e) => setF({ ...f, explain: e.target.value })} />
+              </>
+            )}
+            {dialog === "T4" && (
+              <>
+                <label className="mt-4 block text-sm font-semibold" htmlFor="items">Khách cần bổ sung</label>
+                <input id="items" className={`${inputCls()} mt-2`} value={f.items ?? ""} onChange={(e) => setF({ ...f, items: e.target.value })} placeholder="ví dụ: ảnh biên lai giao dịch" />
+                <label className="mt-4 block text-sm font-semibold" htmlFor="due">Hạn do ngân hàng đặt</label>
+                <input id="due" className={`${inputCls()} mt-2`} value={f.due ?? ""} onChange={(e) => setF({ ...f, due: e.target.value })} placeholder="ví dụ: 17:00 ngày 9/12" />
+              </>
+            )}
+            {dialog === "T6" && (
+              <>
+                <label className="mt-4 block text-sm font-semibold" htmlFor="dayt">Ngày gửi yêu cầu (ngày T)</label>
+                <input id="dayt" type="date" className={`${inputCls()} mt-2`} value={f.day_t ?? ""} onChange={(e) => setF({ ...f, day_t: e.target.value })} />
+                <label className="mt-4 block text-sm font-semibold" htmlFor="rbank">Ngân hàng nhận tiền</label>
+                <input id="rbank" className={`${inputCls()} mt-2`} value={f.bank ?? ""} onChange={(e) => setF({ ...f, bank: e.target.value })} />
+                <p className="mt-2 text-xs text-ink-muted">Kênh: mô phỏng. Kịp không gửi gì đi; đây là ghi nhận thủ công.</p>
+              </>
+            )}
+            {dialog === "T9" && (
+              <>
+                <label className="mt-4 block text-sm font-semibold" htmlFor="reason9">Lý do (bắt buộc)</label>
+                <select id="reason9" className={`${inputCls()} mt-2`} value={f.reason ?? ""} onChange={(e) => setF({ ...f, reason: e.target.value })}>
+                  <option value="">Chọn lý do</option>{Object.entries(CLOSE_EARLY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </>
+            )}
+            {(dialog === "T7" || dialog === "T8" || dialog === "T9") && (
+              <>
+                <label className="mt-4 block text-sm font-semibold" htmlFor="text">Câu khách sẽ đọc</label>
+                <textarea id="text" rows={3} className={`${inputCls()} mt-2 py-2`} value={f.text ?? ""} onChange={(e) => setF({ ...f, text: e.target.value })} />
+              </>
+            )}
+            <div className="mt-5 rounded-[6px] bg-sunk px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Khách sẽ đọc</p>
+              <p className="mt-1 text-sm">{preview || "—"}</p>
+              {banned.length > 0 && <p className="mt-2 text-sm font-medium text-danger-ink">Có cụm từ không được dùng: &ldquo;{banned[0].match}&rdquo;</p>}
+            </div>
+            {dlgErr && <p role="alert" className="mt-3 text-sm font-medium text-danger-ink">{dlgErr}</p>}
+            <p className="mt-3 text-xs text-ink-muted">Thao tác này được ghi vào nhật ký với tên bạn và thời điểm, không sửa được.</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setDialog(null)}>Quay lại</Button>
+              <Button variant={dialog === "T3" ? "danger" : "primary"} disabled={busy} onClick={submit}>{busy ? "Đang lưu…" : ACTION_LABEL[dialog]}</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </StaffShell>
+  );
+}

@@ -42,6 +42,10 @@ export async function seedWorld(db: Client) {
   const sfx = randomUUID().slice(0, 8);
   const bankA = `bank-a-${sfx}`, bankOther = `bank-c-${sfx}`;
   for (const id of Object.values(ids)) await db.query("insert into auth.users (id) values ($1)", [id]);
+  // Khách A, B đã xác minh email liên hệ (mô phỏng); anonUser thì chưa.
+  for (const id of [ids.customerA, ids.customerB]) {
+    await db.query("insert into public.contact_verifications (user_id, email, verified_at) values ($1, $2, now())", [id, `${id.slice(0, 6)}@example.invalid`]);
+  }
   await db.query("insert into public.banks (id, name) values ($1, 'Ngân hàng A (mô phỏng)'), ($2, 'Ngân hàng C (mô phỏng)')", [bankA, bankOther]);
   await db.query(
     `insert into public.staff_members (user_id, bank_id, role, display_name) values
@@ -68,7 +72,9 @@ export async function createDraft(db: Client, customer: string, bank: string, op
   return c.id;
 }
 
-export const t = (caseId: string, id: string, text: string | null = null, payload: object = {}, key: string | null = null) => ({
-  sql: "select public.transition_case($1, $2, $3, $4::jsonb, $5) as state",
-  params: [caseId, id, text, JSON.stringify(payload), key],
+const CUSTOMER_TRANSITIONS = new Set(["T1", "T10"]);
+export const t = (caseId: string, id: string, text: string | null = null, payload: object = {}, key: string | null = null,
+                  as: "customer" | "staff" = CUSTOMER_TRANSITIONS.has(id) ? "customer" : "staff") => ({
+  sql: "select public.transition_case($1, $2, $3, $4, $5::jsonb, $6) as state",
+  params: [caseId, id, as, text, JSON.stringify(payload), key],
 });
