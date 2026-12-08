@@ -18,7 +18,8 @@ Next.js trên Vercel ── server-only: khoá bí mật cho job hệ thống
    ▼
 Supabase
    ├─ Postgres: bảng + RLS + hàm transition_case / record_case_event
-   ├─ Auth: phiên ẩn danh cho nháp; mã 6 số qua email cho xác minh email liên hệ
+   ├─ Auth: phiên ẩn danh (cần bật Anonymous sign-ins trong Supabase)
+   ├─ Hộp thư mô phỏng: mã 6 số xác minh email liên hệ nằm trong bảng demo_mailbox, không gửi email thật
    └─ Storage: bucket riêng tư `evidence`, link ký 10 phút
 ```
 
@@ -41,6 +42,12 @@ Supabase
 | S8 Đã đóng | `closed` |
 
 Gửi hai lần với cùng khoá gửi (`submit_key`) chỉ tạo một hồ sơ và một sự kiện.
+
+## Bản demo (Phase 6)
+
+- Mỗi trình duyệt có một phiên ẩn danh. `start_demo()` tạo một ngân hàng mô phỏng riêng ("Ngân hàng A (mô phỏng)") cho phiên đó, kèm 5 hồ sơ mẫu, và cho phiên đó vai nhân viên của ngân hàng ấy. Người xem đóng cả hai vai, nhưng không ai thấy dữ liệu của người khác (có test).
+- Vì một người giữ hai vai, `transition_case` và `record_case_event` nhận tham số `p_as` ('customer' | 'staff'); server vẫn kiểm tra người gọi thật sự giữ vai đó.
+- Xác minh email: `request_email_code` lưu hash mã (bcrypt), hết hạn 10 phút, khoá sau 5 lần sai, tối đa 5 lần xin mã mỗi giờ; mã được "gửi" vào `demo_mailbox`. Đây là xác minh email liên hệ, không phải danh tính.
 
 ## Nhật ký
 
