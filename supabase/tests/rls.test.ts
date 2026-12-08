@@ -121,8 +121,10 @@ describe("chuyển trạng thái phía server", () => {
 
   it("khách không tự tiếp nhận hồ sơ của mình", async () => {
     const id = await submitted();
-    const p = t(id, "T2");
-    await expect(as(db, user(w.customerA), p.sql, p.params)).rejects.toThrow(/wrong_actor|invalid_transition/);
+    const asCustomer = t(id, "T2", null, {}, null, "customer");
+    await expect(as(db, user(w.customerA), asCustomer.sql, asCustomer.params)).rejects.toThrow(/wrong_actor|invalid_transition/);
+    const asStaff = t(id, "T2");
+    await expect(as(db, user(w.customerA), asStaff.sql, asStaff.params)).rejects.toThrow(/forbidden/);
   });
 
   it("nhân viên ngân hàng khác không chuyển được", async () => {
@@ -152,7 +154,7 @@ describe("chuyển trạng thái phía server", () => {
     await as(db, user(w.customerA), s.sql, s.params);
     const p = t(id, "T2");
     await expect(as(db, user(w.staffA), p.sql, p.params)).rejects.toThrow(/owner_contact_required/);
-    await as(db, user(w.staffA), "select public.record_case_event($1, 'owner.contacted')", [id]);
+    await as(db, user(w.staffA), "select public.record_case_event($1, 'owner.contacted', 'staff')", [id]);
     const [r] = await as<{ state: string }>(db, user(w.staffA), p.sql, p.params);
     expect(r.state).toBe("accepted_by_bank");
   });

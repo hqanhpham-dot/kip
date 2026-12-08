@@ -1,0 +1,61 @@
+import { checkForm01, UNKNOWN, type FieldStatus, type Form01Check } from "@/domain/case-draft";
+import type { CaseRow, EventRow, TxRow } from "./case-types";
+
+export function form01ForRow(tx: TxRow): Form01Check[] {
+  return checkForm01({
+    date: tx.tx_date,
+    time: tx.time_kind === "exact" ? { kind: "exact", value: tx.time_from.slice(0, 5) } : { kind: "range", from: tx.time_from.slice(0, 5), to: (tx.time_to ?? "23:59").slice(0, 5) },
+    amountVnd: Number(tx.amount_vnd),
+    senderAccountLast4: tx.sender_account_last4,
+    receivingAccount: tx.receiving_account ?? UNKNOWN,
+    receivingBank: tx.receiving_bank ?? UNKNOWN,
+    traceCode: tx.trace_code ?? UNKNOWN,
+    hasReceiptImage: tx.has_receipt_image,
+  });
+}
+
+/** Một nhãn cho cả hồ sơ: Thiếu > Cần tra cứu nội bộ > Đủ. Tài khoản chuyển (4 số cuối) không tính, vì ngân hàng luôn tra. */
+export function caseCompleteness(txs: TxRow[]): { status: FieldStatus; detail: string[] } {
+  const checks = txs.flatMap(form01ForRow).filter((c) => c.field !== "sender_account");
+  const missing = checks.filter((c) => c.status === "missing").map((c) => c.label);
+  const lookup = checks.filter((c) => c.status === "bank_lookup").map((c) => c.label);
+  if (missing.length) return { status: "missing", detail: [...new Set(missing)] };
+  if (lookup.length) return { status: "bank_lookup", detail: [...new Set(lookup)] };
+  return { status: "complete", detail: [] };
+}
+
+export const COMPLETENESS_LABEL: Record<FieldStatus, string> = { complete: "Đủ", bank_lookup: "Cần tra cứu nội bộ", missing: "Thiếu" };
+
+export type Queue = "act" | "await_customer" | "await_interbank" | "done";
+export const QUEUE_LABEL: Record<Queue, string> = {
+  act: "Cần bạn xử lý", await_customer: "Chờ khách bổ sung", await_interbank: "Chờ phản hồi liên ngân hàng", done: "Đã đóng hoặc từ chối",
+};
+
+/** Hàng đợi theo ai đang phải làm việc tiếp theo (Phase 4). */
+export function queueOf(c: CaseRow, events: EventRow[]): Queue {
+  switch (c.state) {
+    case "closed": case "declined_by_bank": return "done";
+    case "interbank_request_recorded": return "await_interbank";
+    case "info_requested": {
+      const lastReq = [...events].reverse().find((e) => e.event === "case.info_requested");
+      const answered = events.some((e) => e.event === "case.info_submitted" && (!lastReq || e.id > lastReq.id));
+      return answered ? "act" : "await_customer";
+    }
+    default: return "act";
+  }
+}
+
+export function nextAction(c: CaseRow, q: Queue): string {
+  if (q === "done") return "—";
+  if (c.state === "submitted_to_kip") return c.filed_by === "on_behalf" && !c.owner_contacted ? "Liên hệ chủ tài khoản, rồi tiếp nhận" : "Xem và tiếp nhận";
+  if (c.state === "accepted_by_bank") return "Ghi nhận bước gửi yêu cầu hỗ trợ";
+  if (c.state === "info_requested") return q === "act" ? "Xem phần bổ sung của khách" : "Chờ khách";
+  if (c.state === "interbank_request_recorded") return "Ghi nhận khi ngân hàng nhận phản hồi";
+  if (c.state === "response_recorded") return "Đóng hồ sơ với kết quả";
+  return "—";
+}
+
+/** Thời điểm bắt đầu chờ: sự kiện gần nhất. */
+export function waitingSince(c: CaseRow, events: EventRow[]): string {
+  return events.length ? events[events.length - 1].created_at : (c.submitted_at ?? c.created_at);
+}
