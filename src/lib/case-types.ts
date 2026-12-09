@@ -167,6 +167,7 @@ export const EVENT_LABELS: Record<string, string> = {
   "case.withdraw_requested": "Khách yêu cầu rút hồ sơ",
   "case.info_submitted": "Khách đã gửi phần bổ sung",
   "message.posted": "Tin nhắn mới trong hồ sơ",
+  "case.link_set": "Nhân viên đánh dấu liên quan giữa hai hồ sơ",
   "case.correction": "Khách gửi đính chính",
   "owner.verified": "Ngân hàng đã xác minh chủ tài khoản",
   "owner.contacted": "Nhân viên đã liên hệ chủ tài khoản",
