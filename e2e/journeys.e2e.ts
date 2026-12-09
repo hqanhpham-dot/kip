@@ -126,7 +126,7 @@ test("hồ sơ trùng tài khoản nhận được gợi ý; trang không tìm t
   await fileCase(page, account);
   const second = await fileCase(page, account);
   await page.goto(`/nhan-vien/${second}`);
-  await expect(page.getByText("Cùng tài khoản nhận")).toBeVisible();
+  await expect(page.getByText(/^Cùng tài khoản nhận/).first()).toBeVisible();
   await page.getByRole("button", { name: "Liên quan", exact: true }).first().click();
   await expect(page.getByText("Đã đánh dấu: Liên quan").first()).toBeVisible();
 
