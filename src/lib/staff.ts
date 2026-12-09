@@ -31,8 +31,17 @@ export const QUEUE_LABEL: Record<Queue, string> = {
   act: "Cần bạn xử lý", await_customer: "Chờ khách bổ sung", await_interbank: "Chờ phản hồi liên ngân hàng", done: "Đã đóng hoặc từ chối",
 };
 
+/** Việc cuối cùng của khách là một tin nhắn, sau lần cuối nhân viên làm gì đó với hồ sơ: nhân viên cần trả lời. */
+export function customerWaitingReply(events: EventRow[]): boolean {
+  const lastCustomer = [...events].reverse().find((e) => e.actor_kind === "customer");
+  if (!lastCustomer || lastCustomer.event !== "message.posted") return false;
+  const lastStaff = [...events].reverse().find((e) => e.actor_kind === "bank_staff" && e.event !== "case.opened_by_staff");
+  return !lastStaff || lastCustomer.id > lastStaff.id;
+}
+
 /** Hàng đợi theo ai đang phải làm việc tiếp theo (Phase 4). */
 export function queueOf(c: CaseRow, events: EventRow[]): Queue {
+  if (c.state !== "closed" && c.state !== "declined_by_bank" && customerWaitingReply(events)) return "act";
   switch (c.state) {
     case "closed": case "declined_by_bank": return "done";
     case "interbank_request_recorded": return "await_interbank";
@@ -45,8 +54,9 @@ export function queueOf(c: CaseRow, events: EventRow[]): Queue {
   }
 }
 
-export function nextAction(c: CaseRow, q: Queue): string {
+export function nextAction(c: CaseRow, q: Queue, events: EventRow[] = []): string {
   if (q === "done") return "—";
+  if (customerWaitingReply(events)) return "Trả lời tin nhắn của khách";
   if (c.state === "submitted_to_kip") return c.filed_by === "on_behalf" && !c.owner_contacted ? "Liên hệ chủ tài khoản, rồi tiếp nhận" : "Xem và tiếp nhận";
   if (c.state === "accepted_by_bank") return "Ghi nhận bước gửi yêu cầu hỗ trợ";
   if (c.state === "info_requested") return q === "act" ? "Xem phần bổ sung của khách" : "Chờ khách";
@@ -58,4 +68,29 @@ export function nextAction(c: CaseRow, q: Queue): string {
 /** Thời điểm bắt đầu chờ: sự kiện gần nhất. */
 export function waitingSince(c: CaseRow, events: EventRow[]): string {
   return events.length ? events[events.length - 1].created_at : (c.submitted_at ?? c.created_at);
+}
+
+/** Ngưỡng chờ nội bộ do ngân hàng đặt (giờ đồng hồ). Không phải hạn theo luật. */
+export type ThresholdKind = "accept" | "reply" | "next_step";
+export const THRESHOLD_LABEL: Record<ThresholdKind, string> = {
+  accept: "Chờ tiếp nhận", reply: "Khách đã trả lời hoặc nhắn, chờ nhân viên", next_step: "Đã tiếp nhận hoặc có phản hồi, chờ bước tiếp theo",
+};
+
+/** Hồ sơ đang chờ nhân viên ở loại ngưỡng nào (null: không chờ nhân viên). */
+export function thresholdKindOf(c: CaseRow, events: EventRow[]): ThresholdKind | null {
+  const q = queueOf(c, events);
+  if (q !== "act") return null;
+  if (customerWaitingReply(events) || c.state === "info_requested") return "reply";
+  if (c.state === "submitted_to_kip") return "accept";
+  if (c.state === "accepted_by_bank" || c.state === "response_recorded") return "next_step";
+  return null;
+}
+
+/** Số giờ quá ngưỡng (làm tròn xuống), hoặc null nếu chưa quá hay không có ngưỡng. */
+export function overThreshold(c: CaseRow, events: EventRow[], thresholds: Partial<Record<ThresholdKind, number>>, now: number): { kind: ThresholdKind; hours: number; over: number } | null {
+  const kind = thresholdKindOf(c, events);
+  const limit = kind ? thresholds[kind] : undefined;
+  if (!kind || !limit) return null;
+  const waited = (now - new Date(waitingSince(c, events)).getTime()) / 3_600_000;
+  return waited > limit ? { kind, hours: limit, over: Math.floor(waited - limit) } : null;
 }

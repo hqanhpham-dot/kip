@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useDemoSession } from "@/lib/demo-session";
 import { StatusPair, StatusTrack } from "@/components/status-pair";
 import { Button, ErrorBox, Loading, Note, inputCls } from "@/components/ui";
-import { EvidenceUpload } from "@/components/evidence-upload";
-import { EVENT_LABELS, OUTCOMES, type CaseRow, type EventRow } from "@/lib/case-types";
+import { EvidenceUpload, uploadEvidence } from "@/components/evidence-upload";
+import { MessageThread, messageError } from "@/components/message-thread";
+import { hasCardNumber } from "@/domain/sensitive-input";
+import { EVENT_LABELS, EVIDENCE_KINDS, OUTCOMES, type CaseRow, type EventRow } from "@/lib/case-types";
 import { formatDateTime, formatTime, formatVnd } from "@/lib/format";
 import { TRANSITIONS } from "@/domain/case-state";
 
@@ -18,7 +20,10 @@ export function View() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [bankName, setBankName] = useState("Ngân hàng A (mô phỏng)");
   const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"none" | "info" | "withdraw">("none");
+  const [panel, setPanel] = useState<"none" | "withdraw">("none");
+  const [answers, setAnswers] = useState<Record<number, { text: string; file: File | null; kind: string }>>({});
+  const [ansErr, setAnsErr] = useState<string | null>(null);
+  const [threadKey, setThreadKey] = useState(0);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -50,6 +55,14 @@ export function View() {
   const infoReq = c.state === "info_requested" ? [...events].reverse().find((e) => e.event === "case.info_requested") : null;
   // Khách đã trả lời yêu cầu gần nhất: không còn là "việc của bạn" nữa.
   const infoAnswered = !!infoReq && events.some((e) => e.event === "case.info_submitted" && e.id > infoReq.id);
+  // Danh sách mục ngân hàng cần (bản cũ chỉ có một chuỗi items).
+  const itemsOf = (e: EventRow | undefined | null): string[] => {
+    const list = e?.payload?.item_list;
+    if (Array.isArray(list)) return list as string[];
+    return typeof e?.payload?.items === "string" ? [e.payload.items as string] : [];
+  };
+  const reqItems = itemsOf(infoReq);
+  const itemLabel = (reqId: number, i: number) => itemsOf(events.find((e) => e.id === reqId))[i];
   const due = typeof infoReq?.payload?.due === "string" ? (infoReq.payload.due as string).split("-").reverse().join("/") : null;
 
   async function makeRecovery() {
@@ -61,7 +74,33 @@ export function View() {
     await load();
   }
 
-  async function act(kind: "info" | "withdraw") {
+  async function answerItems() {
+    if (!session || !c || !infoReq) return;
+    const missing = reqItems.findIndex((_, i) => !(answers[i]?.text.trim() || answers[i]?.file));
+    if (missing >= 0) { setAnsErr(`Mục ${missing + 1} chưa có câu trả lời hoặc tệp. Nếu bạn không có, hãy ghi "Tôi không có".`); return; }
+    if (reqItems.some((_, i) => hasCardNumber(answers[i]?.text ?? ""))) { setAnsErr(messageError("card_number")); return; }
+    setBusy(true); setAnsErr(null);
+    try {
+      for (let i = 0; i < reqItems.length; i++) {
+        const a = answers[i];
+        const { data, error: e } = await session.sb.rpc("post_case_message", {
+          p_case: c.id, p_body: a.text.trim() || "Đã đính kèm một tệp.", p_as: "customer", p_request: infoReq.id, p_item: i,
+        });
+        if (e) { setAnsErr(messageError(e.message)); return; }
+        if (a.file) {
+          const fe = await uploadEvidence(c.id, a.file, a.kind, data as number);
+          if (fe) { setAnsErr(`Mục ${i + 1}: ${fe}`); return; }
+        }
+      }
+      const { error: e } = await session.sb.rpc("record_case_event", {
+        p_case: c.id, p_event: "case.info_submitted", p_as: "customer", p_customer_text: "Bạn đã gửi phần bổ sung.", p_payload: { request_event_id: infoReq.id },
+      });
+      if (e) { setAnsErr("Chưa gửi được. Thử lại sau."); return; }
+      setAnswers({}); setThreadKey((k) => k + 1); await load();
+    } finally { setBusy(false); }
+  }
+
+  async function act(kind: "withdraw") {
     if (!session || !c) return;
     setBusy(true); setMsg(null);
     try {
@@ -70,8 +109,8 @@ export function View() {
         if (e) throw e;
       } else {
         const { error: e } = await session.sb.rpc("record_case_event", {
-          p_case: c.id, p_event: kind === "info" ? "case.info_submitted" : "case.withdraw_requested", p_as: "customer",
-          p_customer_text: kind === "info" ? "Bạn đã gửi phần bổ sung." : "Bạn đã yêu cầu rút hồ sơ. Ngân hàng sẽ xem xét.", p_payload: { note: text },
+          p_case: c.id, p_event: "case.withdraw_requested", p_as: "customer",
+          p_customer_text: "Bạn đã yêu cầu rút hồ sơ. Ngân hàng sẽ xem xét.", p_payload: { note: text },
         });
         if (e) throw e;
       }
@@ -99,7 +138,30 @@ export function View() {
           <h2 id="todo" className="font-semibold">Việc của bạn</h2>
           <p className="mt-1 text-[15px] leading-relaxed">{infoReq.customer_text}</p>
           {due && <p className="mt-1 text-sm text-ink-body">Hạn do ngân hàng đặt: {due}</p>}
-          <Button className="mt-3" onClick={() => { setPanel("info"); setTimeout(() => document.getElementById("t")?.focus(), 50); }}>Gửi phần bổ sung</Button>
+          <ol className="mt-4 space-y-5">
+            {reqItems.map((it, i) => {
+              const a = answers[i] ?? { text: "", file: null, kind: "other" };
+              const set = (p: Partial<typeof a>) => setAnswers({ ...answers, [i]: { ...a, ...p } });
+              return (
+                <li key={i}>
+                  <label htmlFor={`ans-${i}`} className="block font-semibold"><span className="tabular-nums">{i + 1}.</span> {it}</label>
+                  <textarea id={`ans-${i}`} rows={2} maxLength={2000} className={`${inputCls()} mt-2 py-2`} value={a.text} onChange={(e) => set({ text: e.target.value })} />
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <label htmlFor={`ansk-${i}`} className="sr-only">Loại tệp cho mục {i + 1}</label>
+                    <select id={`ansk-${i}`} value={a.kind} onChange={(e) => set({ kind: e.target.value })} className="min-h-11 rounded-lg bg-surface px-3 text-sm ring-1 ring-line-strong">
+                      {Object.entries(EVIDENCE_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                    <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-4 text-sm font-semibold">
+                      {a.file ? a.file.name : "+ Đính kèm tệp"}
+                      <input type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" onChange={(e) => set({ file: e.target.files?.[0] ?? null })} />
+                    </label>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          {ansErr && <p role="alert" className="mt-3 text-sm font-medium text-danger-ink">{ansErr}</p>}
+          <Button className="mt-4 w-full" disabled={busy} onClick={answerItems}>{busy ? "Đang gửi…" : "Gửi phần bổ sung"}</Button>
         </section>
       )}
       {infoAnswered && <Note tone="info">Bạn đã gửi phần bổ sung. Việc tiếp theo là của ngân hàng.</Note>}
@@ -132,21 +194,31 @@ export function View() {
         <>
           <h2 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink-muted">Bằng chứng</h2>
           <EvidenceUpload caseId={c.id} canDelete={c.state === "submitted_to_kip"} />
+          <section aria-labelledby="thread" className="mt-8 border-t border-line pt-5">
+            <h2 id="thread" className="font-semibold">Trao đổi với ngân hàng</h2>
+            <p className="mt-1 text-sm text-ink-muted">Đính chính, bổ sung hoặc hỏi ngân hàng ở đây. Không gửi mật khẩu, OTP hay số thẻ đầy đủ.</p>
+            <MessageThread caseId={c.id} viewer="customer" canPost accepted={!!accepted} itemLabel={itemLabel} refreshKey={threadKey} />
+          </section>
           <div className="mt-8 flex flex-wrap gap-3 border-t border-line pt-5">
-            <Button variant="secondary" onClick={() => setPanel(panel === "info" ? "none" : "info")}>{c.state === "info_requested" ? "Gửi phần bổ sung" : "Đính chính, bổ sung"}</Button>
             <Button variant="secondary" onClick={() => setPanel(panel === "withdraw" ? "none" : "withdraw")}>{c.state === "submitted_to_kip" ? "Rút hồ sơ" : "Yêu cầu rút"}</Button>
           </div>
-          {panel !== "none" && (
+          {panel === "withdraw" && (
             <div className="mt-4">
-              <label htmlFor="t" className="text-sm font-semibold">{panel === "info" ? "Thông tin bổ sung hoặc đính chính" : "Lý do (không bắt buộc)"}</label>
+              <label htmlFor="t" className="text-sm font-semibold">Lý do (không bắt buộc)</label>
               <textarea id="t" rows={3} className={`${inputCls()} mt-2 py-3`} value={text} onChange={(e) => setText(e.target.value)} />
               {msg && <Note tone="danger">{msg}</Note>}
-              <Button className="mt-3 w-full" disabled={busy || (panel === "info" && text.trim().length < 3)} onClick={() => act(panel)}>
-                {panel === "info" ? "Gửi cho ngân hàng" : c.state === "submitted_to_kip" ? "Rút hồ sơ" : "Gửi yêu cầu rút"}
+              <Button className="mt-3 w-full" disabled={busy} onClick={() => act("withdraw")}>
+                {c.state === "submitted_to_kip" ? "Rút hồ sơ" : "Gửi yêu cầu rút"}
               </Button>
             </div>
           )}
         </>
+      )}
+      {(c.state === "closed" || c.state === "declined_by_bank") && (
+        <section aria-labelledby="thread" className="mt-8 border-t border-line pt-5">
+          <h2 id="thread" className="font-semibold">Trao đổi với ngân hàng</h2>
+          <MessageThread caseId={c.id} viewer="customer" canPost={false} accepted={!!accepted} itemLabel={itemLabel} />
+        </section>
       )}
       {c.state !== "draft" && (
         <section aria-labelledby="rec" className="mt-10 border-t border-line pt-5">

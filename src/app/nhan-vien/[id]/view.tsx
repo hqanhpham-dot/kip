@@ -7,6 +7,8 @@ import { Button, ErrorBox, Loading, inputCls } from "@/components/ui";
 import { Badge, StaffShell } from "@/components/staff-shell";
 import { StatusTrack } from "@/components/status-pair";
 import { EvidenceReview } from "@/components/evidence-upload";
+import { MessageThread } from "@/components/message-thread";
+import { useStaffMe } from "@/lib/staff-role";
 import { CHANNELS, EVENT_LABELS, INDICATOR_KINDS, OUTCOMES, PRIORITY_LABEL, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type IndicatorRow, type NoteRow, type Priority, type TxRow } from "@/lib/case-types";
 import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow } from "@/lib/staff";
 import { applyTransition, statusPair, TRANSITIONS, type TransitionId } from "@/domain/case-state";
@@ -29,6 +31,8 @@ const CLOSE_EARLY_OUTCOME: Record<string, string> = { duplicate: "duplicate", cu
 // Kết quả khi đóng bình thường (T8).
 const CLOSE_OUTCOMES = ["refunded_full", "refunded_partial", "not_refunded", "referred_police"] as const;
 const vnDate = (d: string) => d.split("-").reverse().join("/");
+// Yêu cầu bổ sung: mỗi dòng một mục, khách trả lời từng mục.
+const itemList = (s: string | undefined) => (s ?? "").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 20);
 const RECORD_ONLY: { event: string; label: string }[] = [
   { event: "owner.verified", label: "Đã xác minh chủ tài khoản" },
   { event: "police_doc.received", label: "Đã nhận giấy tờ công an" },
@@ -39,7 +43,7 @@ function defaultText(id: TransitionId, f: Record<string, string>): string {
   switch (id) {
     case "T2": return TRANSITIONS.T2.customerText.replace("{time}", formatTime(now));
     case "T3": return TRANSITIONS.T3.customerText.replace("{reason}", f.explain || "…");
-    case "T4": return TRANSITIONS.T4.customerText.replace("{items}", f.items || "…").replace("{due}", f.due ? vnDate(f.due) : "…");
+    case "T4": return TRANSITIONS.T4.customerText.replace("{items}", itemList(f.items).join("; ") || "…").replace("{due}", f.due ? vnDate(f.due) : "…");
     case "T5": return TRANSITIONS.T5.customerText;
     case "T6": return TRANSITIONS.T6.customerText.replace("{date}", f.day_t ? f.day_t.split("-").reverse().join("/") : "…");
     default: return f.text ?? "";
@@ -63,6 +67,7 @@ export function View() {
   const [note, setNote] = useState("");
   const [prio, setPrio] = useState<{ p: Priority; reason: string } | null>(null);
   const [sideErr, setSideErr] = useState<string | null>(null);
+  const { me, members } = useStaffMe();
 
   const load = useCallback(async () => {
     if (!session) return;
@@ -127,7 +132,7 @@ export function View() {
   function required(): string | null {
     switch (dialog) {
       case "T3": return !f.reason ? "Chọn lý do từ chối." : (f.explain ?? "").trim().length < 5 ? "Viết câu giải thích cho khách." : null;
-      case "T4": return !(f.items ?? "").trim() ? "Ghi rõ khách cần bổ sung gì." : !f.due ? "Chọn hạn bổ sung do ngân hàng đặt." : null;
+      case "T4": return itemList(f.items).length === 0 ? "Ghi rõ khách cần bổ sung gì." : !f.due ? "Chọn hạn bổ sung do ngân hàng đặt." : null;
       case "T6": return !f.day_t ? "Chọn ngày gửi yêu cầu (ngày T)." : !(f.bank ?? "").trim() ? "Ghi ngân hàng nhận tiền." : null;
       case "T7": return (f.text ?? "").trim().length < 5 ? "Viết câu khách sẽ đọc." : null;
       case "T8": return !f.outcome ? "Chọn kết quả." : refundOutcome && !(Number(f.refunded) > 0) ? "Ghi số tiền ngân hàng ghi nhận đã hoàn." : (f.text ?? "").trim().length < 5 ? "Viết câu khách sẽ đọc." : null;
@@ -143,9 +148,9 @@ export function View() {
     if (r) { setDlgErr(r); return; }
     if (banned.length) { setDlgErr(`Câu có cụm từ không được dùng: “${banned[0].match}”. ${banned[0].why}`); return; }
     setBusy(true); setDlgErr(null);
-    const payload: Record<string, string> = {};
+    const payload: Record<string, string | string[]> = {};
     if (f.reason) payload.reason = f.reason;
-    if (f.items) payload.items = f.items;
+    if (dialog === "T4") { payload.item_list = itemList(f.items); payload.items = itemList(f.items).join("; "); }
     if (f.due) payload.due = f.due;
     if (f.day_t) payload.day_t = f.day_t;
     if (f.bank) payload.receiving_bank = f.bank;
@@ -212,7 +217,17 @@ export function View() {
               <p className="mt-3 text-sm"><Badge tone="neutral">Khai hộ</Badge> Chủ tài khoản: <b>{c.owner_name}</b> ({RELATIONS[c.owner_relation ?? "other"]} khai hộ). {c.owner_contacted ? "Đã liên hệ chủ tài khoản." : "Cần liên hệ chủ tài khoản trước khi tiếp nhận."}</p>
             )}
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-line py-3 text-sm">
-              <span>Người xử lý: <b>{c.assigned_to ? (mine ? "Bạn" : "Nhân viên khác") : "Chưa ai nhận"}</b></span>
+              <span>Người xử lý: <b>{c.assigned_to ? (mine ? "Bạn" : members.find((m) => m.user_id === c.assigned_to)?.display_name ?? "Nhân viên khác") : "Chưa ai nhận"}</b></span>
+              {me && me.role !== "staff" && members.length > 1 && (
+                <>
+                  <label htmlFor="assign-to" className="sr-only">Giao cho</label>
+                  <select id="assign-to" value={c.assigned_to ?? ""} onChange={(e) => side("assign_case", { p_case: c.id, p_user: e.target.value || null }, "Chưa giao được hồ sơ")}
+                    className="min-h-11 rounded-[6px] bg-surface px-2 ring-1 ring-line-strong">
+                    <option value="">Chưa ai nhận</option>
+                    {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name}{m.user_id === session?.userId ? " (bạn)" : ""}</option>)}
+                  </select>
+                </>
+              )}
               {c.state !== "draft" && (mine
                 ? <Button variant="secondary" onClick={() => side("assign_case", { p_case: c.id, p_user: null }, "Chưa trả được hồ sơ")}>Trả hồ sơ</Button>
                 : <Button variant="secondary" onClick={() => side("assign_case", { p_case: c.id, p_user: session?.userId }, "Chưa nhận được hồ sơ")}>Nhận hồ sơ</Button>)}
@@ -282,6 +297,17 @@ export function View() {
           {/* 3. Bằng chứng */}
           <section className="mt-8"><h2 className="font-semibold">Bằng chứng</h2><EvidenceReview caseId={c.id} /></section>
 
+          {/* Trao đổi với khách */}
+          <section className="mt-8">
+            <h2 className="font-semibold">Trao đổi với khách</h2>
+            <MessageThread caseId={c.id} viewer="staff" canPost={!["closed", "declined_by_bank"].includes(c.state)}
+              accepted={c.state !== "submitted_to_kip"} onPosted={load}
+              itemLabel={(reqId, i) => {
+                const p = events.find((e) => e.id === reqId)?.payload;
+                return Array.isArray(p?.item_list) ? (p.item_list as string[])[i] : typeof p?.items === "string" ? p.items : undefined;
+              }} />
+          </section>
+
           {/* 4. Lịch sử xử lý */}
           <section className="mt-8">
             <h2 className="font-semibold">Lịch sử xử lý</h2>
@@ -290,7 +316,7 @@ export function View() {
               <tbody>{events.map((e) => (
                 <tr key={e.id} className="border-b border-line align-top">
                   <td className="whitespace-nowrap py-2 pr-3 tabular-nums">{formatDateTime(e.created_at)}</td>
-                  <td className="py-2 pr-3">{EVENT_LABELS[e.event] ?? e.event}{e.customer_text && <div className="text-xs text-ink-muted">Khách đọc: {e.customer_text}</div>}</td>
+                  <td className="py-2 pr-3">{e.event === "message.posted" ? (e.payload?.author_kind === "customer" ? "Khách nhắn tin" : "Nhân viên nhắn khách") : (EVENT_LABELS[e.event] ?? e.event)}{e.customer_text && <div className="text-xs text-ink-muted">Khách đọc: {e.customer_text}</div>}</td>
                   <td className="py-2 pr-3">{e.actor_kind === "bank_staff" ? "Nhân viên" : e.actor_kind === "customer" ? "Khách" : "Hệ thống"}</td>
                   <td className="py-2">{e.transition_id ? <Badge tone="neutral">Đổi trạng thái {e.transition_id}</Badge> : <Badge tone="lookup">Chỉ ghi nhận</Badge>}{e.manual_record && <div className="mt-1 text-xs text-ink-muted">ghi nhận thủ công</div>}</td>
                 </tr>
@@ -361,7 +387,8 @@ export function View() {
             {dialog === "T4" && (
               <>
                 <label className="mt-4 block text-sm font-semibold" htmlFor="items">Khách cần bổ sung</label>
-                <input id="items" className={`${inputCls()} mt-2`} value={f.items ?? ""} onChange={(e) => setF({ ...f, items: e.target.value })} placeholder="ví dụ: ảnh biên lai giao dịch" />
+                <p className="mt-1 text-xs text-ink-muted">Mỗi dòng một mục. Khách sẽ trả lời và đính kèm theo từng mục.</p>
+                <textarea id="items" rows={3} className={`${inputCls()} mt-2 py-2`} value={f.items ?? ""} onChange={(e) => setF({ ...f, items: e.target.value })} placeholder={"ví dụ:\nẢnh biên lai giao dịch\nẢnh đoạn chat với người nhận tiền"} />
                 <label className="mt-4 block text-sm font-semibold" htmlFor="due">Hạn do ngân hàng đặt</label>
                 <input id="due" type="date" className={`${inputCls()} mt-2`} value={f.due ?? ""} onChange={(e) => setF({ ...f, due: e.target.value })} />
               </>
