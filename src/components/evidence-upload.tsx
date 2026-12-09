@@ -14,6 +14,20 @@ export function validateEvidence(file: { type: string; size: number }, count: nu
   return null;
 }
 
+/** Tải một tệp lên kho riêng và ghi dòng bằng chứng. Trả về câu lỗi cho khách, hoặc null khi xong. */
+export async function uploadEvidence(caseId: string, file: File, kind: string, messageId: number | null = null): Promise<string | null> {
+  const { sb, userId } = await getDemoSession();
+  const { count } = await sb.from("evidence").select("id", { count: "exact", head: true }).eq("case_id", caseId);
+  const v = validateEvidence(file, count ?? 0);
+  if (v) return v;
+  const path = `${caseId}/${crypto.randomUUID()}.${TYPES[file.type]}`;
+  const up = await sb.storage.from("evidence").upload(path, file, { contentType: file.type, upsert: false });
+  if (up.error) return "Chưa tải được tệp. Thử lại sau.";
+  const ins = await sb.from("evidence").insert({ case_id: caseId, storage_path: path, mime_type: file.type, size_bytes: file.size, uploaded_by: userId, kind, message_id: messageId });
+  if (ins.error) { await sb.storage.from("evidence").remove([path]); return "Chưa tải được tệp. Thử lại sau."; }
+  return null;
+}
+
 type Item = EvidenceRow & { url?: string };
 
 async function loadItems(caseId: string): Promise<Item[]> {
@@ -48,19 +62,10 @@ export function EvidenceUpload({ caseId, canDelete = false }: { caseId: string; 
 
   const onFile = useCallback(async (file: File | undefined) => {
     if (!file) return;
-    setErr(null);
-    const { sb, userId } = await getDemoSession();
-    const { count } = await sb.from("evidence").select("id", { count: "exact", head: true }).eq("case_id", caseId);
-    const v = validateEvidence(file, count ?? 0);
-    if (v) { setErr(v); return; }
-    setBusy(true);
+    setErr(null); setBusy(true);
     try {
-      const path = `${caseId}/${crypto.randomUUID()}.${TYPES[file.type]}`;
-      const up = await sb.storage.from("evidence").upload(path, file, { contentType: file.type, upsert: false });
-      if (up.error) throw up.error;
-      const ins = await sb.from("evidence").insert({ case_id: caseId, storage_path: path, mime_type: file.type, size_bytes: file.size, uploaded_by: userId, kind });
-      if (ins.error) throw ins.error;
-      setKey((k) => k + 1);
+      const e = await uploadEvidence(caseId, file, kind);
+      if (e) setErr(e); else setKey((k) => k + 1);
     } catch {
       setErr("Chưa tải được tệp. Thử lại sau.");
     } finally { setBusy(false); }
@@ -76,7 +81,7 @@ export function EvidenceUpload({ caseId, canDelete = false }: { caseId: string; 
       setKey((k) => k + 1);
     } catch (e) {
       setErr((e as { message?: string }).message?.includes("evidence_locked")
-        ? "Ngân hàng đã xem hoặc đã tiếp nhận hồ sơ, nên tệp này không xoá trực tiếp được. Dùng nút “Đính chính, bổ sung” để yêu cầu xoá."
+        ? "Ngân hàng đã xem hoặc đã tiếp nhận hồ sơ, nên tệp này không xoá trực tiếp được. Nhắn ngân hàng ở phần trao đổi để yêu cầu xoá."
         : "Chưa xoá được. Thử lại sau.");
     } finally { setBusy(false); }
   }
