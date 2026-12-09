@@ -17,7 +17,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
           <Link href="/" className="mt-4 block text-primary-ink underline">Về vai khách</Link>
         </div>
       </aside>
-      <div className="min-w-0 flex-1 px-4 py-5 lg:px-8">{children}</div>
+      <main className="min-w-0 flex-1 px-4 py-5 lg:px-8">{children}</main>
     </div>
   );
 }
