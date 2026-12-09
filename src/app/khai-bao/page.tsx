@@ -356,7 +356,8 @@ export default function KhaiBao() {
           </Field>
           <div className="mt-5 border-y border-line py-4 text-sm leading-relaxed text-ink-body">
             <p className="font-semibold text-ink">Email này chỉ dùng để</p>
-            <ul className="mt-1 list-disc pl-5"><li>gửi mã để bạn quay lại đúng hồ sơ</li><li>báo khi hồ sơ có cập nhật (không kèm chi tiết)</li></ul>
+            <ul className="mt-1 list-disc pl-5"><li>gửi mã 6 số để xác nhận bạn dùng được email này trước khi gửi hồ sơ</li><li>để ngân hàng có cách liên hệ bạn</li></ul>
+            <p className="mt-2">Bản demo chưa gửi email cập nhật, và hồ sơ chỉ mở lại được trên trình duyệt này.</p>
             <p className="mt-2">Đây không phải xác minh danh tính hay xác minh chủ tài khoản. Việc đó do ngân hàng của bạn làm. Bản demo không gửi email thật: mã nằm trong <Link href="/hop-thu" target="_blank" className="font-medium text-primary-ink underline">hộp thư mô phỏng</Link>.</p>
           </div>
           <Field id="shared" label="Bạn đang dùng máy của người khác?">
