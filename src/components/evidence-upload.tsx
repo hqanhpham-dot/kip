@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { getDemoSession } from "@/lib/demo-session";
-import type { EvidenceRow } from "@/lib/case-types";
+import { EVIDENCE_KINDS, REVIEW_LABEL, type EvidenceRow, type ReviewStatus } from "@/lib/case-types";
 
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" };
 const MAX = 10 * 1024 * 1024;
@@ -14,44 +14,37 @@ export function validateEvidence(file: { type: string; size: number }, count: nu
   return null;
 }
 
-/** Ảnh và tệp trong bucket riêng tư; xem qua link ký hết hạn sau 10 phút. */
-export function EvidenceList({ caseId, refreshKey = 0 }: { caseId: string; refreshKey?: number }) {
-  const [items, setItems] = useState<(EvidenceRow & { url?: string })[]>([]);
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      const { sb } = await getDemoSession();
-      const { data } = await sb.from("evidence").select("*").eq("case_id", caseId).order("created_at");
-      const rows = (data as EvidenceRow[]) ?? [];
-      const signed = await Promise.all(rows.map(async (r) => {
-        const s = await sb.storage.from("evidence").createSignedUrl(r.storage_path, 600);
-        return { ...r, url: s.data?.signedUrl };
-      }));
-      if (alive) setItems(signed);
-    })();
-    return () => { alive = false; };
-  }, [caseId, refreshKey]);
-  if (!items.length) return <p className="mt-2 text-sm text-ink-muted">Chưa có tệp nào.</p>;
-  return (
-    <ul className="mt-3 flex flex-wrap gap-3">
-      {items.map((r) => (
-        <li key={r.id}>
-          <a href={r.url} target="_blank" rel="noreferrer" className="flex h-20 w-24 flex-col items-center justify-center gap-1 rounded-md bg-sunk text-xs text-ink-body ring-1 ring-line">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              {r.mime_type === "application/pdf" ? <path d="M6 2h9l5 5v15H6zM14 2v6h6" /> : <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 17l-5-5-9 8" /></>}
-            </svg>
-            {(r.size_bytes / 1024).toFixed(0)} KB
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
+type Item = EvidenceRow & { url?: string };
+
+async function loadItems(caseId: string): Promise<Item[]> {
+  const { sb } = await getDemoSession();
+  const { data } = await sb.from("evidence").select("*").eq("case_id", caseId).order("created_at");
+  const rows = (data as EvidenceRow[]) ?? [];
+  return Promise.all(rows.map(async (r) => {
+    const s = await sb.storage.from("evidence").createSignedUrl(r.storage_path, 600);
+    return { ...r, url: s.data?.signedUrl };
+  }));
 }
 
-export function EvidenceUpload({ caseId }: { caseId: string }) {
+const FileIcon = ({ pdf }: { pdf: boolean }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="flex-none text-ink-muted">
+    {pdf ? <path d="M6 2h9l5 5v15H6zM14 2v6h6" /> : <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 17l-5-5-9 8" /></>}
+  </svg>
+);
+
+/** Phía khách: tải tệp kèm loại, thấy ngân hàng đã xem hay chưa, xoá tệp nhầm khi ngân hàng chưa tiếp nhận. */
+export function EvidenceUpload({ caseId, canDelete = false }: { caseId: string; canDelete?: boolean }) {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [kind, setKind] = useState("transaction_screenshot");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [key, setKey] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    loadItems(caseId).then((r) => { if (alive) setItems(r); });
+    return () => { alive = false; };
+  }, [caseId, key]);
 
   const onFile = useCallback(async (file: File | undefined) => {
     if (!file) return;
@@ -65,23 +58,108 @@ export function EvidenceUpload({ caseId }: { caseId: string }) {
       const path = `${caseId}/${crypto.randomUUID()}.${TYPES[file.type]}`;
       const up = await sb.storage.from("evidence").upload(path, file, { contentType: file.type, upsert: false });
       if (up.error) throw up.error;
-      const ins = await sb.from("evidence").insert({ case_id: caseId, storage_path: path, mime_type: file.type, size_bytes: file.size, uploaded_by: userId });
+      const ins = await sb.from("evidence").insert({ case_id: caseId, storage_path: path, mime_type: file.type, size_bytes: file.size, uploaded_by: userId, kind });
       if (ins.error) throw ins.error;
       setKey((k) => k + 1);
     } catch {
       setErr("Chưa tải được tệp. Thử lại sau.");
     } finally { setBusy(false); }
-  }, [caseId]);
+  }, [caseId, kind]);
+
+  async function remove(it: Item) {
+    setErr(null); setBusy(true);
+    try {
+      const { sb } = await getDemoSession();
+      const { data, error } = await sb.rpc("delete_own_evidence", { p_evidence: it.id });
+      if (error) throw error;
+      await sb.storage.from("evidence").remove([data as string]);
+      setKey((k) => k + 1);
+    } catch (e) {
+      setErr((e as { message?: string }).message?.includes("evidence_locked")
+        ? "Ngân hàng đã xem hoặc đã tiếp nhận hồ sơ, nên tệp này không xoá trực tiếp được. Dùng nút “Đính chính, bổ sung” để yêu cầu xoá."
+        : "Chưa xoá được. Thử lại sau.");
+    } finally { setBusy(false); }
+  }
 
   return (
     <div>
-      <EvidenceList caseId={caseId} refreshKey={key} />
-      <label className="mt-3 inline-flex min-h-12 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-5 font-semibold">
-        {busy ? "Đang tải…" : "+ Thêm ảnh hoặc PDF"}
-        <input type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" disabled={busy} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
-      </label>
+      {items === null ? <p className="mt-2 text-sm text-ink-muted">Đang tải danh sách tệp…</p> : items.length === 0 ? (
+        <p className="mt-2 text-sm text-ink-muted">Chưa có tệp nào.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-line border-y border-line">
+          {items.map((r) => (
+            <li key={r.id} className="flex min-h-14 items-center gap-3 py-2">
+              <FileIcon pdf={r.mime_type === "application/pdf"} />
+              <a href={r.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-medium">{EVIDENCE_KINDS[r.kind] ?? "Tệp"}</span>
+                <span className="block text-xs text-ink-muted">{(r.size_bytes / 1024).toFixed(0)} KB · {r.review_status === "unreviewed" ? "Ngân hàng chưa xem" : "Ngân hàng đã xem"}</span>
+              </a>
+              {canDelete && r.review_status === "unreviewed" && (
+                <button type="button" disabled={busy} onClick={() => remove(r)} className="min-h-11 px-2 text-sm font-medium text-danger-ink">Xoá</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label htmlFor="evkind" className="sr-only">Loại bằng chứng</label>
+        <select id="evkind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-12 rounded-lg bg-surface px-3 text-[15px] ring-1 ring-line-strong">
+          {Object.entries(EVIDENCE_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <label className="inline-flex min-h-12 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-5 font-semibold">
+          {busy ? "Đang xử lý…" : "+ Thêm tệp"}
+          <input type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" disabled={busy} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+      </div>
       <p className="mt-2 text-sm text-ink-muted">JPG, PNG hoặc PDF, tối đa 10 MB, 5 tệp. Đừng tải ảnh giấy tờ tuỳ thân hay ảnh khuôn mặt.</p>
       {err && <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">{err}</p>}
     </div>
+  );
+}
+
+/** Phía nhân viên: xem tệp, đặt trạng thái xem xét. Không dùng chữ "đã xác minh". */
+export function EvidenceReview({ caseId }: { caseId: string }) {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [key, setKey] = useState(0);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadItems(caseId).then((r) => { if (alive) setItems(r); });
+    return () => { alive = false; };
+  }, [caseId, key]);
+
+  async function setStatus(id: string, status: ReviewStatus) {
+    setErr(null);
+    const { sb } = await getDemoSession();
+    const { error } = await sb.rpc("review_evidence", { p_evidence: id, p_status: status });
+    if (error) setErr("Chưa lưu được trạng thái. Thử lại sau."); else setKey((k) => k + 1);
+  }
+
+  if (items === null) return <p className="mt-2 text-sm text-ink-muted">Đang tải…</p>;
+  if (!items.length) return <p className="mt-2 text-sm text-ink-muted">Khách chưa tải tệp nào.</p>;
+  return (
+    <>
+      <table className="mt-2 w-full text-left text-[13px]">
+        <thead className="text-[11px] uppercase tracking-wide text-ink-muted">
+          <tr className="border-b border-line"><th className="py-1.5 pr-2 font-semibold">Tệp</th><th className="py-1.5 pr-2 font-semibold">Tải lúc</th><th className="py-1.5 font-semibold">Xem xét</th></tr>
+        </thead>
+        <tbody>
+          {items.map((r) => (
+            <tr key={r.id} className="border-b border-line">
+              <td className="py-2 pr-2"><a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-medium text-primary-ink underline-offset-2 hover:underline"><FileIcon pdf={r.mime_type === "application/pdf"} />{EVIDENCE_KINDS[r.kind] ?? "Tệp"}</a></td>
+              <td className="whitespace-nowrap py-2 pr-2 tabular-nums text-ink-body">{new Date(r.created_at).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</td>
+              <td className="py-2">
+                <label className="sr-only" htmlFor={`rv${r.id}`}>Trạng thái xem xét</label>
+                <select id={`rv${r.id}`} value={r.review_status} onChange={(e) => setStatus(r.id, e.target.value as ReviewStatus)}
+                  className={`min-h-9 rounded-[6px] px-2 text-[13px] ring-1 ${r.review_status === "usable" ? "bg-primary-soft ring-primary-ink" : r.review_status === "unreviewed" ? "bg-surface ring-line-strong" : "bg-caution-soft ring-caution"}`}>
+                  {Object.entries(REVIEW_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {err && <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">{err}</p>}
+    </>
   );
 }

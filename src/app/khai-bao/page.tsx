@@ -5,13 +5,13 @@ import Link from "next/link";
 import { Back, Button, Chip, Field, Note, Steps, inputCls } from "@/components/ui";
 import { findOtpLike } from "@/domain/sensitive-input";
 import { TRANSITIONS } from "@/domain/case-state";
-import { SCAM_TYPES, RELATIONS } from "@/lib/case-types";
+import { CHANNELS, INDICATOR_KINDS, SCAM_TYPES, RELATIONS } from "@/lib/case-types";
 import { formatVnd, groupAccount } from "@/lib/format";
 import { getDemoSession } from "@/lib/demo-session";
 import { clearDraft, emptyDraft, emptyTx, loadDraft, parseAmount, saveDraft, type DraftForm, type TxForm } from "./draft";
 
 type Step = 1 | 2 | 3 | 4 | 5 | 6;
-const PLACEHOLDER = { txs: [], description: "", email: "", updatedAt: 0 } as unknown as DraftForm;
+const PLACEHOLDER = { txs: [], indicators: [], description: "", email: "", updatedAt: 0 } as unknown as DraftForm;
 type Errors = Record<string, string>;
 
 /** Bước 1: số tiền, lúc nào, tài khoản của bạn. */
@@ -120,10 +120,16 @@ export default function KhaiBao() {
         receiving_account: t.receivingAccount.unknown ? null : t.receivingAccount.value.replace(/\s/g, ""),
         receiving_bank: t.receivingBank.unknown ? null : t.receivingBank.value.trim(),
         trace_code: t.traceCode.unknown || !t.traceCode.value.trim() ? null : t.traceCode.value.trim(),
-        transfer_note: t.transferNote.trim() || null, has_receipt_image: t.hasReceipt,
+        transfer_note: t.transferNote.trim() || null, has_receipt_image: t.hasReceipt, channel: t.channel,
       }));
       const { error: txErr } = await sb.from("case_transactions").insert(rows);
       if (txErr) throw txErr;
+      await sb.from("case_indicators").delete().eq("case_id", caseId);
+      const inds = d.indicators.filter((x) => x.value.trim().length >= 2).map((x) => ({ case_id: caseId, kind: x.kind, value_display: x.value.trim().slice(0, 200) }));
+      if (inds.length) {
+        const { error: indErr } = await sb.from("case_indicators").insert(inds);
+        if (indErr) throw indErr;
+      }
       const { error: codeErr } = await sb.rpc("request_email_code", { p_email: d.email.trim() });
       if (codeErr) throw codeErr;
       up({ caseId, submitKey: d.submitKey ?? crypto.randomUUID() });
@@ -171,7 +177,7 @@ export default function KhaiBao() {
     } finally { setBusy(false); }
   }
 
-  if (!loaded) return null;
+  if (!loaded) return <main className="mx-auto w-full max-w-md flex-1 px-5 pt-6" aria-busy="true"><div className="h-6 w-40 animate-pulse rounded bg-sunk" /><div className="mt-6 h-8 w-64 animate-pulse rounded bg-sunk" /><div className="mt-6 h-12 animate-pulse rounded bg-sunk" /><div className="mt-4 h-12 animate-pulse rounded bg-sunk" /></main>;
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-5 pb-16 pt-4">
@@ -197,6 +203,11 @@ export default function KhaiBao() {
                     value={t.amount ? new Intl.NumberFormat("vi-VN").format(parseAmount(t.amount)) : ""} placeholder="12.500.000"
                     onChange={(e) => upTx(i, { amount: e.target.value.replace(/\D/g, "") })} aria-invalid={!!errors[`amount${i}`]} />
                   <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink-muted">đ</span>
+                </div>
+              </Field>
+              <Field id={`channel${i}`} label="Chuyển bằng">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Kênh chuyển tiền">
+                  {Object.entries(CHANNELS).map(([k, v]) => <Chip key={k} on={t.channel === k} onClick={() => upTx(i, { channel: k })}>{v}</Chip>)}
                 </div>
               </Field>
               <Field id={`date${i}`} label="Lúc nào" error={errors[`date${i}`] ?? errors[`time${i}`]}>
@@ -231,7 +242,7 @@ export default function KhaiBao() {
             <button type="button" className="mt-4 min-h-11 text-sm font-medium text-primary-ink" onClick={() => up({ txs: [...d.txs, emptyTx()] })}>+ Thêm giao dịch khác</button>
           )}
           <Button className="mt-6 w-full" onClick={next1}>Tiếp: tiền đã chuyển tới đâu</Button>
-          <p className="mt-4 text-center text-sm text-ink-muted">Nháp tự lưu trên máy này 24 giờ. <button type="button" className={"font-medium text-primary-ink underline"} onClick={() => { clearDraft(); setD(emptyDraft()); }}>Xoá nháp</button></p>
+          <p className="mt-4 text-center text-sm text-ink-muted">Nháp tự lưu trên máy này 24 giờ. <button type="button" className={"inline-flex min-h-11 items-center font-medium text-primary-ink underline"} onClick={() => { clearDraft(); setD(emptyDraft()); }}>Xoá nháp</button></p>
         </section>
       )}
 
@@ -244,6 +255,14 @@ export default function KhaiBao() {
           {d.txs.map((t, i) => (
             <fieldset key={i} className={i > 0 ? "mt-8 border-t border-line pt-4" : ""}>
               {d.txs.length > 1 && <legend className="pt-2 font-semibold">Giao dịch {i + 1} · {formatVnd(parseAmount(t.amount))}</legend>}
+              {i > 0 && (
+                <div className="mt-3">
+                  <Chip on={t.receivingAccount.value === d.txs[0].receivingAccount.value && t.receivingBank.value === d.txs[0].receivingBank.value && !!d.txs[0].receivingAccount.value}
+                    onClick={() => upTx(i, { receivingAccount: { ...d.txs[0].receivingAccount }, receivingBank: { ...d.txs[0].receivingBank }, hasReceipt: d.txs[0].hasReceipt })}>
+                    Cùng người nhận với giao dịch 1
+                  </Chip>
+                </div>
+              )}
               <Field id={`acc${i}`} label="Tới tài khoản" error={errors[`acc${i}`]}>
                 <input id={`acc${i}`} inputMode="numeric" autoComplete="off" disabled={t.receivingAccount.unknown}
                   className={`${inputCls(errors[`acc${i}`] && !t.receivingAccount.unknown ? "error" : "default")} tabular-nums tracking-wide`}
@@ -286,6 +305,32 @@ export default function KhaiBao() {
               <button type="button" className="font-semibold underline" onClick={() => up({ description: otpHits.reduce((s, h) => s.replace(h.value, "[đã xoá]"), d.description) })}>Xoá mã này</button>
             </Note>
           )}
+          <Field id="ind" label="Kẻ lừa đảo liên hệ bạn qua đâu?" hint="Không bắt buộc. Ngân hàng dùng để đối chiếu với các hồ sơ khác. Không nhớ thì bỏ qua.">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Kênh kẻ lừa đảo liên hệ">
+              {Object.entries(INDICATOR_KINDS).map(([k, v]) => {
+                const on = d.indicators.some((x) => x.kind === k);
+                return <Chip key={k} on={on} onClick={() => up({ indicators: on ? d.indicators.filter((x) => x.kind !== k) : [...d.indicators, { kind: k, value: "" }] })}>{v.label}</Chip>;
+              })}
+            </div>
+            {d.indicators.map((x, j) => (
+              <div key={j} className="mt-3">
+                <label htmlFor={`ind${j}`} className="text-sm font-medium">{INDICATOR_KINDS[x.kind]?.label}</label>
+                <div className="mt-1 flex gap-2">
+                  <input id={`ind${j}`} maxLength={200} autoComplete="off" className={inputCls()} placeholder={INDICATOR_KINDS[x.kind]?.placeholder}
+                    value={x.value} onChange={(e) => up({ indicators: d.indicators.map((y, k) => (k === j ? { ...y, value: e.target.value } : y)) })} />
+                  <button type="button" aria-label="Bỏ dòng này" className="min-h-11 min-w-11 rounded-md text-ink-muted ring-1 ring-line"
+                    onClick={() => up({ indicators: d.indicators.filter((_, k) => k !== j) })}>×</button>
+                </div>
+              </div>
+            ))}
+            {d.indicators.some((x) => x.kind === "url") && (
+              <Note tone="danger">Đừng mở lại đường link này. Chỉ chép chữ, không bấm vào.</Note>
+            )}
+            {d.indicators.length > 0 && d.indicators.length < 10 && (
+              <button type="button" className="mt-2 min-h-11 text-sm font-medium text-primary-ink"
+                onClick={() => up({ indicators: [...d.indicators, { kind: d.indicators[d.indicators.length - 1].kind, value: "" }] })}>+ Thêm một dòng nữa</button>
+            )}
+          </Field>
           <Field id="filed" label="Bạn khai cho ai?">
             <div className="flex flex-wrap gap-2">
               <Chip on={d.filedBy === "self"} onClick={() => up({ filedBy: "self" })}>Cho chính tôi</Chip>
@@ -335,6 +380,9 @@ export default function KhaiBao() {
               </dl>
             ))}
             <p className="mt-3 border-t border-dashed border-line-strong pt-3 text-sm text-ink-body">{SCAM_TYPES[d.scamType]}: {d.description}</p>
+            {d.indicators.some((x) => x.value.trim().length >= 2) && (
+              <p className="mt-2 text-sm text-ink-body">Kẻ lừa đảo liên hệ qua: {d.indicators.filter((x) => x.value.trim().length >= 2).map((x) => `${INDICATOR_KINDS[x.kind]?.label} ${x.value.trim()}`).join("; ")}</p>
+            )}
           </div>
           <p className="mt-4 text-sm text-ink-muted">Thẻ này chưa được gửi đi đâu cho tới khi bạn bấm gửi.</p>
           <Button className="mt-6 w-full" onClick={() => go(5)}>Gửi lên Kịp cho ngân hàng xem</Button>
@@ -357,7 +405,7 @@ export default function KhaiBao() {
           <div className="mt-5 border-y border-line py-4 text-sm leading-relaxed text-ink-body">
             <p className="font-semibold text-ink">Email này chỉ dùng để</p>
             <ul className="mt-1 list-disc pl-5"><li>gửi mã 6 số để xác nhận bạn dùng được email này trước khi gửi hồ sơ</li><li>để ngân hàng có cách liên hệ bạn</li></ul>
-            <p className="mt-2">Bản demo chưa gửi email cập nhật, và hồ sơ chỉ mở lại được trên trình duyệt này.</p>
+            <p className="mt-2">Bản demo chưa gửi email cập nhật. Muốn xem hồ sơ trên máy khác, hãy tạo mã khôi phục trong trang hồ sơ sau khi gửi.</p>
             <p className="mt-2">Đây không phải xác minh danh tính hay xác minh chủ tài khoản. Việc đó do ngân hàng của bạn làm. Bản demo không gửi email thật: mã nằm trong <Link href="/hop-thu" target="_blank" className="font-medium text-primary-ink underline">hộp thư mô phỏng</Link>.</p>
           </div>
           <Field id="shared" label="Bạn đang dùng máy của người khác?">

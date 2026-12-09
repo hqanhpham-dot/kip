@@ -84,7 +84,7 @@ describe("chuyển trạng thái phía server", () => {
       [w.staffA, "T2", "Ngân hàng mô phỏng đã tiếp nhận lúc 15:10.", {}],
       [w.staffA, "T6", null, { day_t: "2026-12-07" }],
       [w.staffA, "T7", "Ngân hàng B (mô phỏng) đã phản hồi. Nhân viên sẽ liên hệ bạn.", {}],
-      [w.staffA, "T8", "Hồ sơ đã đóng. Kết quả: ngân hàng nhận tiền đã phản hồi.", {}],
+      [w.staffA, "T8", "Hồ sơ đã đóng. Kết quả: ngân hàng nhận tiền đã phản hồi.", { outcome: "not_refunded" }],
     ];
     const expected = ["submitted_to_kip", "accepted_by_bank", "interbank_request_recorded", "response_recorded", "closed"];
     for (const [i, [who, id2, text, payload]] of steps.entries()) {
@@ -163,7 +163,7 @@ describe("chuyển trạng thái phía server", () => {
     const id = await submitted();
     const acc = t(id, "T2");
     await as(db, user(w.staffA), acc.sql, acc.params);
-    const ask = t(id, "T4", "Ngân hàng mô phỏng cần bạn bổ sung: ảnh biên lai trước 17:00 ngày 8/12.", { items: "receipt" });
+    const ask = t(id, "T4", "Ngân hàng mô phỏng cần bạn bổ sung: ảnh biên lai trước 17:00 ngày 8/12.", { items: "receipt", due: "2026-12-12" });
     await as(db, user(w.staffA), ask.sql, ask.params);
     const back = t(id, "T5");
     const [r] = await as<{ state: string }>(db, user(w.staffA), back.sql, back.params);

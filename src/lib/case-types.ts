@@ -19,6 +19,11 @@ export interface CaseRow {
   submitted_at: string | null;
   created_at: string;
   is_sample: boolean;
+  assigned_to: string | null;
+  priority: Priority;
+  priority_reason: string | null;
+  outcome_code: string | null;
+  outcome_refunded_vnd: number | null;
 }
 
 export interface TxRow {
@@ -35,6 +40,7 @@ export interface TxRow {
   trace_code: string | null;
   transfer_note: string | null;
   has_receipt_image: boolean;
+  channel: string;
 }
 
 export interface EventRow {
@@ -59,7 +65,67 @@ export interface EvidenceRow {
   mime_type: string;
   size_bytes: number;
   created_at: string;
+  kind: string;
+  transaction_id: string | null;
+  review_status: ReviewStatus;
+  reviewed_at: string | null;
 }
+
+export interface IndicatorRow {
+  id: string;
+  case_id: string;
+  kind: string;
+  value_display: string;
+  value_normalized: string;
+}
+
+export interface NoteRow {
+  id: number;
+  case_id: string;
+  author_user_id: string;
+  body: string;
+  created_at: string;
+}
+
+export type Priority = "normal" | "high" | "urgent";
+export type ReviewStatus = "unreviewed" | "usable" | "unclear" | "not_relevant";
+
+export const PRIORITY_LABEL: Record<Priority, string> = { normal: "Thường", high: "Cao", urgent: "Khẩn" };
+
+export const CHANNELS: Record<string, string> = {
+  bank_transfer: "Chuyển khoản", ewallet: "Ví điện tử", card: "Thẻ", other: "Khác",
+};
+
+export const INDICATOR_KINDS: Record<string, { label: string; placeholder: string }> = {
+  phone: { label: "Điện thoại", placeholder: "Số đã gọi hoặc nhắn cho bạn" },
+  social: { label: "Zalo, Facebook, Telegram", placeholder: "Tên tài khoản hoặc đường dẫn trang cá nhân" },
+  url: { label: "Đường link", placeholder: "Link họ gửi cho bạn" },
+  ewallet: { label: "Ví điện tử", placeholder: "Số ví hoặc tên ví" },
+  other: { label: "Khác", placeholder: "Ghi ngắn gọn" },
+};
+
+export const EVIDENCE_KINDS: Record<string, string> = {
+  transaction_screenshot: "Ảnh chụp giao dịch",
+  receipt: "Biên lai chuyển tiền",
+  statement: "Sao kê tài khoản",
+  chat: "Tin nhắn, cuộc trò chuyện",
+  other: "Khác",
+};
+
+/** Nhân viên thấy đủ 4 mức; khách chỉ thấy đã xem hay chưa. */
+export const REVIEW_LABEL: Record<ReviewStatus, string> = {
+  unreviewed: "Chưa xem", usable: "Đã xem, dùng được", unclear: "Cần bản rõ hơn", not_relevant: "Không liên quan",
+};
+
+export const OUTCOMES: Record<string, string> = {
+  refunded_full: "Ngân hàng ghi nhận đã hoàn đủ",
+  refunded_partial: "Ngân hàng ghi nhận đã hoàn một phần",
+  not_refunded: "Không hoàn được",
+  withdrawn: "Khách rút hồ sơ",
+  duplicate: "Trùng hồ sơ khác",
+  out_of_scope: "Không thuộc phạm vi xử lý",
+  referred_police: "Chuyển cơ quan công an",
+};
 
 export const SCAM_TYPES: Record<string, string> = {
   impersonation_authority: "Giả danh công an, cơ quan nhà nước",
@@ -94,4 +160,10 @@ export const EVENT_LABELS: Record<string, string> = {
   "owner.contacted": "Nhân viên đã liên hệ chủ tài khoản",
   "police_doc.received": "Đã nhận giấy tờ công an",
   "case.opened_by_staff": "Nhân viên mở hồ sơ",
+  "case.assigned": "Đổi người phụ trách",
+  "case.priority_set": "Đổi mức ưu tiên",
+  "evidence.reviewed": "Nhân viên đã xem bằng chứng",
+  "evidence.deleted_by_customer": "Khách đã xoá một tệp bằng chứng",
+  "case.recovery_code_issued": "Khách tạo mã khôi phục",
+  "case.access_recovered": "Hồ sơ được mở lại trên trình duyệt khác",
 };

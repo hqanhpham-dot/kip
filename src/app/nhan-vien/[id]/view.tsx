@@ -6,8 +6,8 @@ import { useDemoSession } from "@/lib/demo-session";
 import { Button, ErrorBox, Loading, inputCls } from "@/components/ui";
 import { Badge, StaffShell } from "@/components/staff-shell";
 import { StatusTrack } from "@/components/status-pair";
-import { EvidenceList } from "@/components/evidence-upload";
-import { EVENT_LABELS, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type TxRow } from "@/lib/case-types";
+import { EvidenceReview } from "@/components/evidence-upload";
+import { CHANNELS, EVENT_LABELS, INDICATOR_KINDS, OUTCOMES, PRIORITY_LABEL, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type IndicatorRow, type NoteRow, type Priority, type TxRow } from "@/lib/case-types";
 import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow } from "@/lib/staff";
 import { applyTransition, statusPair, TRANSITIONS, type TransitionId } from "@/domain/case-state";
 import { findBannedPhrases } from "@/domain/banned-phrases";
@@ -24,6 +24,11 @@ const DECLINE_REASONS: Record<string, string> = {
 const CLOSE_EARLY: Record<string, string> = {
   duplicate: "Trùng với hồ sơ khác", customer_withdrew: "Khách rút yêu cầu", not_eligible: "Không đủ điều kiện theo quy định ngân hàng sau khi xem xét",
 };
+// Lý do đóng sớm (T9) gắn sẵn với mã kết quả.
+const CLOSE_EARLY_OUTCOME: Record<string, string> = { duplicate: "duplicate", customer_withdrew: "withdrawn", not_eligible: "out_of_scope" };
+// Kết quả khi đóng bình thường (T8).
+const CLOSE_OUTCOMES = ["refunded_full", "refunded_partial", "not_refunded", "referred_police"] as const;
+const vnDate = (d: string) => d.split("-").reverse().join("/");
 const RECORD_ONLY: { event: string; label: string }[] = [
   { event: "owner.verified", label: "Đã xác minh chủ tài khoản" },
   { event: "police_doc.received", label: "Đã nhận giấy tờ công an" },
@@ -34,7 +39,7 @@ function defaultText(id: TransitionId, f: Record<string, string>): string {
   switch (id) {
     case "T2": return TRANSITIONS.T2.customerText.replace("{time}", formatTime(now));
     case "T3": return TRANSITIONS.T3.customerText.replace("{reason}", f.explain || "…");
-    case "T4": return TRANSITIONS.T4.customerText.replace("{items}", f.items || "…").replace("{due}", f.due || "…");
+    case "T4": return TRANSITIONS.T4.customerText.replace("{items}", f.items || "…").replace("{due}", f.due ? vnDate(f.due) : "…");
     case "T5": return TRANSITIONS.T5.customerText;
     case "T6": return TRANSITIONS.T6.customerText.replace("{date}", f.day_t ? f.day_t.split("-").reverse().join("/") : "…");
     default: return f.text ?? "";
@@ -52,17 +57,28 @@ export function View() {
   const [f, setF] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [dlgErr, setDlgErr] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [inds, setInds] = useState<IndicatorRow[]>([]);
+  const [notes, setNotes] = useState<NoteRow[]>([]);
+  const [note, setNote] = useState("");
+  const [prio, setPrio] = useState<{ p: Priority; reason: string } | null>(null);
+  const [sideErr, setSideErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!session) return;
     const { sb } = session;
-    const [cs, ts, es, rs] = await Promise.all([
+    const [cs, ts, es, rs, is, ns] = await Promise.all([
       sb.from("cases").select("*").eq("id", id).maybeSingle(),
       sb.from("case_transactions").select("*").eq("case_id", id).order("created_at"),
       sb.from("case_events").select("*").eq("case_id", id).order("id"),
       sb.from("deadline_rules").select("*").is("bank_id", null),
+      sb.from("case_indicators").select("*").eq("case_id", id).order("created_at"),
+      sb.from("case_notes").select("*").eq("case_id", id).order("id"),
     ]);
+    if (!cs.data) { setNotFound(true); return; }
     setC(cs.data as CaseRow);
+    setInds((is.data as IndicatorRow[]) ?? []);
+    setNotes((ns.data as NoteRow[]) ?? []);
     setTxs((ts.data as TxRow[]) ?? []);
     setEvents((es.data as EventRow[]) ?? []);
     setRules(((rs.data as Record<string, unknown>[]) ?? []).map((r) => ({
@@ -85,6 +101,12 @@ export function View() {
   }, [c]);
 
   if (error) return <ErrorBox>{error}</ErrorBox>;
+  if (notFound) return (
+    <StaffShell>
+      <ErrorBox>Không tìm thấy hồ sơ này trong ngân hàng mô phỏng của bạn. Có thể đường link sai, hoặc hồ sơ thuộc phiên demo khác.</ErrorBox>
+      <Link href="/nhan-vien" className="mt-4 inline-block text-sm font-medium text-primary-ink">← Về danh sách hồ sơ</Link>
+    </StaffShell>
+  );
   if (!c) return <Loading />;
 
   const comp = caseCompleteness(txs);
@@ -97,13 +119,16 @@ export function View() {
   const preview = dialog ? defaultText(dialog, f) : "";
   const banned = dialog ? findBannedPhrases(preview, { accepted: !["submitted_to_kip"].includes(c.state) }) : [];
   const needsOwner = c.filed_by === "on_behalf" && !c.owner_contacted;
+  const mine = !!session && c.assigned_to === session.userId;
+  const refundOutcome = f.outcome === "refunded_full" || f.outcome === "refunded_partial";
 
   function required(): string | null {
     switch (dialog) {
       case "T3": return !f.reason ? "Chọn lý do từ chối." : (f.explain ?? "").trim().length < 5 ? "Viết câu giải thích cho khách." : null;
-      case "T4": return !(f.items ?? "").trim() ? "Ghi rõ khách cần bổ sung gì." : !(f.due ?? "").trim() ? "Ghi hạn bổ sung do ngân hàng đặt." : null;
+      case "T4": return !(f.items ?? "").trim() ? "Ghi rõ khách cần bổ sung gì." : !f.due ? "Chọn hạn bổ sung do ngân hàng đặt." : null;
       case "T6": return !f.day_t ? "Chọn ngày gửi yêu cầu (ngày T)." : !(f.bank ?? "").trim() ? "Ghi ngân hàng nhận tiền." : null;
-      case "T7": case "T8": return (f.text ?? "").trim().length < 5 ? "Viết câu khách sẽ đọc." : null;
+      case "T7": return (f.text ?? "").trim().length < 5 ? "Viết câu khách sẽ đọc." : null;
+      case "T8": return !f.outcome ? "Chọn kết quả." : refundOutcome && !(Number(f.refunded) > 0) ? "Ghi số tiền ngân hàng ghi nhận đã hoàn." : (f.text ?? "").trim().length < 5 ? "Viết câu khách sẽ đọc." : null;
       case "T9": return !f.reason ? "Chọn lý do đóng sớm." : (f.text ?? "").trim().length < 5 ? "Viết câu giải thích cho khách." : null;
       case "T2": return needsOwner ? "Hồ sơ khai hộ: ghi nhận đã liên hệ chủ tài khoản trước." : null;
       default: return null;
@@ -123,10 +148,40 @@ export function View() {
     if (f.day_t) payload.day_t = f.day_t;
     if (f.bank) payload.receiving_bank = f.bank;
     if (f.summary) payload.summary = f.summary;
+    if (dialog === "T8" && f.outcome) payload.outcome = f.outcome;
+    if (dialog === "T8" && refundOutcome) payload.refunded_vnd = String(Math.round(Number(f.refunded)));
+    if (dialog === "T9" && f.reason) payload.outcome = CLOSE_EARLY_OUTCOME[f.reason];
     const { error: e } = await session.sb.rpc("transition_case", { p_case: c.id, p_transition: dialog, p_as: "staff", p_customer_text: preview, p_payload: payload });
     setBusy(false);
-    if (e) { setDlgErr(e.message.includes("banned_phrase") ? "Câu có cụm từ không được dùng." : `Chưa lưu được: ${e.message}`); return; }
+    if (e) {
+      const m = e.message;
+      setDlgErr(m.includes("banned_phrase") ? "Câu có cụm từ không được dùng." : m.includes("outcome_required") ? "Chọn kết quả." : m.includes("refunded_amount_required") ? "Ghi số tiền đã hoàn." : m.includes("due_date_required") ? "Chọn hạn bổ sung." : `Chưa lưu được: ${m}`);
+      return;
+    }
     setDialog(null); setF({}); await load();
+  }
+
+  async function side(fn: string, args: Record<string, unknown>, fail: string) {
+    if (!session) return false;
+    setSideErr(null);
+    const { error: e } = await session.sb.rpc(fn, args);
+    if (e) { setSideErr(`${fail}: ${e.message}`); return false; }
+    await load();
+    return true;
+  }
+
+  async function savePriority() {
+    if (!prio || !c) return;
+    if (prio.p !== "normal" && prio.reason.trim().length < 5) { setSideErr("Ghi lý do ưu tiên (ít nhất 5 ký tự)."); return; }
+    if (await side("set_case_priority", { p_case: c.id, p_priority: prio.p, p_reason: prio.reason }, "Chưa lưu được mức ưu tiên")) setPrio(null);
+  }
+
+  async function addNote() {
+    if (!session || !c || !note.trim()) return;
+    setSideErr(null);
+    const { error: e } = await session.sb.from("case_notes").insert({ case_id: c.id, body: note.trim() });
+    if (e) { setSideErr(`Chưa lưu được ghi chú: ${e.message}`); return; }
+    setNote(""); await load();
   }
 
   async function record(event: string) {
@@ -154,6 +209,34 @@ export function View() {
             {c.filed_by === "on_behalf" && (
               <p className="mt-3 text-sm"><Badge tone="neutral">Khai hộ</Badge> Chủ tài khoản: <b>{c.owner_name}</b> ({RELATIONS[c.owner_relation ?? "other"]} khai hộ). {c.owner_contacted ? "Đã liên hệ chủ tài khoản." : "Cần liên hệ chủ tài khoản trước khi tiếp nhận."}</p>
             )}
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-line py-3 text-sm">
+              <span>Người xử lý: <b>{c.assigned_to ? (mine ? "Bạn" : "Nhân viên khác") : "Chưa ai nhận"}</b></span>
+              {c.state !== "draft" && (mine
+                ? <Button variant="secondary" onClick={() => side("assign_case", { p_case: c.id, p_user: null }, "Chưa trả được hồ sơ")}>Trả hồ sơ</Button>
+                : <Button variant="secondary" onClick={() => side("assign_case", { p_case: c.id, p_user: session?.userId }, "Chưa nhận được hồ sơ")}>Nhận hồ sơ</Button>)}
+              <span className="ml-auto">Ưu tiên: <Badge tone={c.priority === "normal" ? "neutral" : c.priority === "urgent" ? "danger" : "lookup"}>{PRIORITY_LABEL[c.priority]}</Badge></span>
+              {!prio && <Button variant="secondary" onClick={() => setPrio({ p: c.priority, reason: c.priority_reason ?? "" })}>Đổi mức ưu tiên</Button>}
+            </div>
+            {c.priority !== "normal" && c.priority_reason && !prio && <p className="mt-2 text-sm text-ink-muted">Lý do ưu tiên: {c.priority_reason}</p>}
+            {prio && (
+              <div className="mt-3 rounded-[6px] bg-sunk px-4 py-3">
+                <label className="block text-sm font-semibold" htmlFor="prio">Mức ưu tiên</label>
+                <select id="prio" className={`${inputCls()} mt-2`} value={prio.p} onChange={(e) => setPrio({ ...prio, p: e.target.value as Priority })}>
+                  {(Object.keys(PRIORITY_LABEL) as Priority[]).map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
+                </select>
+                {prio.p !== "normal" && (
+                  <>
+                    <label className="mt-3 block text-sm font-semibold" htmlFor="prio-reason">Vì sao (bắt buộc, chỉ nhân viên thấy)</label>
+                    <input id="prio-reason" className={`${inputCls()} mt-2`} value={prio.reason} onChange={(e) => setPrio({ ...prio, reason: e.target.value })} placeholder="ví dụ: khách chuyển chưa đến 1 giờ trước" />
+                  </>
+                )}
+                <div className="mt-3 flex gap-2"><Button onClick={savePriority}>Lưu</Button><Button variant="secondary" onClick={() => setPrio(null)}>Huỷ</Button></div>
+              </div>
+            )}
+            {sideErr && <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">{sideErr}</p>}
+            {c.outcome_code && (
+              <p className="mt-3 text-sm">Kết quả đã ghi nhận: <b>{OUTCOMES[c.outcome_code] ?? c.outcome_code}</b>{c.outcome_refunded_vnd ? ` · ${formatVnd(Number(c.outcome_refunded_vnd))}` : ""}</p>
+            )}
             <p className="mt-3 text-sm leading-relaxed text-ink-body">{c.description}</p>
           </section>
 
@@ -166,6 +249,7 @@ export function View() {
               const rows: [string, string, string][] = [
                 ["Ngày giờ", `${t.tx_date.split("-").reverse().join("/")} ${t.time_kind === "exact" ? t.time_from.slice(0, 5) : "· khách không nhớ giờ"}`, "complete"],
                 ["Số tiền", formatVnd(Number(t.amount_vnd)), "complete"],
+                ["Chuyển bằng", CHANNELS[t.channel ?? "bank_transfer"] ?? "Khác", "complete"],
                 ["Tài khoản chuyển", `•••• ${t.sender_account_last4} (tra số đầy đủ trong hồ sơ khách)`, "bank_lookup"],
                 ["Tài khoản nhận", t.receiving_account ? groupAccount(t.receiving_account) : t.has_receipt_image ? "Chưa biết · có ảnh biên lai" : "Chưa biết", st.receiving_account],
                 ["Ngân hàng nhận", t.receiving_bank ?? "Chưa biết", st.receiving_bank],
@@ -182,8 +266,19 @@ export function View() {
             })}
           </section>
 
+          {/* Dấu hiệu khách khai */}
+          <section className="mt-8">
+            <h2 className="font-semibold">Kẻ lừa đảo liên hệ qua</h2>
+            <p className="mt-1 text-xs text-ink-muted">Do khách tự khai, chưa được xác minh. Không dùng để kết luận một người hay tài khoản là lừa đảo.</p>
+            {inds.length === 0 ? <p className="mt-2 text-sm text-ink-muted">Khách không khai.</p> : (
+              <table className="mt-2 w-full text-left text-sm"><tbody>{inds.map((x) => (
+                <tr key={x.id} className="border-b border-line"><th className="w-40 py-2 pr-3 font-medium text-ink-muted">{INDICATOR_KINDS[x.kind]?.label ?? "Khác"}</th><td className="break-all py-2">{x.value_display}</td></tr>
+              ))}</tbody></table>
+            )}
+          </section>
+
           {/* 3. Bằng chứng */}
-          <section className="mt-8"><h2 className="font-semibold">Bằng chứng</h2><EvidenceList caseId={c.id} /></section>
+          <section className="mt-8"><h2 className="font-semibold">Bằng chứng</h2><EvidenceReview caseId={c.id} /></section>
 
           {/* 4. Lịch sử xử lý */}
           <section className="mt-8">
@@ -233,6 +328,16 @@ export function View() {
               <ul className="mt-1 space-y-2 text-sm">{milestones.map((m) => <li key={m.ruleKey}><b className="tabular-nums">{m.date.split("-").reverse().join("/")}</b> · {m.label}<div className="text-xs text-ink-muted">{m.caveat}. Chưa tính ngày nghỉ lễ.</div></li>)}</ul>
             )}
           </div>
+          <div className="rounded-[6px] bg-caution-soft px-4 py-3 ring-1 ring-line">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Ghi chú nội bộ</p>
+            <p className="text-xs text-ink-muted">Khách không thấy phần này. Ghi chú không sửa, không xoá được.</p>
+            <ul className="mt-2 space-y-2 text-sm">{notes.map((n) => (
+              <li key={n.id}><span className="text-xs text-ink-muted tabular-nums">{formatDateTime(n.created_at)}{session && n.author_user_id === session.userId ? " · bạn" : ""}</span><div className="whitespace-pre-wrap">{n.body}</div></li>
+            ))}</ul>
+            <label htmlFor="note" className="sr-only">Thêm ghi chú nội bộ</label>
+            <textarea id="note" rows={2} maxLength={2000} className={`${inputCls()} mt-2 py-2`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Thêm ghi chú…" />
+            <Button variant="secondary" className="mt-2" disabled={!note.trim()} onClick={addNote}>Lưu ghi chú</Button>
+          </div>
           <a href="#xu-ly" className="block text-sm font-medium text-primary-ink">Đến phần xử lý ↓</a>
         </aside>
       </div>
@@ -256,7 +361,7 @@ export function View() {
                 <label className="mt-4 block text-sm font-semibold" htmlFor="items">Khách cần bổ sung</label>
                 <input id="items" className={`${inputCls()} mt-2`} value={f.items ?? ""} onChange={(e) => setF({ ...f, items: e.target.value })} placeholder="ví dụ: ảnh biên lai giao dịch" />
                 <label className="mt-4 block text-sm font-semibold" htmlFor="due">Hạn do ngân hàng đặt</label>
-                <input id="due" className={`${inputCls()} mt-2`} value={f.due ?? ""} onChange={(e) => setF({ ...f, due: e.target.value })} placeholder="ví dụ: 17:00 ngày 9/12" />
+                <input id="due" type="date" className={`${inputCls()} mt-2`} value={f.due ?? ""} onChange={(e) => setF({ ...f, due: e.target.value })} />
               </>
             )}
             {dialog === "T6" && (
@@ -274,6 +379,20 @@ export function View() {
                 <select id="reason9" className={`${inputCls()} mt-2`} value={f.reason ?? ""} onChange={(e) => setF({ ...f, reason: e.target.value })}>
                   <option value="">Chọn lý do</option>{Object.entries(CLOSE_EARLY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
+              </>
+            )}
+            {dialog === "T8" && (
+              <>
+                <label className="mt-4 block text-sm font-semibold" htmlFor="outcome">Kết quả (bắt buộc)</label>
+                <select id="outcome" className={`${inputCls()} mt-2`} value={f.outcome ?? ""} onChange={(e) => setF({ ...f, outcome: e.target.value })}>
+                  <option value="">Chọn kết quả</option>{CLOSE_OUTCOMES.map((k) => <option key={k} value={k}>{OUTCOMES[k]}</option>)}
+                </select>
+                {refundOutcome && (
+                  <>
+                    <label className="mt-4 block text-sm font-semibold" htmlFor="refunded">Số tiền đã hoàn (VND), theo chứng từ của ngân hàng</label>
+                    <input id="refunded" inputMode="numeric" className={`${inputCls()} mt-2 tabular-nums`} value={f.refunded ?? ""} onChange={(e) => setF({ ...f, refunded: e.target.value.replace(/\D/g, "") })} />
+                  </>
+                )}
               </>
             )}
             {(dialog === "T7" || dialog === "T8" || dialog === "T9") && (
