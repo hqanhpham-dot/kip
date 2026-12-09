@@ -8,6 +8,7 @@ import { Badge, StaffShell } from "@/components/staff-shell";
 import { StatusTrack } from "@/components/status-pair";
 import { EvidenceReview } from "@/components/evidence-upload";
 import { MessageThread } from "@/components/message-thread";
+import { RelatedCases } from "@/components/related-cases";
 import { useStaffMe } from "@/lib/staff-role";
 import { CHANNELS, EVENT_LABELS, INDICATOR_KINDS, OUTCOMES, PRIORITY_LABEL, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type IndicatorRow, type NoteRow, type Priority, type TxRow } from "@/lib/case-types";
 import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow } from "@/lib/staff";
@@ -292,6 +293,12 @@ export function View() {
                 <tr key={x.id} className="border-b border-line"><th className="w-40 py-2 pr-3 font-medium text-ink-muted">{INDICATOR_KINDS[x.kind]?.label ?? "Khác"}</th><td className="break-all py-2">{x.value_display}</td></tr>
               ))}</tbody></table>
             )}
+          </section>
+
+          {/* Hồ sơ có thể liên quan */}
+          <section className="mt-8">
+            <h2 className="font-semibold">Hồ sơ có thể liên quan trong ngân hàng này</h2>
+            <RelatedCases caseId={c.id} />
           </section>
 
           {/* 3. Bằng chứng */}
