@@ -71,7 +71,7 @@ export default function Home() {
               <li>Lấy mã xác minh trong <Link href="/hop-thu" className="font-medium text-primary-ink underline">hộp thư mô phỏng</Link>.</li>
               <li>Chuyển sang <Link href="/nhan-vien" className="font-medium text-primary-ink underline">vai nhân viên Ngân hàng A (mô phỏng)</Link> để tiếp nhận hồ sơ.</li>
             </ol>
-            <p className="mt-3 text-ink-muted">Mỗi trình duyệt có một ngân hàng mô phỏng riêng với vài hồ sơ mẫu. Không ai khác thấy dữ liệu bạn nhập.</p>
+            <p className="mt-3 text-ink-muted">Mỗi trình duyệt có một ngân hàng mô phỏng riêng với vài hồ sơ mẫu. Không ai khác thấy dữ liệu bạn nhập. Dữ liệu demo tự xoá sau 30 ngày không dùng tới.</p>
           </div>
           <div>
             <h2 className="text-base font-semibold text-ink">Kịp không làm</h2>
