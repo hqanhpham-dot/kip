@@ -33,7 +33,8 @@ export const QUEUE_LABEL: Record<Queue, string> = {
 
 /** Việc cuối cùng của khách là một tin nhắn, sau lần cuối nhân viên làm gì đó với hồ sơ: nhân viên cần trả lời. */
 export function customerWaitingReply(events: EventRow[]): boolean {
-  const lastCustomer = [...events].reverse().find((e) => e.actor_kind === "customer");
+  // Tệp đính kèm tin nhắn sinh thêm sự kiện evidence.uploaded ngay sau tin: không tính là "việc cuối" của khách.
+  const lastCustomer = [...events].reverse().find((e) => e.actor_kind === "customer" && e.event !== "evidence.uploaded");
   if (!lastCustomer || lastCustomer.event !== "message.posted") return false;
   const lastStaff = [...events].reverse().find((e) => e.actor_kind === "bank_staff" && e.event !== "case.opened_by_staff");
   return !lastStaff || lastCustomer.id > lastStaff.id;
