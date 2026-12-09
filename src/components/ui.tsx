@@ -35,7 +35,7 @@ export const inputCls = (state: "default" | "error" | "ok" = "default") =>
 export function Chip({ on, children, ...p }: ComponentProps<"button"> & { on: boolean }) {
   return (
     <button type="button" aria-pressed={on} {...p}
-      className={`min-h-10 rounded-full px-4 text-sm font-medium ${on ? "bg-primary-soft text-primary-ink ring-[1.5px] ring-primary-ink" : "bg-surface text-ink-body ring-1 ring-line-strong"}`}>
+      className={`min-h-11 rounded-full px-4 text-sm font-medium ${on ? "bg-primary-soft text-primary-ink ring-[1.5px] ring-primary-ink" : "bg-surface text-ink-body ring-1 ring-line-strong"}`}>
       {children}
     </button>
   );

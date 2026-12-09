@@ -2,49 +2,75 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useDemoSession } from "@/lib/demo-session";
-import { ErrorBox, Loading } from "@/components/ui";
+import { ErrorBox, Loading, inputCls } from "@/components/ui";
 import { Badge, StaffShell } from "@/components/staff-shell";
-import type { CaseRow, EventRow, TxRow } from "@/lib/case-types";
+import { PRIORITY_LABEL, type CaseRow, type EventRow, type Priority, type TxRow } from "@/lib/case-types";
 import { caseCompleteness, COMPLETENESS_LABEL, nextAction, QUEUE_LABEL, queueOf, waitingSince, type Queue } from "@/lib/staff";
 import { stageOf, STAGE_LABEL, type Stage } from "@/domain/case-state";
 import { formatDateTime, formatVnd, waitedSince } from "@/lib/format";
 
-interface Row { c: CaseRow; txs: TxRow[]; events: EventRow[]; queue: Queue; since: string; submittedAt: string | null; evidence: number }
+interface Row { c: CaseRow; txs: TxRow[]; events: EventRow[]; queue: Queue; since: string; submittedAt: string | null; evidence: number; haystack: string }
+type Owner = "all" | "mine" | "unassigned";
+const OWNER_LABEL: Record<Owner, string> = { all: "Tất cả", mine: "Tôi đang xử lý", unassigned: "Chưa ai nhận" };
+const PRIO_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2 };
+const digits = (s: string) => s.replace(/\D/g, "");
+// Chuỗi để tìm: mã hồ sơ, 4 số cuối tài khoản chuyển, tài khoản nhận, mã giao dịch, dấu hiệu khách khai.
+function haystackOf(c: CaseRow, txs: TxRow[], inds: { value_display: string; value_normalized: string }[]): string {
+  return [c.code, ...txs.flatMap((t) => [t.sender_account_last4, t.receiving_account ?? "", t.trace_code ?? ""]),
+    ...inds.flatMap((i) => [i.value_display, i.value_normalized])].join(" ").toLowerCase();
+}
 
 export default function DanhSach() {
   const { session, error } = useDemoSession();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [tab, setTab] = useState<Queue>("act");
   const [now, setNow] = useState(0);
+  const [q, setQ] = useState("");
+  const [owner, setOwner] = useState<Owner>("all");
 
   useEffect(() => {
     if (!session) return;
     (async () => {
       const { sb, bankId } = session;
-      const [cs, ts, es, ev] = await Promise.all([
+      const [cs, ts, es, ev, is] = await Promise.all([
         sb.from("cases").select("*").eq("bank_id", bankId).neq("state", "draft"),
         sb.from("case_transactions").select("*"),
         sb.from("case_events").select("*").order("id"),
         sb.from("evidence").select("case_id"),
+        sb.from("case_indicators").select("case_id, value_display, value_normalized"),
       ]);
+      const inds = (is.data as { case_id: string; value_display: string; value_normalized: string }[]) ?? [];
       const evCount = new Map<string, number>();
       ((ev.data as { case_id: string }[]) ?? []).forEach((r) => evCount.set(r.case_id, (evCount.get(r.case_id) ?? 0) + 1));
       const cases = (cs.data as CaseRow[]) ?? [];
       setNow(Date.now());
       setRows(cases.map((c) => {
         const events = ((es.data as EventRow[]) ?? []).filter((e) => e.case_id === c.id);
-        return { c, txs: ((ts.data as TxRow[]) ?? []).filter((t) => t.case_id === c.id), events, queue: queueOf(c, events), since: waitingSince(c, events),
+        const txs = ((ts.data as TxRow[]) ?? []).filter((t) => t.case_id === c.id);
+        return { c, txs, events, haystack: haystackOf(c, txs, inds.filter((i) => i.case_id === c.id)), queue: queueOf(c, events), since: waitingSince(c, events),
           submittedAt: events.find((e) => e.event === "case.submitted")?.created_at ?? null, evidence: evCount.get(c.id) ?? 0 };
       }));
     })();
   }, [session]);
 
+  const filtered = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const num = digits(term);
+    return (rows ?? []).filter((r) => {
+      if (owner === "mine" && r.c.assigned_to !== session?.userId) return false;
+      if (owner === "unassigned" && r.c.assigned_to) return false;
+      if (!term) return true;
+      return r.haystack.includes(term) || (num.length >= 3 && digits(r.haystack).includes(num));
+    });
+  }, [rows, q, owner, session]);
   const counts = useMemo(() => {
     const m: Record<Queue, number> = { act: 0, await_customer: 0, await_interbank: 0, done: 0 };
-    rows?.forEach((r) => m[r.queue]++);
+    filtered.forEach((r) => m[r.queue]++);
     return m;
-  }, [rows]);
-  const shown = useMemo(() => (rows ?? []).filter((r) => r.queue === tab).sort((a, b) => a.since.localeCompare(b.since)), [rows, tab]);
+  }, [filtered]);
+  // Ưu tiên do nhân viên đặt (có lý do) đứng trước, rồi đến chờ lâu nhất.
+  const shown = useMemo(() => filtered.filter((r) => r.queue === tab)
+    .sort((a, b) => PRIO_RANK[a.c.priority] - PRIO_RANK[b.c.priority] || a.since.localeCompare(b.since)), [filtered, tab]);
 
   if (error) return <ErrorBox>{error}</ErrorBox>;
   if (!session || !rows) return <Loading />;
@@ -52,22 +78,33 @@ export default function DanhSach() {
   return (
     <StaffShell>
       <h1 className="text-xl font-semibold">Hồ sơ gửi tới Ngân hàng A (mô phỏng)</h1>
-      <p className="mt-1 text-sm text-ink-muted">Xếp theo thời gian chờ lâu nhất. Mọi bước liên ngân hàng là ghi nhận thủ công.</p>
+      <p className="mt-1 text-sm text-ink-muted">Hồ sơ được đặt ưu tiên đứng trước, sau đó xếp theo thời gian chờ lâu nhất. Mọi bước liên ngân hàng là ghi nhận thủ công.</p>
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label htmlFor="q" className="sr-only">Tìm hồ sơ</label>
+        <input id="q" type="search" className={`${inputCls()} sm:max-w-sm`} value={q} onChange={(e) => setQ(e.target.value)}
+          placeholder="Tìm mã hồ sơ, số tài khoản, số điện thoại, link…" />
+        <div className="flex gap-1" role="group" aria-label="Người xử lý">
+          {(Object.keys(OWNER_LABEL) as Owner[]).map((o) => (
+            <button key={o} aria-pressed={owner === o} onClick={() => setOwner(o)}
+              className={`min-h-11 whitespace-nowrap rounded-[6px] px-3 text-sm font-medium ring-1 ${owner === o ? "bg-ink text-surface ring-ink" : "bg-surface text-ink-body ring-line"}`}>{OWNER_LABEL[o]}</button>
+          ))}
+        </div>
+      </div>
       <div role="tablist" className="mt-5 flex gap-1 overflow-x-auto border-b border-line">
         {(Object.keys(QUEUE_LABEL) as Queue[]).map((q) => (
           <button key={q} role="tab" aria-selected={tab === q} onClick={() => setTab(q)}
-            className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${tab === q ? "border-primary-ink text-ink" : "border-transparent text-ink-muted"}`}>
+            className={`-mb-px min-h-11 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium ${tab === q ? "border-primary-ink text-ink" : "border-transparent text-ink-muted"}`}>
             {QUEUE_LABEL[q]} <span className="tabular-nums text-ink-muted">{counts[q]}</span>
           </button>
         ))}
       </div>
-      {shown.length === 0 ? <p className="py-10 text-center text-ink-muted">Không có hồ sơ nào ở mục này.</p> : (
+      {shown.length === 0 ? <p className="py-10 text-center text-ink-muted">{q.trim() || owner !== "all" ? "Không có hồ sơ nào khớp. Thử bỏ bớt điều kiện tìm." : "Không có hồ sơ nào ở mục này."}</p> : (
         <>
           {/* Máy tính: bảng dày kiểu công cụ vận hành */}
           <table className="mt-2 hidden w-full text-left text-[13px] md:table">
             <thead className="text-[11px] uppercase tracking-wide text-ink-muted">
               <tr className="border-b border-line">
-                {["Hồ sơ", "Gửi lên Kịp", "Giao dịch", "Bằng chứng", "Tình trạng", "Chờ", "Mẫu 01", "Việc tiếp theo"].map((h) => <th key={h} className="whitespace-nowrap px-2.5 py-2 font-semibold">{h}</th>)}
+                {["Hồ sơ", "Ưu tiên", "Gửi lên Kịp", "Giao dịch", "Bằng chứng", "Tình trạng", "Chờ", "Mẫu 01", "Việc tiếp theo"].map((h) => <th key={h} className="whitespace-nowrap px-2.5 py-2 font-semibold">{h}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -82,9 +119,11 @@ export default function DanhSach() {
                       <Link href={`/nhan-vien/${c.id}`} className="font-semibold text-primary-ink underline-offset-2 hover:underline">{c.code}</Link>
                       <div className="mt-1 flex gap-1">
                         {c.filed_by === "on_behalf" && <Badge tone="neutral">Khai hộ</Badge>}
-                        {!c.is_sample && <Badge tone="ok">Của bạn</Badge>}
+                        {!c.is_sample && <Badge tone="ok">Bạn vừa khai</Badge>}
+                        {c.assigned_to === session.userId && <Badge tone="neutral">Bạn xử lý</Badge>}
                       </div>
                     </td>
+                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top"><PrioBadge p={c.priority} /></td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums text-ink-body">{r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</td>
                     <td className="px-2.5 py-2.5 align-top">
                       <div className="font-semibold tabular-nums">{formatVnd(total)}</div>
@@ -114,7 +153,13 @@ export default function DanhSach() {
                 <li key={c.id}>
                   <Link href={`/nhan-vien/${c.id}`} className="block bg-surface px-3 py-3 active:bg-sunk">
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="font-semibold text-primary-ink">{c.code}</span>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-primary-ink">{c.code}</span>
+                        {c.priority !== "normal" && <PrioBadge p={c.priority} />}
+                        {c.filed_by === "on_behalf" && <Badge tone="neutral">Khai hộ</Badge>}
+                        {!c.is_sample && <Badge tone="ok">Bạn vừa khai</Badge>}
+                        {c.assigned_to === session.userId && <Badge tone="neutral">Bạn xử lý</Badge>}
+                      </span>
                       <span className="text-sm tabular-nums text-ink-muted">chờ {waitedSince(since, now)}</span>
                     </div>
                     <div className="mt-1 flex items-baseline justify-between gap-3 text-sm">
@@ -137,6 +182,11 @@ export default function DanhSach() {
       <p className="mt-1 text-xs text-ink-muted">Đủ: có đủ trường Mẫu 01. Cần tra cứu nội bộ: khách chưa biết, ngân hàng tra được, không chặn xử lý. Thiếu: chưa thể xử lý, cần khách bổ sung.</p>
     </StaffShell>
   );
+}
+
+function PrioBadge({ p }: { p: Priority }) {
+  if (p === "normal") return <span className="text-xs text-ink-muted">{PRIORITY_LABEL[p]}</span>;
+  return <Badge tone={p === "urgent" ? "danger" : "lookup"}>{PRIORITY_LABEL[p]}</Badge>;
 }
 
 function StageBadge({ stage }: { stage: Stage }) {
