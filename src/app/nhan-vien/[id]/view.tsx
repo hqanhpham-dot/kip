@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useDemoSession } from "@/lib/demo-session";
 import { Button, ErrorBox, Loading, inputCls } from "@/components/ui";
 import { Badge, StaffShell } from "@/components/staff-shell";
+import { StatusTrack } from "@/components/status-pair";
 import { EvidenceList } from "@/components/evidence-upload";
 import { EVENT_LABELS, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type TxRow } from "@/lib/case-types";
 import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow } from "@/lib/staff";
@@ -145,6 +146,7 @@ export function View() {
             <h1 className="mt-1 text-xl font-semibold leading-snug">
               {c.contact_name ?? "Khách"} chuyển {formatVnd(total)} sau khi bị lừa ({SCAM_TYPES[c.scam_type ?? "other"]?.toLowerCase()}).
             </h1>
+            <StatusTrack compact state={c.state} everAccepted={events.some((e) => e.event === "case.accepted")} everProcessing={events.some((e) => e.event === "case.interbank_request_recorded")} />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="rounded-[6px] bg-surface px-4 py-3 ring-1 ring-line"><p className="text-xs text-ink-muted">Kịp</p><p className="font-semibold">{pair.kip}</p></div>
               <div className="rounded-[6px] bg-surface px-4 py-3 ring-1 ring-line"><p className="text-xs text-ink-muted">Ngân hàng A (mô phỏng)</p><p className="font-semibold">{pair.bank}</p></div>

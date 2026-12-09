@@ -112,7 +112,55 @@ export function statusPair(state: CaseState): { kip: string; bank: string } {
       return { kip: "Đã nhận hồ sơ", bank: "Cần bạn bổ sung" };
     case S.S8:
       return { kip: "Đã nhận hồ sơ", bank: "Hồ sơ đã đóng" };
+    case S.S6:
+      return { kip: "Đã nhận hồ sơ", bank: "Đang xử lý: đã ghi nhận gửi yêu cầu sang ngân hàng nhận tiền" };
+    case S.S7:
+      return { kip: "Đã nhận hồ sơ", bank: "Đang xử lý: đã ghi nhận phản hồi của ngân hàng nhận tiền" };
     default:
       return { kip: "Đã nhận hồ sơ", bank: "Đã tiếp nhận" };
   }
+}
+
+/**
+ * Ba mốc khách và nhân viên cùng nhìn (review 2026-12-09):
+ * "Đã gửi lên Kịp" ≠ "Ngân hàng đã tiếp nhận" ≠ "Đang xử lý".
+ * Mỗi mốc chỉ đạt khi có sự kiện của người chịu trách nhiệm (T1, T2, T6).
+ */
+export type Stage = "draft" | "sent" | "accepted" | "processing" | "needs_info" | "declined" | "closed";
+
+export function stageOf(state: CaseState): Stage {
+  switch (state) {
+    case S.S1: return "draft";
+    case S.S2: return "sent";
+    case S.S3: return "accepted";
+    case S.S4: return "needs_info";
+    case S.S5: return "declined";
+    case S.S6: case S.S7: return "processing";
+    default: return "closed";
+  }
+}
+
+export const STAGE_LABEL: Record<Stage, string> = {
+  draft: "Chưa gửi",
+  sent: "Đã gửi lên Kịp",
+  accepted: "Ngân hàng đã tiếp nhận",
+  processing: "Đang xử lý",
+  needs_info: "Cần khách bổ sung",
+  declined: "Ngân hàng chưa tiếp nhận",
+  closed: "Đã đóng",
+};
+
+/** Ba mốc chính, theo thứ tự. Trả về số mốc đã đạt (0 đến 3). */
+export const MILESTONES = [
+  { stage: "sent", label: "Đã gửi lên Kịp", meaning: "Kịp đã nhận hồ sơ. Ngân hàng chưa xác nhận gì." },
+  { stage: "accepted", label: "Ngân hàng đã tiếp nhận", meaning: "Nhân viên ngân hàng đã xem và nhận hồ sơ. Chưa có nghĩa là tiền đã được giữ." },
+  { stage: "processing", label: "Đang xử lý", meaning: "Nhân viên đã ghi nhận bước gửi yêu cầu hỗ trợ sang ngân hàng nhận tiền. Kết quả do ngân hàng nhận tiền quyết định." },
+] as const;
+
+export function milestonesReached(state: CaseState, everAccepted: boolean, everProcessing: boolean): number {
+  const st = stageOf(state);
+  if (st === "draft") return 0;
+  if (st === "processing" || everProcessing) return 3;
+  if (st === "accepted" || everAccepted) return 2;
+  return 1;
 }

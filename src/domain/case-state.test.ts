@@ -74,3 +74,26 @@ describe("trạng thái hai dòng", () => {
     expect(TRANSITIONS.T1.customerText).toBe("Hồ sơ đã được gửi lên Kịp. Ngân hàng chưa xác nhận tiếp nhận.");
   });
 });
+
+describe("ba mốc đã gửi / đã tiếp nhận / đang xử lý", () => {
+  it("tách bạch theo trạng thái", async () => {
+    const { stageOf, milestonesReached } = await import("./case-state");
+    expect(stageOf(S.S2)).toBe("sent");
+    expect(stageOf(S.S3)).toBe("accepted");
+    expect(stageOf(S.S6)).toBe("processing");
+    expect(stageOf(S.S7)).toBe("processing");
+    expect(milestonesReached(S.S2, false, false)).toBe(1);
+    expect(milestonesReached(S.S3, true, false)).toBe(2);
+    expect(milestonesReached(S.S6, true, true)).toBe(3);
+    // Cần bổ sung sau khi đã tiếp nhận: vẫn giữ mốc đã đạt, không lùi.
+    expect(milestonesReached(S.S4, true, false)).toBe(2);
+    expect(milestonesReached(S.S4, false, false)).toBe(1);
+  });
+  it("câu chữ các mốc không có cụm từ cấm", async () => {
+    const { MILESTONES, STAGE_LABEL, statusPair } = await import("./case-state");
+    const { findBannedPhrases } = await import("./banned-phrases");
+    const texts = [...MILESTONES.flatMap((m) => [m.label, m.meaning]), ...Object.values(STAGE_LABEL),
+      ...Object.values(S).flatMap((s) => Object.values(statusPair(s)))];
+    for (const t of texts) expect(findBannedPhrases(t, { accepted: false })).toEqual([]);
+  });
+});
