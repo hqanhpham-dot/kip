@@ -21,7 +21,6 @@ export interface CaseRow {
   is_sample: boolean;
   assigned_to: string | null;
   priority: Priority;
-  priority_reason: string | null;
   outcome_code: string | null;
   outcome_refunded_vnd: number | null;
 }

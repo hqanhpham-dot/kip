@@ -105,7 +105,6 @@ end $$;
 alter table public.cases
   add column assigned_to uuid references auth.users (id) on delete set null,
   add column priority text not null default 'normal' check (priority in ('normal', 'high', 'urgent')),
-  add column priority_reason text check (char_length(priority_reason) <= 300),
   add column outcome_code text check (outcome_code in
     ('refunded_full', 'refunded_partial', 'not_refunded', 'withdrawn', 'duplicate', 'out_of_scope', 'referred_police')),
   add column outcome_refunded_vnd bigint check (outcome_refunded_vnd > 0);
@@ -117,7 +116,7 @@ drop policy cases_insert_draft on public.cases;
 create policy cases_insert_draft on public.cases for insert to authenticated
   with check (customer_user_id = auth.uid() and state = 'draft' and submit_key is null and previous_state is null
               and owner_contacted = false and is_sample = false and contact_email is null
-              and assigned_to is null and priority = 'normal' and priority_reason is null
+              and assigned_to is null and priority = 'normal'
               and outcome_code is null and outcome_refunded_vnd is null
               and public.can_file_to_bank(bank_id));
 drop policy cases_update_draft on public.cases;
@@ -125,7 +124,7 @@ create policy cases_update_draft on public.cases for update to authenticated
   using (customer_user_id = auth.uid() and state = 'draft')
   with check (customer_user_id = auth.uid() and state = 'draft' and submit_key is null and owner_contacted = false
               and is_sample = false and contact_email is null
-              and assigned_to is null and priority = 'normal' and priority_reason is null
+              and assigned_to is null and priority = 'normal'
               and outcome_code is null and outcome_refunded_vnd is null
               and public.can_file_to_bank(bank_id));
 
@@ -159,8 +158,9 @@ begin
   if p_priority <> 'normal' and char_length(btrim(coalesce(p_reason, ''))) < 5 then
     raise exception 'priority_reason_required' using errcode = 'P0001';
   end if;
-  update public.cases set priority = p_priority,
-    priority_reason = case when p_priority = 'normal' then null else btrim(p_reason) end where id = c.id;
+  if char_length(coalesce(p_reason, '')) > 300 then raise exception 'priority_reason_too_long' using errcode = 'P0001'; end if;
+  -- Lý do chỉ nằm trong sự kiện ẩn (khách không đọc được), không nằm trong bảng cases mà khách đọc.
+  update public.cases set priority = p_priority where id = c.id;
   insert into public.case_events (case_id, event, actor_kind, actor_user_id, visible_to_customer, payload)
   values (c.id, 'case.priority_set', 'bank_staff', auth.uid(), false,
           jsonb_build_object('priority', p_priority, 'reason', nullif(btrim(coalesce(p_reason, '')), '')));

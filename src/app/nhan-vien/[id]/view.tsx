@@ -120,6 +120,8 @@ export function View() {
   const banned = dialog ? findBannedPhrases(preview, { accepted: !["submitted_to_kip"].includes(c.state) }) : [];
   const needsOwner = c.filed_by === "on_behalf" && !c.owner_contacted;
   const mine = !!session && c.assigned_to === session.userId;
+  // Lý do ưu tiên chỉ có trong sự kiện ẩn mà khách không đọc được.
+  const prioReason = [...events].reverse().find((e) => e.event === "case.priority_set")?.payload?.reason as string | undefined;
   const refundOutcome = f.outcome === "refunded_full" || f.outcome === "refunded_partial";
 
   function required(): string | null {
@@ -215,9 +217,9 @@ export function View() {
                 ? <Button variant="secondary" onClick={() => side("assign_case", { p_case: c.id, p_user: null }, "Chưa trả được hồ sơ")}>Trả hồ sơ</Button>
                 : <Button variant="secondary" onClick={() => side("assign_case", { p_case: c.id, p_user: session?.userId }, "Chưa nhận được hồ sơ")}>Nhận hồ sơ</Button>)}
               <span className="ml-auto">Ưu tiên: <Badge tone={c.priority === "normal" ? "neutral" : c.priority === "urgent" ? "danger" : "lookup"}>{PRIORITY_LABEL[c.priority]}</Badge></span>
-              {!prio && <Button variant="secondary" onClick={() => setPrio({ p: c.priority, reason: c.priority_reason ?? "" })}>Đổi mức ưu tiên</Button>}
+              {!prio && <Button variant="secondary" onClick={() => setPrio({ p: c.priority, reason: prioReason ?? "" })}>Đổi mức ưu tiên</Button>}
             </div>
-            {c.priority !== "normal" && c.priority_reason && !prio && <p className="mt-2 text-sm text-ink-muted">Lý do ưu tiên: {c.priority_reason}</p>}
+            {c.priority !== "normal" && prioReason && !prio && <p className="mt-2 text-sm text-ink-muted">Lý do ưu tiên (khách không thấy): {prioReason}</p>}
             {prio && (
               <div className="mt-3 rounded-[6px] bg-sunk px-4 py-3">
                 <label className="block text-sm font-semibold" htmlFor="prio">Mức ưu tiên</label>
@@ -227,7 +229,7 @@ export function View() {
                 {prio.p !== "normal" && (
                   <>
                     <label className="mt-3 block text-sm font-semibold" htmlFor="prio-reason">Vì sao (bắt buộc, chỉ nhân viên thấy)</label>
-                    <input id="prio-reason" className={`${inputCls()} mt-2`} value={prio.reason} onChange={(e) => setPrio({ ...prio, reason: e.target.value })} placeholder="ví dụ: khách chuyển chưa đến 1 giờ trước" />
+                    <input id="prio-reason" maxLength={300} className={`${inputCls()} mt-2`} value={prio.reason} onChange={(e) => setPrio({ ...prio, reason: e.target.value })} placeholder="ví dụ: khách chuyển chưa đến 1 giờ trước" />
                   </>
                 )}
                 <div className="mt-3 flex gap-2"><Button onClick={savePriority}>Lưu</Button><Button variant="secondary" onClick={() => setPrio(null)}>Huỷ</Button></div>

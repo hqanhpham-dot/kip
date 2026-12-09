@@ -87,6 +87,25 @@ describe("ghi chú nội bộ, phụ trách, ưu tiên", () => {
     const [after] = await as<{ priority: string }>(db, v.who, "select priority from public.cases where id = $1", [id]);
     expect(after.priority).toBe("high"); // không còn ở nháp: chính sách update không khớp, không dòng nào đổi
   });
+
+  it("khách không đọc được lý do ưu tiên ở bất cứ đâu", async () => {
+    const v = await visitor();
+    const id = await submitted(v);
+    await as(db, v.who, "select public.set_case_priority($1, 'urgent', 'Lý do nội bộ bí mật')", [id]);
+    const [{ issue_recovery_code: code }] = await as<{ issue_recovery_code: string }>(db, v.who, "select public.issue_recovery_code($1)", [id]);
+    const [{ code: caseCode }] = await as<{ code: string }>(db, v.who, "select code from public.cases where id = $1", [id]);
+    const customer = randomUUID();
+    await db.query("insert into auth.users (id) values ($1)", [customer]);
+    const cw = { kind: "user" as const, id: customer };
+    await as(db, cw, "select public.redeem_recovery_code($1, $2)", [caseCode, code]);
+    const rows = await as<Record<string, unknown>>(db, cw, "select * from public.cases where id = $1", [id]);
+    const evs = await as<Record<string, unknown>>(db, cw, "select * from public.case_events where case_id = $1", [id]);
+    expect(rows).toHaveLength(1);
+    expect(JSON.stringify([rows, evs])).not.toContain("bí mật");
+    // Nhân viên vẫn thấy lý do qua sự kiện ẩn.
+    const staff = await as<{ reason: string }>(db, v.who, "select payload->>'reason' as reason from public.case_events where case_id = $1 and event = 'case.priority_set'", [id]);
+    expect(staff[0].reason).toBe("Lý do nội bộ bí mật");
+  });
 });
 
 describe("bằng chứng", () => {
