@@ -68,6 +68,18 @@ export interface EvidenceRow {
   transaction_id: string | null;
   review_status: ReviewStatus;
   reviewed_at: string | null;
+  message_id: number | null;
+}
+
+export interface MessageRow {
+  id: number;
+  case_id: string;
+  author_kind: "customer" | "bank_staff";
+  author_user_id: string;
+  body: string;
+  request_event_id: number | null;
+  item_index: number | null;
+  created_at: string;
 }
 
 export interface IndicatorRow {
@@ -154,6 +166,7 @@ export const EVENT_LABELS: Record<string, string> = {
   "case.withdrawn": "Khách đã rút hồ sơ",
   "case.withdraw_requested": "Khách yêu cầu rút hồ sơ",
   "case.info_submitted": "Khách đã gửi phần bổ sung",
+  "message.posted": "Tin nhắn mới trong hồ sơ",
   "case.correction": "Khách gửi đính chính",
   "owner.verified": "Ngân hàng đã xác minh chủ tài khoản",
   "owner.contacted": "Nhân viên đã liên hệ chủ tài khoản",

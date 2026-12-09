@@ -5,7 +5,7 @@ import { useDemoSession } from "@/lib/demo-session";
 import { ErrorBox, Loading, inputCls } from "@/components/ui";
 import { Badge, StaffShell } from "@/components/staff-shell";
 import { PRIORITY_LABEL, type CaseRow, type EventRow, type Priority, type TxRow } from "@/lib/case-types";
-import { caseCompleteness, COMPLETENESS_LABEL, nextAction, QUEUE_LABEL, queueOf, waitingSince, type Queue } from "@/lib/staff";
+import { caseCompleteness, COMPLETENESS_LABEL, nextAction, overThreshold, QUEUE_LABEL, queueOf, waitingSince, type Queue, type ThresholdKind } from "@/lib/staff";
 import { stageOf, STAGE_LABEL, type Stage } from "@/domain/case-state";
 import { formatDateTime, formatVnd, waitedSince } from "@/lib/format";
 
@@ -26,24 +26,27 @@ export default function DanhSach() {
   const [tab, setTab] = useState<Queue>("act");
   const [now, setNow] = useState(0);
   const [q, setQ] = useState("");
+  const [th, setTh] = useState<Partial<Record<ThresholdKind, number>>>({});
   const [owner, setOwner] = useState<Owner>("all");
 
   useEffect(() => {
     if (!session) return;
     (async () => {
       const { sb, bankId } = session;
-      const [cs, ts, es, ev, is] = await Promise.all([
+      const [cs, ts, es, ev, is, ws] = await Promise.all([
         sb.from("cases").select("*").eq("bank_id", bankId).neq("state", "draft"),
         sb.from("case_transactions").select("*"),
         sb.from("case_events").select("*").order("id"),
         sb.from("evidence").select("case_id"),
         sb.from("case_indicators").select("case_id, value_display, value_normalized"),
+        sb.from("wait_thresholds").select("kind, hours"),
       ]);
       const inds = (is.data as { case_id: string; value_display: string; value_normalized: string }[]) ?? [];
       const evCount = new Map<string, number>();
       ((ev.data as { case_id: string }[]) ?? []).forEach((r) => evCount.set(r.case_id, (evCount.get(r.case_id) ?? 0) + 1));
       const cases = (cs.data as CaseRow[]) ?? [];
       setNow(Date.now());
+      setTh(Object.fromEntries(((ws.data as { kind: ThresholdKind; hours: number }[]) ?? []).map((w) => [w.kind, w.hours])));
       setRows(cases.map((c) => {
         const events = ((es.data as EventRow[]) ?? []).filter((e) => e.case_id === c.id);
         const txs = ((ts.data as TxRow[]) ?? []).filter((t) => t.case_id === c.id);
@@ -79,6 +82,10 @@ export default function DanhSach() {
     <StaffShell>
       <h1 className="text-xl font-semibold">Hồ sơ gửi tới Ngân hàng A (mô phỏng)</h1>
       <p className="mt-1 text-sm text-ink-muted">Hồ sơ được đặt ưu tiên đứng trước, sau đó xếp theo thời gian chờ lâu nhất. Mọi bước liên ngân hàng là ghi nhận thủ công.</p>
+      {(() => {
+        const n = (rows ?? []).filter((r) => overThreshold(r.c, r.events, th, now)).length;
+        return n > 0 ? <p className="mt-2 text-sm"><Badge tone="danger">{n} hồ sơ quá ngưỡng chờ nội bộ</Badge> <Link href="/nhan-vien/cai-dat" className="font-medium text-primary-ink underline underline-offset-2">Xem ngưỡng</Link></p> : null;
+      })()}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label htmlFor="q" className="sr-only">Tìm hồ sơ</label>
         <input id="q" type="search" className={`${inputCls()} sm:max-w-sm`} value={q} onChange={(e) => setQ(e.target.value)}
@@ -131,12 +138,12 @@ export default function DanhSach() {
                     </td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{r.evidence ? `${r.evidence} tệp` : <span className="text-ink-muted">Chưa có</span>}</td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 align-top"><StageBadge stage={st} /></td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{waitedSince(since, now)}</td>
+                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} /></td>
                     <td className="px-2.5 py-2.5 align-top">
                       <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge>
                       {comp.detail.length > 0 && <div className="mt-1 text-xs text-ink-muted">{comp.detail.join(", ")}</div>}
                     </td>
-                    <td className="px-2.5 py-2.5 align-top font-medium">{nextAction(c, queue)}</td>
+                    <td className="px-2.5 py-2.5 align-top font-medium">{nextAction(c, queue, r.events)}</td>
                   </tr>
                 );
               })}
@@ -160,7 +167,7 @@ export default function DanhSach() {
                         {!c.is_sample && <Badge tone="ok">Bạn vừa khai</Badge>}
                         {c.assigned_to === session.userId && <Badge tone="neutral">Bạn xử lý</Badge>}
                       </span>
-                      <span className="text-sm tabular-nums text-ink-muted">chờ {waitedSince(since, now)}</span>
+                      <span className="text-right text-sm tabular-nums text-ink-muted">chờ {waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} /></span>
                     </div>
                     <div className="mt-1 flex items-baseline justify-between gap-3 text-sm">
                       <span className="font-semibold tabular-nums">{formatVnd(total)}</span>
@@ -170,7 +177,7 @@ export default function DanhSach() {
                       <span>Gửi {r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</span>·<span>{r.evidence ? `${r.evidence} bằng chứng` : "chưa có bằng chứng"}</span>·
                       <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge>
                     </div>
-                    <p className="mt-1.5 text-sm font-medium">{nextAction(c, queue)}</p>
+                    <p className="mt-1.5 text-sm font-medium">{nextAction(c, queue, r.events)}</p>
                   </Link>
                 </li>
               );
@@ -182,6 +189,11 @@ export default function DanhSach() {
       <p className="mt-1 text-xs text-ink-muted">Đủ: có đủ trường Mẫu 01. Cần tra cứu nội bộ: khách chưa biết, ngân hàng tra được, không chặn xử lý. Thiếu: chưa thể xử lý, cần khách bổ sung.</p>
     </StaffShell>
   );
+}
+
+function OverBadge({ o }: { o: { hours: number; over: number } | null }) {
+  if (!o) return null;
+  return <div className="mt-1"><Badge tone="danger">Quá ngưỡng {o.hours} giờ</Badge></div>;
 }
 
 function PrioBadge({ p }: { p: Priority }) {

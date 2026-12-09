@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caseCompleteness, queueOf } from "./staff";
+import { caseCompleteness, nextAction, overThreshold, queueOf } from "./staff";
 import type { CaseRow, EventRow, TxRow } from "./case-types";
 
 const tx = (p: Partial<TxRow> = {}): TxRow => ({
@@ -33,5 +33,38 @@ describe("hàng đợi", () => {
   it("đã đóng hoặc từ chối", () => {
     expect(queueOf(c("closed"), [])).toBe("done");
     expect(queueOf(c("declined_by_bank"), [])).toBe("done");
+  });
+});
+
+describe("tin nhắn của khách trên hàng đợi", () => {
+  const c = (state: CaseRow["state"]) => ({ state } as CaseRow);
+  const msg = (id: number, author: "customer" | "bank_staff"): EventRow => ({ ...ev(id, "message.posted"), actor_kind: author, visible_to_customer: false, payload: { author_kind: author } });
+  it("khách nhắn sau bước cuối của nhân viên: về lại nhân viên, việc tiếp theo là trả lời", () => {
+    const events = [ev(1, "case.interbank_request_recorded"), msg(2, "customer")];
+    expect(queueOf(c("interbank_request_recorded"), events)).toBe("act");
+    expect(nextAction(c("interbank_request_recorded"), "act", events)).toBe("Trả lời tin nhắn của khách");
+  });
+  it("nhân viên đã trả lời: về hàng đợi theo trạng thái", () => {
+    expect(queueOf(c("interbank_request_recorded"), [ev(1, "case.interbank_request_recorded"), msg(2, "customer"), msg(3, "bank_staff")])).toBe("await_interbank");
+  });
+  it("khách trả lời từng mục rồi gửi bổ sung: là phần bổ sung, không phải tin cần trả lời", () => {
+    const events = [ev(1, "case.info_requested"), msg(2, "customer"), { ...ev(3, "case.info_submitted"), actor_kind: "customer" as const }];
+    expect(queueOf(c("info_requested"), events)).toBe("act");
+    expect(nextAction(c("info_requested"), "act", events)).toBe("Xem phần bổ sung của khách");
+  });
+  it("hồ sơ đã đóng không quay lại hàng đợi", () => expect(queueOf(c("closed"), [msg(1, "customer")])).toBe("done"));
+});
+
+describe("ngưỡng chờ nội bộ", () => {
+  const at = (id: number, event: string, iso: string, actor: EventRow["actor_kind"] = "bank_staff"): EventRow => ({ ...ev(id, event), created_at: iso, actor_kind: actor });
+  const c = (state: CaseRow["state"]) => ({ state, created_at: "2026-12-08T00:00:00Z", submitted_at: "2026-12-08T00:00:00Z" } as CaseRow);
+  const now = new Date("2026-12-08T07:30:00Z").getTime();
+  it("chờ tiếp nhận 7,5 giờ với ngưỡng 4 giờ: quá 3 giờ", () => {
+    expect(overThreshold(c("submitted_to_kip"), [at(1, "case.submitted", "2026-12-08T00:00:00Z", "customer")], { accept: 4 }, now))
+      .toEqual({ kind: "accept", hours: 4, over: 3 });
+  });
+  it("chưa đặt ngưỡng thì không báo", () => expect(overThreshold(c("submitted_to_kip"), [], {}, now)).toBeNull());
+  it("đang chờ khách thì không tính vào ngưỡng của nhân viên", () => {
+    expect(overThreshold(c("info_requested"), [at(1, "case.info_requested", "2026-12-08T00:00:00Z")], { reply: 1 }, now)).toBeNull();
   });
 });
