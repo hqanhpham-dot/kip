@@ -162,6 +162,7 @@ export const EVENT_LABELS: Record<string, string> = {
   "case.assigned": "Đổi người phụ trách",
   "case.priority_set": "Đổi mức ưu tiên",
   "evidence.reviewed": "Nhân viên đã xem bằng chứng",
+  "evidence.uploaded": "Khách đã tải lên một tệp bằng chứng",
   "evidence.deleted_by_customer": "Khách đã xoá một tệp bằng chứng",
   "case.recovery_code_issued": "Khách tạo mã khôi phục",
   "case.access_recovered": "Hồ sơ được mở lại trên trình duyệt khác",

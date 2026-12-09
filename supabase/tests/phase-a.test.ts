@@ -124,6 +124,16 @@ describe("bằng chứng", () => {
     const other = await visitor();
     await expect(as(db, other.who, "select public.review_evidence($1, 'not_relevant')", [e2.id])).rejects.toThrow(/forbidden/);
   });
+
+  it("dòng thời gian khách ghi cả lúc tải lên và lúc xoá", async () => {
+    const v = await visitor();
+    const id = await submitted(v);
+    const [e] = await as<{ id: string }>(db, v.who, ins, [id, `${id}/d.png`, v.id, "unreviewed"]);
+    await as(db, v.who, "select public.delete_own_evidence($1)", [e.id]);
+    const evs = await as<{ event: string }>(db, v.who,
+      "select event from public.case_events where case_id = $1 and visible_to_customer and event like 'evidence.%' order by id", [id]);
+    expect(evs.map((x) => x.event)).toEqual(["evidence.uploaded", "evidence.deleted_by_customer"]);
+  });
 });
 
 describe("kết quả khi đóng", () => {
