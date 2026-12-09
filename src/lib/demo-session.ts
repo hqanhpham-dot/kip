@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { TURNSTILE_SITE_KEY, getCaptchaToken } from "@/lib/turnstile";
 
 /**
  * Phiên demo: đăng nhập ẩn danh (không email, không mật khẩu), rồi tạo
@@ -21,7 +22,12 @@ export function getDemoSession(): Promise<DemoSession> {
     const sb = supabaseBrowser();
     let { data: { user } } = await sb.auth.getUser();
     if (!user) {
-      const { data, error } = await sb.auth.signInAnonymously();
+      const captchaToken = TURNSTILE_SITE_KEY
+        ? await getCaptchaToken().catch(() => {
+            throw new Error("Chưa qua được bước kiểm tra chống máy tự động. Tải lại trang để thử lại.");
+          })
+        : undefined;
+      const { data, error } = await sb.auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined);
       if (error || !data.user) throw new Error(error?.message ?? "Không tạo được phiên demo");
       user = data.user;
     }
