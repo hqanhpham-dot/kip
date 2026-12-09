@@ -99,3 +99,38 @@ describe("sandbox demo", () => {
     expect(m.body).toMatch(/không xác minh danh tính/);
   });
 });
+
+describe("tách dữ liệu giữa người xem (audit 2026-12-09)", () => {
+  const draftSql = `insert into public.cases (customer_user_id, bank_id, scam_type, description, contact_name, commitment_accepted, is_sample)
+    values ($1, $2, 'other', 'Thử gửi chéo sang ngân hàng khác.', 'Khách B', true, $3) returning id`;
+
+  it("không tạo được nháp vào ngân hàng mô phỏng của người khác", async () => {
+    const a = await visitor();
+    const b = await visitor();
+    await expect(as(db, b.who, draftSql, [b.id, a.bank, false])).rejects.toThrow(/row-level security/);
+    expect(await as(db, b.who, draftSql, [b.id, b.bank, false])).toHaveLength(1);
+  });
+
+  it("không tự gắn cờ hồ sơ mẫu hay tự điền email liên hệ", async () => {
+    const b = await visitor();
+    await expect(as(db, b.who, draftSql, [b.id, b.bank, true])).rejects.toThrow(/row-level security/);
+    const [c] = await as<{ id: string }>(db, b.who, draftSql, [b.id, b.bank, false]);
+    await expect(as(db, b.who, "update public.cases set is_sample = true where id = $1", [c.id])).rejects.toThrow(/row-level security/);
+    await expect(as(db, b.who, "update public.cases set contact_email = 'x@example.invalid' where id = $1", [c.id])).rejects.toThrow(/row-level security/);
+  });
+
+  it("không chuyển nháp của mình sang ngân hàng người khác", async () => {
+    const a = await visitor();
+    const b = await visitor();
+    const [c] = await as<{ id: string }>(db, b.who, draftSql, [b.id, b.bank, false]);
+    await expect(as(db, b.who, "update public.cases set bank_id = $2 where id = $1", [c.id, a.bank])).rejects.toThrow(/row-level security/);
+  });
+
+  it("không thấy ngân hàng mô phỏng của người khác, không đọc được owner_user_id, anon không đọc bảng banks", async () => {
+    const a = await visitor();
+    const b = await visitor();
+    expect(await as(db, b.who, "select id from public.banks where id = $1", [a.bank])).toHaveLength(0);
+    await expect(as(db, b.who, "select owner_user_id from public.banks")).rejects.toThrow(/permission denied/);
+    await expect(as(db, { kind: "anon" }, "select id from public.banks")).rejects.toThrow(/permission denied/);
+  });
+});
