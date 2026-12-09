@@ -16,10 +16,14 @@ export interface TxForm {
   traceCode: Unknownable;
   transferNote: string;
   hasReceipt: boolean;
+  channel: string;
 }
+
+export interface IndicatorForm { kind: string; value: string }
 
 export interface DraftForm {
   txs: TxForm[];
+  indicators: IndicatorForm[];
   scamType: string;
   description: string;
   filedBy: "self" | "on_behalf";
@@ -41,11 +45,11 @@ const TTL = 24 * 60 * 60 * 1000;
 export const emptyTx = (): TxForm => ({
   amount: "", date: new Date().toISOString().slice(0, 10), time: "", timeUnknown: false, senderLast4: "",
   receivingAccount: { value: "", unknown: false }, receivingBank: { value: "", unknown: false },
-  traceCode: { value: "", unknown: true }, transferNote: "", hasReceipt: false,
+  traceCode: { value: "", unknown: true }, transferNote: "", hasReceipt: false, channel: "bank_transfer",
 });
 
 export const emptyDraft = (): DraftForm => ({
-  txs: [emptyTx()], scamType: "", description: "", filedBy: "self", ownerName: "", relation: "",
+  txs: [emptyTx()], indicators: [], scamType: "", description: "", filedBy: "self", ownerName: "", relation: "",
   reportedToPolice: "unknown", contactName: "", email: "", sharedDevice: "", commitment: false, updatedAt: Date.now(),
 });
 
@@ -55,7 +59,8 @@ export function loadDraft(): DraftForm | null {
     if (!raw) return null;
     const d = JSON.parse(raw) as DraftForm;
     if (Date.now() - d.updatedAt > TTL) { localStorage.removeItem(KEY); return null; }
-    return d;
+    // Nháp lưu từ bản trước chưa có các trường mới.
+    return { ...d, indicators: d.indicators ?? [], txs: d.txs.map((t) => ({ ...t, channel: t.channel ?? "bank_transfer" })) };
   } catch { return null; }
 }
 export function saveDraft(d: DraftForm) {

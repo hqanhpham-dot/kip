@@ -5,7 +5,7 @@ import type { CaseRow, EventRow, TxRow } from "./case-types";
 const tx = (p: Partial<TxRow> = {}): TxRow => ({
   id: "t", case_id: "c", tx_date: "2026-12-08", time_kind: "exact", time_from: "14:05:00", time_to: null, amount_vnd: 12500000,
   sender_account_last4: "1234", receiving_account: "1234567890", receiving_bank: "Ngân hàng B (mô phỏng)", trace_code: "TRC1",
-  transfer_note: null, has_receipt_image: false, ...p,
+  transfer_note: null, has_receipt_image: false, channel: "bank_transfer", ...p,
 });
 const ev = (id: number, event: string): EventRow => ({ id, case_id: "c", event, transition_id: null, actor_kind: "bank_staff", from_state: null,
   to_state: null, manual_record: false, visible_to_customer: true, customer_text: null, payload: {}, created_at: "2026-12-08T07:00:00Z" });
