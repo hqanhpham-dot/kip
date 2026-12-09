@@ -1,0 +1,114 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useDemoSession } from "@/lib/demo-session";
+import { ErrorBox, Loading } from "@/components/ui";
+import { StaffShell } from "@/components/staff-shell";
+import { OUTCOMES, SCAM_TYPES, type CaseRow, type EventRow, type TxRow } from "@/lib/case-types";
+import { computeStats, type Stats } from "@/lib/stats";
+import { useStaffMe } from "@/lib/staff-role";
+import { formatVnd } from "@/lib/format";
+
+const BAR = "#0a8f9c"; // một màu cho độ lớn (đã kiểm độ tương phản và độ đậm trên nền trắng)
+const num1 = (x: number) => (Math.round(x * 10) / 10).toLocaleString("vi-VN");
+const fmtH = (h: number | null) => h === null ? "Chưa đủ dữ liệu" : h < 24 ? `${num1(h)} giờ` : `${num1(h / 24)} ngày`;
+const vnWeek = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
+
+function WeekBars({ weeks }: { weeks: Stats["weeks"] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const max = Math.max(1, ...weeks.map((w) => w.count));
+  const H = 140;
+  return (
+    <figure className="mt-3">
+      <div className="relative flex items-end gap-2 border-b border-line-strong pt-6" style={{ height: H + 24 }} role="img"
+        aria-label={`Số hồ sơ gửi tới theo tuần: ${weeks.map((w) => `tuần ${vnWeek(w.start)} ${w.count}`).join(", ")}`}>
+        {weeks.map((w, i) => (
+          <div key={w.start} className="relative flex h-full flex-1 items-end justify-center"
+            onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0}>
+            {w.count > 0 && <div className="w-full max-w-10 rounded-t-[4px]" style={{ height: (w.count / max) * H, background: BAR }} />}
+            {hover === i && (
+              <div className="pointer-events-none absolute bottom-full z-10 mb-1 whitespace-nowrap rounded-[6px] bg-ink px-2 py-1 text-xs text-surface">
+                Tuần từ {vnWeek(w.start)}: <b className="tabular-nums">{w.count}</b> hồ sơ
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex gap-2 text-[11px] text-ink-muted">
+        {weeks.map((w) => <div key={w.start} className="flex-1 text-center tabular-nums">{vnWeek(w.start)}</div>)}
+      </div>
+      <figcaption className="mt-1 text-xs text-ink-muted">Số hồ sơ gửi tới mỗi tuần (tuần bắt đầu thứ Hai). Rê chuột hoặc chọn một cột để xem số.</figcaption>
+    </figure>
+  );
+}
+
+export default function SoLieu() {
+  const { session, error } = useDemoSession();
+  const { me } = useStaffMe();
+  const [s, setS] = useState<Stats | null>(null);
+
+  useEffect(() => {
+    if (!session) return;
+    (async () => {
+      const { sb, bankId } = session;
+      const [cs, ts, es] = await Promise.all([
+        sb.from("cases").select("*").eq("bank_id", bankId).neq("state", "draft"),
+        sb.from("case_transactions").select("case_id, amount_vnd"),
+        sb.from("case_events").select("id, case_id, event, actor_kind, created_at, payload").order("id"),
+      ]);
+      setS(computeStats((cs.data as CaseRow[]) ?? [], (ts.data as TxRow[]) ?? [], (es.data as EventRow[]) ?? [], Date.now()));
+    })();
+  }, [session]);
+
+  if (error) return <ErrorBox>{error}</ErrorBox>;
+  if (!session || !me) return <StaffShell><Loading /></StaffShell>;
+  if (me.role === "staff") return (
+    <StaffShell>
+      <h1 className="text-xl font-semibold">Số liệu vận hành</h1>
+      <p className="mt-2 text-sm text-ink-muted">Trang này dành cho trưởng nhóm và quản trị. Trong bản demo, bạn có thể đổi vai ở cột trái để xem.</p>
+    </StaffShell>
+  );
+  if (!s) return <StaffShell><Loading /></StaffShell>;
+
+  const tiles: [string, string][] = [
+    ["Hồ sơ đang mở", String(s.open)], ["Đang chờ khách bổ sung", String(s.awaitingCustomer)],
+    ["Trung vị từ lúc gửi tới lúc tiếp nhận", fmtH(s.medianHoursToAccept)], ["Trung vị từ lúc gửi tới lúc đóng", fmtH(s.medianHoursToClose)],
+  ];
+  return (
+    <StaffShell>
+      <h1 className="text-xl font-semibold">Số liệu vận hành</h1>
+      <p className="mt-1 text-sm text-ink-muted">Dữ liệu giả của Ngân hàng A (mô phỏng), gồm hồ sơ mẫu và hồ sơ bạn khai thử. Không có số &ldquo;tiền đã thu hồi&rdquo;: Kịp không biết số đó, chỉ ngân hàng biết.</p>
+      <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[6px] bg-line ring-1 ring-line lg:grid-cols-4">
+        {tiles.map(([k, v]) => <div key={k} className="bg-surface px-4 py-3"><dt className="text-xs text-ink-muted">{k}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{v}</dd></div>)}
+      </dl>
+
+      <section className="mt-8 max-w-2xl">
+        <h2 className="font-semibold">Hồ sơ gửi tới theo tuần</h2>
+        <WeekBars weeks={s.weeks} />
+        <details className="mt-2 text-sm">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium text-primary-ink">Xem dạng bảng</summary>
+          <table className="w-full text-left"><tbody>{s.weeks.map((w) => <tr key={w.start} className="border-b border-line"><th className="py-1.5 pr-3 font-medium">Tuần từ {vnWeek(w.start)}</th><td className="py-1.5 tabular-nums">{w.count}</td></tr>)}</tbody></table>
+        </details>
+      </section>
+
+      <section className="mt-8 max-w-2xl">
+        <h2 className="font-semibold">Theo thủ đoạn</h2>
+        <table className="mt-2 w-full text-left text-sm">
+          <thead className="text-xs uppercase tracking-wide text-ink-muted"><tr className="border-b border-line"><th className="py-2 pr-3">Thủ đoạn</th><th className="py-2 pr-3 text-right">Hồ sơ</th><th className="py-2 text-right">Số tiền khách khai</th></tr></thead>
+          <tbody>{s.byScam.map((r) => (
+            <tr key={r.type} className="border-b border-line"><td className="py-2 pr-3">{SCAM_TYPES[r.type] ?? r.type}</td><td className="py-2 pr-3 text-right tabular-nums">{r.count}</td><td className="py-2 text-right tabular-nums">{formatVnd(r.claimedVnd)}</td></tr>
+          ))}</tbody>
+        </table>
+        <p className="mt-1 text-xs text-ink-muted">Số tiền khách khai là số khách tự nhập, chưa được ngân hàng xác nhận.</p>
+      </section>
+
+      <section className="mt-8 max-w-2xl">
+        <h2 className="font-semibold">Hồ sơ đã đóng theo kết quả</h2>
+        {s.byOutcome.length === 0 ? <p className="mt-2 text-sm text-ink-muted">Chưa có hồ sơ nào đóng.</p> : (
+          <table className="mt-2 w-full text-left text-sm"><tbody>{s.byOutcome.map((r) => (
+            <tr key={r.code} className="border-b border-line"><td className="py-2 pr-3">{OUTCOMES[r.code] ?? r.code}</td><td className="py-2 text-right tabular-nums">{r.count}</td></tr>
+          ))}</tbody></table>
+        )}
+      </section>
+    </StaffShell>
+  );
+}
