@@ -9,7 +9,8 @@ import { useStaffMe } from "@/lib/staff-role";
 import { formatVnd } from "@/lib/format";
 
 const BAR = "#0a8f9c"; // một màu cho độ lớn (đã kiểm độ tương phản và độ đậm trên nền trắng)
-const fmtH = (h: number | null) => h === null ? "Chưa đủ dữ liệu" : h < 24 ? `${Math.round(h * 10) / 10} giờ` : `${Math.round((h / 24) * 10) / 10} ngày`;
+const num1 = (x: number) => (Math.round(x * 10) / 10).toLocaleString("vi-VN");
+const fmtH = (h: number | null) => h === null ? "Chưa đủ dữ liệu" : h < 24 ? `${num1(h)} giờ` : `${num1(h / 24)} ngày`;
 const vnWeek = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 
 function WeekBars({ weeks }: { weeks: Stats["weeks"] }) {
