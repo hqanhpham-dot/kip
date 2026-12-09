@@ -276,7 +276,7 @@ export function View() {
                 <table key={t.id} className="mt-3 w-full text-left text-sm">
                   {txs.length > 1 && <caption className="pb-1 text-left text-xs text-ink-muted">Giao dịch {i + 1}</caption>}
                   <tbody>{rows.map(([k, v, s]) => (
-                    <tr key={k} className="border-b border-line"><th className="w-40 py-2 pr-3 font-medium text-ink-muted">{k}</th><td className="py-2 pr-3 tabular-nums">{v}</td><td className="w-[200px] py-2">{tag(s)}</td></tr>
+                    <tr key={k} className="border-b border-line"><th className="w-24 py-2 pr-2 align-top font-medium text-ink-muted sm:w-40 sm:pr-3">{k}</th><td className="break-words py-2 pr-2 align-top tabular-nums sm:pr-3">{v}</td><td className="py-2 align-top sm:w-[200px]">{tag(s)}</td></tr>
                   ))}</tbody>
                 </table>
               );

@@ -1,5 +1,5 @@
 const vnd = new Intl.NumberFormat("vi-VN");
-export const formatVnd = (n: number) => `${vnd.format(n)} đ`;
+export const formatVnd = (n: number) => `${vnd.format(n)}\u00a0đ`;
 
 export function formatTime(iso: string) {
   return new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(iso));
