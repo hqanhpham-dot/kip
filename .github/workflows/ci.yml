@@ -62,6 +62,9 @@ jobs:
           eval "$(supabase status -o env)"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
+          echo "::add-mask::$SECRET_KEY"
+          echo "SUPABASE_SECRET_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
+          echo "CRON_SECRET=ci-$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Chạy app và test hành trình khách + nhân viên
@@ -69,6 +72,10 @@ jobs:
           npx next start -p 3100 > next.log 2>&1 &
           npx -y wait-on@8 -t 60000 http://127.0.0.1:3100
           npm run test:e2e
+      - name: Job xoá dữ liệu demo trả lời được (không có ai quá 30 ngày)
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/api/cron/purge)" = 401
+          curl -sf -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3100/api/cron/purge | grep -q '"ok":true'
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
