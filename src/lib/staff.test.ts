@@ -44,6 +44,10 @@ describe("tin nhắn của khách trên hàng đợi", () => {
     expect(queueOf(c("interbank_request_recorded"), events)).toBe("act");
     expect(nextAction(c("interbank_request_recorded"), "act", events)).toBe("Trả lời tin nhắn của khách");
   });
+  it("khách nhắn kèm tệp (tin rồi đến sự kiện tải tệp): vẫn là tin cần trả lời", () => {
+    const events = [ev(1, "case.accepted"), msg(2, "customer"), { ...ev(3, "evidence.uploaded"), actor_kind: "customer" as const }];
+    expect(nextAction(c("accepted_by_bank"), "act", events)).toBe("Trả lời tin nhắn của khách");
+  });
   it("nhân viên đã trả lời: về hàng đợi theo trạng thái", () => {
     expect(queueOf(c("interbank_request_recorded"), [ev(1, "case.interbank_request_recorded"), msg(2, "customer"), msg(3, "bank_staff")])).toBe("await_interbank");
   });
