@@ -1,4 +1,4 @@
-import { statusPair, type CaseState } from "@/domain/case-state";
+import { MILESTONES, milestonesReached, stageOf, STAGE_LABEL, statusPair, type CaseState } from "@/domain/case-state";
 
 const Ok = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--success-mark)" />
@@ -25,5 +25,30 @@ export function StatusPair({ state, bankName, kipWhen, bankWhen }: { state: Case
         {bankWhen && <span className="text-sm text-ink-muted">{bankWhen}</span>}
       </div>
     </dl>
+  );
+}
+
+/** Ba mốc tách bạch: đã gửi lên Kịp → ngân hàng đã tiếp nhận → đang xử lý. Mốc nào chưa có sự kiện thì để trống. */
+export function StatusTrack({ state, everAccepted, everProcessing, compact }: { state: CaseState; everAccepted: boolean; everProcessing: boolean; compact?: boolean }) {
+  const reached = milestonesReached(state, everAccepted, everProcessing);
+  const side = stageOf(state);
+  return (
+    <div className="mt-5">
+      <ol className="grid grid-cols-3 gap-2" aria-label="Các mốc của hồ sơ">
+        {MILESTONES.map((m, i) => {
+          const done = i < reached;
+          return (
+            <li key={m.stage} aria-current={i === reached - 1 ? "step" : undefined}>
+              <div className={`h-1.5 rounded-full ${done ? "bg-primary" : "bg-sunk"}`} />
+              <p className={`mt-2 text-sm leading-snug ${done ? "font-semibold text-ink" : "text-ink-muted"}`}>{m.label}</p>
+              {!compact && <p className="mt-1 text-xs leading-snug text-ink-muted">{done ? m.meaning : "Chưa có"}</p>}
+            </li>
+          );
+        })}
+      </ol>
+      {(side === "needs_info" || side === "declined" || side === "closed") && (
+        <p className="mt-3 text-sm font-semibold">Hiện tại: {STAGE_LABEL[side]}</p>
+      )}
+    </div>
   );
 }

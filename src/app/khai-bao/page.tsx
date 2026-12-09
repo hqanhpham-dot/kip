@@ -10,16 +10,23 @@ import { formatVnd, groupAccount } from "@/lib/format";
 import { getDemoSession } from "@/lib/demo-session";
 import { clearDraft, emptyDraft, emptyTx, loadDraft, parseAmount, saveDraft, type DraftForm, type TxForm } from "./draft";
 
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
 const PLACEHOLDER = { txs: [], description: "", email: "", updatedAt: 0 } as unknown as DraftForm;
 type Errors = Record<string, string>;
 
+/** Bước 1: số tiền, lúc nào, tài khoản của bạn. */
 function validateTx(t: TxForm, i: number): Errors {
   const e: Errors = {};
   if (parseAmount(t.amount) <= 0) e[`amount${i}`] = "Nhập số tiền đã chuyển.";
   if (!t.date) e[`date${i}`] = "Chọn ngày chuyển tiền.";
-  if (!t.timeUnknown && !/^\d{2}:\d{2}$/.test(t.time)) e[`time${i}`] = "Nhập giờ, hoặc chọn “Không nhớ giờ chính xác”.";
+  if (!t.timeUnknown && !/^\d{2}:\d{2}$/.test(t.time)) e[`time${i}`] = "Nhập giờ, hoặc chọn \u201cKhông nhớ giờ chính xác\u201d.";
   if (!/^\d{4}$/.test(t.senderLast4)) e[`last4${i}`] = "Nhập đúng 4 số cuối tài khoản của bạn.";
+  return e;
+}
+
+/** Bước 2: tài khoản nhận tiền. */
+function validateRecv(t: TxForm, i: number): Errors {
+  const e: Errors = {};
   if (!t.receivingAccount.unknown) {
     const v = t.receivingAccount.value.replace(/\s/g, "");
     if (/[oO]/.test(v)) e[`acc${i}`] = "Số tài khoản chỉ gồm chữ số. Có thể bạn gõ nhầm chữ O thành số 0.";
@@ -27,7 +34,7 @@ function validateTx(t: TxForm, i: number): Errors {
   } else if (!t.hasReceipt) {
     e[`acc${i}`] = "Ngân hàng cần ít nhất số tài khoản nhận hoặc ảnh biên lai. Bạn vẫn lưu nháp được.";
   }
-  if (!t.receivingBank.unknown && t.receivingBank.value.trim().length < 2) e[`bank${i}`] = "Nhập tên ngân hàng nhận, hoặc chọn “Chưa biết”.";
+  if (!t.receivingBank.unknown && t.receivingBank.value.trim().length < 2) e[`bank${i}`] = "Nhập tên ngân hàng nhận, hoặc chọn \u201cChưa biết\u201d.";
   return e;
 }
 
@@ -62,6 +69,11 @@ export default function KhaiBao() {
     setErrors(e);
     if (Object.keys(e).length === 0) go(2);
   }
+  function nextRecv() {
+    const e = Object.assign({}, ...d.txs.map(validateRecv));
+    setErrors(e);
+    if (Object.keys(e).length === 0) go(3);
+  }
   function next2() {
     const e: Errors = {};
     if (!d.scamType) e.scam = "Chọn một nhóm gần nhất. Không chắc thì chọn “Khác”.";
@@ -71,7 +83,7 @@ export default function KhaiBao() {
       if (!d.relation) e.relation = "Chọn quan hệ của bạn với chủ tài khoản.";
     }
     setErrors(e);
-    if (Object.keys(e).length === 0) go(3);
+    if (Object.keys(e).length === 0) go(4);
   }
 
   async function sendCode() {
@@ -116,7 +128,7 @@ export default function KhaiBao() {
       if (codeErr) throw codeErr;
       up({ caseId, submitKey: d.submitKey ?? crypto.randomUUID() });
       setCode(""); setCodeState("typing");
-      go(5);
+      go(6);
     } catch (err) {
       const msg = (err as { message?: string }).message ?? "";
       setServerError(msg.includes("too_many_requests")
@@ -166,7 +178,7 @@ export default function KhaiBao() {
       {step === 1 && (
         <section aria-labelledby="h1">
           <Back href="/khan">Hướng dẫn khẩn</Back>
-          <div className="mt-2"><Steps at={1} total={4} /></div>
+          <div className="mt-2"><Steps at={1} total={5} /></div>
           <h1 id="h1" className="mt-5 text-2xl font-semibold leading-snug">Bạn đã chuyển tiền thế nào?</h1>
           <p className="mt-2 text-ink-body">Mở lịch sử giao dịch trong app ngân hàng để chép cho đúng. Không nhớ mục nào thì chọn &ldquo;Chưa biết&rdquo;.</p>
           <Note>Đây là bản demo. Đừng nhập thông tin thật của bạn.</Note>
@@ -198,22 +210,6 @@ export default function KhaiBao() {
                 <input id={`last4${i}`} inputMode="numeric" maxLength={4} className={`${inputCls(errors[`last4${i}`] ? "error" : "default")} max-w-32 tracking-widest`}
                   value={t.senderLast4} onChange={(e) => upTx(i, { senderLast4: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
               </Field>
-              <Field id={`acc${i}`} label="Tới tài khoản" error={errors[`acc${i}`]}>
-                <input id={`acc${i}`} inputMode="numeric" autoComplete="off" disabled={t.receivingAccount.unknown}
-                  className={`${inputCls(errors[`acc${i}`] && !t.receivingAccount.unknown ? "error" : "default")} tabular-nums tracking-wide`}
-                  value={t.receivingAccount.value} placeholder="Số tài khoản nhận tiền"
-                  onChange={(e) => upTx(i, { receivingAccount: { value: e.target.value.replace(/[^\doO\s]/g, ""), unknown: false } })} />
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Chip on={t.receivingAccount.unknown} onClick={() => upTx(i, { receivingAccount: { value: "", unknown: !t.receivingAccount.unknown } })}>Chưa biết</Chip>
-                  {t.receivingAccount.unknown && <Chip on={t.hasReceipt} onClick={() => upTx(i, { hasReceipt: !t.hasReceipt })}>Tôi có ảnh biên lai</Chip>}
-                </div>
-              </Field>
-              <Field id={`bank${i}`} label="Ngân hàng nhận" error={errors[`bank${i}`]}>
-                <input id={`bank${i}`} disabled={t.receivingBank.unknown} className={inputCls(errors[`bank${i}`] ? "error" : "default")}
-                  value={t.receivingBank.value} placeholder="Ví dụ: Ngân hàng B (mô phỏng)"
-                  onChange={(e) => upTx(i, { receivingBank: { value: e.target.value, unknown: false } })} />
-                <div className="mt-2"><Chip on={t.receivingBank.unknown} onClick={() => upTx(i, { receivingBank: { value: "", unknown: !t.receivingBank.unknown } })}>Chưa biết</Chip></div>
-              </Field>
               <button type="button" className="mt-5 min-h-11 text-sm font-medium text-primary-ink" aria-expanded={!!showMore[i]}
                 onClick={() => setShowMore((s) => ({ ...s, [i]: !s[i] }))}>{showMore[i] ? "− Ẩn chi tiết thêm" : "+ Thêm chi tiết nếu bạn có"}</button>
               {showMore[i] && (
@@ -234,15 +230,46 @@ export default function KhaiBao() {
           {d.txs.length < 10 && (
             <button type="button" className="mt-4 min-h-11 text-sm font-medium text-primary-ink" onClick={() => up({ txs: [...d.txs, emptyTx()] })}>+ Thêm giao dịch khác</button>
           )}
-          <Button className="mt-6 w-full" onClick={next1}>Tiếp: chuyện gì đã xảy ra</Button>
+          <Button className="mt-6 w-full" onClick={next1}>Tiếp: tiền đã chuyển tới đâu</Button>
           <p className="mt-4 text-center text-sm text-ink-muted">Nháp tự lưu trên máy này 24 giờ. <button type="button" className={"font-medium text-primary-ink underline"} onClick={() => { clearDraft(); setD(emptyDraft()); }}>Xoá nháp</button></p>
         </section>
       )}
 
       {step === 2 && (
-        <section aria-labelledby="h2">
+        <section aria-labelledby="h2r">
           <button type="button" onClick={() => go(1)} className="min-h-11 text-sm font-medium text-primary-ink">← Giao dịch</button>
-          <div className="mt-2"><Steps at={2} total={4} /></div>
+          <div className="mt-2"><Steps at={2} total={5} /></div>
+          <h1 id="h2r" className="mt-5 text-2xl font-semibold leading-snug">Tiền đã chuyển tới đâu?</h1>
+          <p className="mt-2 text-ink-body">Đây là thông tin quan trọng nhất với ngân hàng. Có ảnh biên lai thì tài khoản nhận có thể để &ldquo;Chưa biết&rdquo;.</p>
+          {d.txs.map((t, i) => (
+            <fieldset key={i} className={i > 0 ? "mt-8 border-t border-line pt-4" : ""}>
+              {d.txs.length > 1 && <legend className="pt-2 font-semibold">Giao dịch {i + 1} · {formatVnd(parseAmount(t.amount))}</legend>}
+              <Field id={`acc${i}`} label="Tới tài khoản" error={errors[`acc${i}`]}>
+                <input id={`acc${i}`} inputMode="numeric" autoComplete="off" disabled={t.receivingAccount.unknown}
+                  className={`${inputCls(errors[`acc${i}`] && !t.receivingAccount.unknown ? "error" : "default")} tabular-nums tracking-wide`}
+                  value={t.receivingAccount.value} placeholder="Số tài khoản nhận tiền"
+                  onChange={(e) => upTx(i, { receivingAccount: { value: e.target.value.replace(/[^\doO\s]/g, ""), unknown: false } })} />
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Chip on={t.receivingAccount.unknown} onClick={() => upTx(i, { receivingAccount: { value: "", unknown: !t.receivingAccount.unknown } })}>Chưa biết</Chip>
+                  {t.receivingAccount.unknown && <Chip on={t.hasReceipt} onClick={() => upTx(i, { hasReceipt: !t.hasReceipt })}>Tôi có ảnh biên lai</Chip>}
+                </div>
+              </Field>
+              <Field id={`bank${i}`} label="Ngân hàng nhận" error={errors[`bank${i}`]}>
+                <input id={`bank${i}`} disabled={t.receivingBank.unknown} className={inputCls(errors[`bank${i}`] ? "error" : "default")}
+                  value={t.receivingBank.value} placeholder="Ví dụ: Ngân hàng B (mô phỏng)"
+                  onChange={(e) => upTx(i, { receivingBank: { value: e.target.value, unknown: false } })} />
+                <div className="mt-2"><Chip on={t.receivingBank.unknown} onClick={() => upTx(i, { receivingBank: { value: "", unknown: !t.receivingBank.unknown } })}>Chưa biết</Chip></div>
+              </Field>
+            </fieldset>
+          ))}
+          <Button className="mt-8 w-full" onClick={nextRecv}>Tiếp: chuyện gì đã xảy ra</Button>
+        </section>
+      )}
+
+      {step === 3 && (
+        <section aria-labelledby="h2">
+          <button type="button" onClick={() => go(2)} className="min-h-11 text-sm font-medium text-primary-ink">← Tài khoản nhận tiền</button>
+          <div className="mt-2"><Steps at={3} total={5} /></div>
           <h1 id="h2" className="mt-5 text-2xl font-semibold leading-snug">Chuyện gì đã xảy ra?</h1>
           <Field id="scam" label="Gần nhất với" error={errors.scam}>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Nhóm thủ đoạn">
@@ -285,10 +312,10 @@ export default function KhaiBao() {
         </section>
       )}
 
-      {step === 3 && (
+      {step === 4 && (
         <section aria-labelledby="h3">
-          <button type="button" onClick={() => go(2)} className="min-h-11 text-sm font-medium text-primary-ink">← Chuyện gì đã xảy ra</button>
-          <div className="mt-2"><Steps at={3} total={4} /></div>
+          <button type="button" onClick={() => go(3)} className="min-h-11 text-sm font-medium text-primary-ink">← Chuyện gì đã xảy ra</button>
+          <div className="mt-2"><Steps at={4} total={5} /></div>
           <h1 id="h3" className="mt-5 text-2xl font-semibold leading-snug">Thông tin đã đủ để gọi</h1>
           <p className="mt-2 text-ink-body">Đọc thẻ này khi gọi tổng đài ngân hàng.</p>
           <div className="relative mt-5 rounded-lg bg-surface px-5 py-4 ring-1 ring-line">
@@ -310,15 +337,15 @@ export default function KhaiBao() {
             <p className="mt-3 border-t border-dashed border-line-strong pt-3 text-sm text-ink-body">{SCAM_TYPES[d.scamType]}: {d.description}</p>
           </div>
           <p className="mt-4 text-sm text-ink-muted">Thẻ này chưa được gửi đi đâu cho tới khi bạn bấm gửi.</p>
-          <Button className="mt-6 w-full" onClick={() => go(4)}>Gửi lên Kịp cho ngân hàng xem</Button>
+          <Button className="mt-6 w-full" onClick={() => go(5)}>Gửi lên Kịp cho ngân hàng xem</Button>
           <Link href="/khan" className="mt-3 flex min-h-12 items-center justify-center text-sm font-medium text-primary-ink">Chỉ dùng thẻ này, chưa gửi</Link>
         </section>
       )}
 
-      {step === 4 && (
+      {step === 5 && (
         <section aria-labelledby="h4">
-          <button type="button" onClick={() => go(3)} className="min-h-11 text-sm font-medium text-primary-ink">← Thẻ tóm tắt</button>
-          <div className="mt-2"><Steps at={4} total={4} /></div>
+          <button type="button" onClick={() => go(4)} className="min-h-11 text-sm font-medium text-primary-ink">← Thẻ tóm tắt</button>
+          <div className="mt-2"><Steps at={5} total={5} /></div>
           <h1 id="h4" className="mt-5 text-2xl font-semibold leading-snug">Email để nhận cập nhật</h1>
           <Field id="name" label="Tên của bạn" error={errors.name}>
             <input id="name" autoComplete="name" className={inputCls(errors.name ? "error" : "default")} value={d.contactName} onChange={(e) => up({ contactName: e.target.value })} />
@@ -349,9 +376,9 @@ export default function KhaiBao() {
         </section>
       )}
 
-      {step === 5 && (
+      {step === 6 && (
         <section aria-labelledby="h5">
-          <button type="button" onClick={() => go(4)} className="min-h-11 text-sm font-medium text-primary-ink">← Đổi email</button>
+          <button type="button" onClick={() => go(5)} className="min-h-11 text-sm font-medium text-primary-ink">← Đổi email</button>
           <h1 id="h5" className="mt-4 text-2xl font-semibold leading-snug">Nhập mã 6 số</h1>
           <p className="mt-2 text-ink-body">Mã đã gửi tới <b>{d.email}</b>. Bản demo: mở <Link href="/hop-thu" target="_blank" className="font-medium text-primary-ink underline">hộp thư mô phỏng</Link> để xem mã.</p>
           <label htmlFor="code" className="sr-only">Mã 6 số</label>

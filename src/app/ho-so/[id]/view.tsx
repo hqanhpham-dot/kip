@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useDemoSession } from "@/lib/demo-session";
-import { StatusPair } from "@/components/status-pair";
+import { StatusPair, StatusTrack } from "@/components/status-pair";
 import { Button, ErrorBox, Loading, Note, inputCls } from "@/components/ui";
 import { EvidenceUpload } from "@/components/evidence-upload";
 import { EVENT_LABELS, type CaseRow, type EventRow } from "@/lib/case-types";
@@ -44,6 +44,7 @@ export function View() {
 
   const submitted = events.find((e) => e.event === "case.submitted");
   const accepted = events.find((e) => e.event === "case.accepted");
+  const processing = events.some((e) => e.event === "case.interbank_request_recorded");
   const infoReq = c.state === "info_requested" ? [...events].reverse().find((e) => e.event === "case.info_requested") : null;
 
   async function act(kind: "info" | "withdraw") {
@@ -75,7 +76,8 @@ export function View() {
         </div>
       )}
       <p className="text-sm text-ink-muted">Hồ sơ <span className="font-semibold text-ink tabular-nums">{c.code}</span></p>
-      <h1 className="mt-1 text-2xl font-semibold leading-snug">{c.state === "info_requested" ? "Ngân hàng cần bạn bổ sung" : c.state === "closed" ? "Hồ sơ đã đóng" : accepted ? "Ngân hàng đã tiếp nhận hồ sơ" : "Chờ ngân hàng tiếp nhận"}</h1>
+      <h1 className="mt-1 text-2xl font-semibold leading-snug">{c.state === "info_requested" ? "Ngân hàng cần bạn bổ sung" : c.state === "closed" ? "Hồ sơ đã đóng" : c.state === "declined_by_bank" ? "Ngân hàng chưa tiếp nhận hồ sơ" : processing ? "Hồ sơ đang được ngân hàng xử lý" : accepted ? "Ngân hàng đã tiếp nhận hồ sơ" : "Đã gửi lên Kịp, chờ ngân hàng tiếp nhận"}</h1>
+      <StatusTrack state={c.state} everAccepted={!!accepted} everProcessing={processing} />
       <StatusPair state={c.state} bankName={bankName} kipWhen={submitted ? formatTime(submitted.created_at) : null} bankWhen={accepted ? formatTime(accepted.created_at) : null} />
 
       {infoReq && (
