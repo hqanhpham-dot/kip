@@ -187,7 +187,7 @@ export default function KhaiBao() {
           <div className="mt-2"><Steps at={1} total={5} /></div>
           <h1 id="h1" className="mt-5 text-2xl font-semibold leading-snug">Bạn đã chuyển tiền thế nào?</h1>
           <p className="mt-2 text-ink-body">Mở lịch sử giao dịch trong app ngân hàng để chép cho đúng. Không nhớ mục nào thì chọn &ldquo;Chưa biết&rdquo;.</p>
-          <Note>Đây là bản demo. Đừng nhập thông tin thật của bạn.</Note>
+          <Note>Đây là bản demo. Đừng nhập thông tin thật của bạn. Dữ liệu demo tự xoá sau 30 ngày không dùng tới.</Note>
 
           {d.txs.map((t, i) => (
             <fieldset key={i} className={i > 0 ? "mt-8 border-t border-line pt-4" : ""}>

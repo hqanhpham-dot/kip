@@ -1,0 +1,141 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Dữ liệu giả hoàn toàn. Email dùng tên miền .invalid; mã 6 số lấy từ hộp thư mô phỏng.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+async function noHorizontalScroll(page: Page) {
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over, "trang không được tràn ngang").toBeLessThanOrEqual(1);
+}
+
+async function fileCase(page: Page, account: string): Promise<string> {
+  await page.goto("/khai-bao");
+  await page.getByLabel("Số tiền").fill("7000000");
+  await page.getByRole("button", { name: "Ví điện tử" }).click();
+  await page.locator("#date0").fill("2026-12-08");
+  await page.getByLabel("Giờ").fill("14:05");
+  await page.getByLabel("4 số cuối tài khoản của bạn").fill("1234");
+  await page.getByRole("button", { name: "Tiếp: tiền đã chuyển tới đâu" }).click();
+  await page.locator("#acc0").fill(account);
+  await page.locator("#bank0").fill("Ngân hàng B (mô phỏng)");
+  await page.getByRole("button", { name: "Tiếp: chuyện gì đã xảy ra" }).click();
+  await page.getByRole("button", { name: "Đầu tư, hứa lãi cao" }).click();
+  await page.locator("#desc").fill("Một nhóm trên mạng mời đầu tư, hứa lãi cao rồi chặn liên lạc khi tôi muốn rút tiền.");
+  await page.getByRole("button", { name: "Điện thoại" }).click();
+  await page.locator("#ind0").fill("0999 000 111");
+  await noHorizontalScroll(page);
+  await page.getByRole("button", { name: "Xem lại thông tin" }).click();
+  await expect(page.getByRole("heading", { name: "Thông tin đã đủ để gọi" })).toBeVisible();
+  await expect(page.getByText("Chuyển bằng")).toBeVisible();
+  await page.getByRole("button", { name: "Gửi lên Kịp cho ngân hàng xem" }).click();
+  await page.locator("#name").fill("Khách Thử");
+  await page.locator("#email").fill("khach@example.invalid");
+  await page.getByRole("button", { name: "Máy của tôi" }).click();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Gửi mã tới email" }).click();
+  await expect(page.getByRole("heading", { name: "Nhập mã 6 số" })).toBeVisible();
+  const box = await page.context().newPage();
+  await box.goto("/hop-thu");
+  const code = (await box.locator("b").filter({ hasText: /^\d{6}$/ }).first().textContent())!;
+  await box.close();
+  await page.locator("#code").fill(code);
+  await page.getByRole("button", { name: "Xác minh và gửi hồ sơ" }).click();
+  await page.waitForURL(/\/ho-so\//);
+  await expect(page.getByRole("heading", { name: "Đã gửi lên Kịp, chờ ngân hàng tiếp nhận" })).toBeVisible();
+  return page.url().split("/ho-so/")[1].split("?")[0];
+}
+
+test("khách khai, nhắn kèm tệp; nhân viên tiếp nhận, yêu cầu bổ sung theo mục, đóng với kết quả", async ({ page }) => {
+  const account = String(1_000_000_000 + Math.floor(Math.random() * 8_000_000_000));
+  const caseId = await fileCase(page, account);
+  const code = (await page.locator("p", { hasText: "Hồ sơ" }).locator("span").first().textContent())!.trim();
+
+  // Khách nhắn kèm tệp; số thẻ bị chặn ngay trên trình duyệt.
+  const box = page.locator("#msg-customer");
+  await box.fill("Số thẻ 4111 1111 1111 1111");
+  await expect(page.getByText("Có dãy số giống số thẻ đầy đủ")).toBeVisible();
+  await box.fill("Tôi gửi thêm ảnh chụp giao dịch.");
+  await page.locator("label", { hasText: "+ Đính kèm tệp" }).locator("input[type=file]").setInputFiles({ name: "giao-dich.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Gửi tin" }).click();
+  await expect(page.getByText("Tôi gửi thêm ảnh chụp giao dịch.")).toBeVisible();
+  await expect(page.getByText(/Tệp đính kèm:/)).toBeVisible();
+  await noHorizontalScroll(page);
+
+  // Nhân viên: hàng chờ, tìm kiếm, việc tiếp theo.
+  await page.goto("/nhan-vien");
+  await page.getByLabel("Tìm hồ sơ").fill(code);
+  await expect(page.getByText("Trả lời tin nhắn của khách").filter({ visible: true }).first()).toBeVisible();
+  await noHorizontalScroll(page);
+  await page.goto(`/nhan-vien/${caseId}`);
+  await expect(page.getByText("Tôi gửi thêm ảnh chụp giao dịch.")).toBeVisible();
+  await page.locator("#msg-staff").fill("Tài khoản đã được phong toả");
+  await expect(page.getByText(/Có cụm từ không được dùng/)).toBeVisible();
+  await page.locator("#msg-staff").fill("Ngân hàng đã nhận tin, đang xem hồ sơ.");
+  await page.getByRole("button", { name: "Gửi tin" }).click();
+  await expect(page.getByText("Ngân hàng đã nhận tin, đang xem hồ sơ.")).toBeVisible();
+  await page.getByRole("button", { name: "Nhận hồ sơ", exact: true }).click();
+  await expect(page.getByText("Người xử lý: Bạn")).toBeVisible();
+  await page.getByRole("button", { name: "Tiếp nhận hồ sơ…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Tiếp nhận hồ sơ" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("button", { name: "Yêu cầu khách bổ sung…" }).click();
+  await page.locator("#items").fill("Ảnh biên lai\nẢnh đoạn chat");
+  await page.locator("#due").fill("2026-12-31");
+  await page.getByRole("dialog").getByRole("button", { name: "Yêu cầu khách bổ sung" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await noHorizontalScroll(page);
+
+  // Khách trả lời từng mục.
+  await page.goto(`/ho-so/${caseId}`);
+  await expect(page.getByRole("heading", { name: "Ngân hàng cần bạn bổ sung" })).toBeVisible();
+  await page.locator("#ans-0").fill("Đây là biên lai.");
+  await page.getByRole("button", { name: "Gửi phần bổ sung" }).click();
+  await expect(page.getByText(/Mục 2 chưa có câu trả lời/)).toBeVisible();
+  await page.locator("#ans-1").fill("Tôi không còn đoạn chat.");
+  await page.getByRole("button", { name: "Gửi phần bổ sung" }).click();
+  await expect(page.getByRole("heading", { name: "Đã gửi phần bổ sung, chờ ngân hàng xem" })).toBeVisible();
+
+  // Nhân viên: xác nhận đủ, ghi nhận các bước, đóng với kết quả.
+  await page.goto(`/nhan-vien/${caseId}`);
+  await expect(page.getByText("Trả lời mục: Ảnh biên lai")).toBeVisible();
+  for (const [btn, fill] of [
+    ["Xác nhận đã đủ phần bổ sung", null],
+    ["Ghi nhận bước gửi yêu cầu hỗ trợ", async () => { await page.locator("#dayt").fill("2026-12-09"); }],
+    ["Ghi nhận phản hồi từ ngân hàng nhận tiền", async () => { await page.locator("#text").fill("Ngân hàng nhận tiền đã phản hồi, đang chờ kết quả."); }],
+    ["Đóng hồ sơ với kết quả", async () => {
+      await page.locator("#outcome").selectOption("refunded_partial");
+      await page.locator("#refunded").fill("1000000");
+      await page.locator("#text").fill("Ngân hàng ghi nhận đã hoàn một phần theo chứng từ.");
+    }],
+  ] as const) {
+    await page.getByRole("button", { name: `${btn}…` }).click();
+    if (fill) await fill();
+    await page.getByRole("dialog").getByRole("button", { name: btn }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  }
+
+  // Khách thấy kết quả do ngân hàng ghi nhận, không thấy gì nội bộ.
+  await page.goto(`/ho-so/${caseId}`);
+  await expect(page.getByRole("heading", { name: "Hồ sơ đã đóng" })).toBeVisible();
+  await expect(page.getByText(/Ngân hàng ghi nhận đã hoàn một phần/).first()).toBeVisible();
+  await noHorizontalScroll(page);
+});
+
+test("hồ sơ trùng tài khoản nhận được gợi ý; trang không tìm thấy; mã khôi phục sai bị báo lỗi", async ({ page }) => {
+  const account = String(1_000_000_000 + Math.floor(Math.random() * 8_000_000_000));
+  await fileCase(page, account);
+  const second = await fileCase(page, account);
+  await page.goto(`/nhan-vien/${second}`);
+  await expect(page.getByText(/^Cùng tài khoản nhận/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Liên quan", exact: true }).first().click();
+  await expect(page.getByText("Đã đánh dấu: Liên quan").first()).toBeVisible();
+
+  await page.goto("/nhan-vien/00000000-0000-4000-8000-000000000000");
+  await expect(page.getByText(/Không tìm thấy hồ sơ này/)).toBeVisible();
+
+  await page.goto("/mo-lai");
+  await page.locator("#case-code").fill("KIP-DEMO-0000");
+  await page.locator("#rcode").fill("AAAA-BBBB-CCCC");
+  await page.getByRole("button", { name: "Mở hồ sơ" }).click();
+  await expect(page.getByText("Mã hồ sơ hoặc mã khôi phục không đúng.")).toBeVisible();
+});

@@ -16,3 +16,7 @@ create or replace function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
+-- Các cột auth.users mà job xoá dữ liệu demo dùng (có sẵn trên Supabase thật).
+alter table auth.users add column if not exists is_anonymous boolean not null default true;
+alter table auth.users add column if not exists created_at timestamptz not null default now();
+alter table auth.users add column if not exists last_sign_in_at timestamptz;
