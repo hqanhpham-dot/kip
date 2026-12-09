@@ -368,6 +368,7 @@ export default function KhaiBao() {
               <dl key={i} className={`text-[15px] ${i > 0 ? "mt-4 border-t border-dashed border-line-strong pt-4" : ""}`}>
                 {[
                   ["Số tiền", formatVnd(parseAmount(t.amount))],
+                  ["Chuyển bằng", CHANNELS[t.channel] ?? "Khác"],
                   ["Lúc", `${t.timeUnknown ? "không nhớ giờ" : t.time}, ${t.date.split("-").reverse().join("/")}`],
                   ["Tới tài khoản", t.receivingAccount.unknown ? (t.hasReceipt ? "Chưa biết, có ảnh biên lai" : "Chưa biết") : groupAccount(t.receivingAccount.value.replace(/\s/g, ""))],
                   ["Ngân hàng nhận", t.receivingBank.unknown ? "Chưa biết, ngân hàng tra được" : t.receivingBank.value],
