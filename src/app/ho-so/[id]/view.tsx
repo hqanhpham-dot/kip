@@ -122,7 +122,7 @@ export function View() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16 pt-5">
+    <main className="mx-auto w-full max-w-md flex-1 px-5 pb-20 pt-6">
       {isNew && c.state === "submitted_to_kip" && (
         <div className="mb-5 rounded-[20px] bg-primary-soft px-5 py-4 text-primary-ink">
           <p className="font-medium">{TRANSITIONS.T1.customerText.split(". ")[0]}.</p>
@@ -130,7 +130,7 @@ export function View() {
         </div>
       )}
       <p className="px-1"><span className="inline-flex rounded-full bg-container px-3 py-1 text-sm text-ink-muted">Hồ sơ <span className="ml-1 font-medium text-ink tabular-nums">{c.code}</span></span></p>
-      <h1 className="mt-3 px-1 text-[28px] font-medium leading-tight tracking-tight">{c.state === "info_requested" ? (infoAnswered ? "Đã gửi phần bổ sung, chờ ngân hàng xem" : "Ngân hàng cần bạn bổ sung") : c.state === "closed" ? "Hồ sơ đã đóng" : c.state === "declined_by_bank" ? "Ngân hàng chưa tiếp nhận hồ sơ" : processing ? "Hồ sơ đang được ngân hàng xử lý" : accepted ? "Ngân hàng đã tiếp nhận hồ sơ" : "Đã gửi lên Kịp, chờ ngân hàng tiếp nhận"}</h1>
+      <h1 className="mt-3 px-1 text-[26px] font-medium leading-[1.25] tracking-tight text-balance">{c.state === "info_requested" ? (infoAnswered ? "Đã gửi phần bổ sung, chờ ngân hàng xem" : "Ngân hàng cần bạn bổ sung") : c.state === "closed" ? "Hồ sơ đã đóng" : c.state === "declined_by_bank" ? "Ngân hàng chưa tiếp nhận hồ sơ" : processing ? "Hồ sơ đang được ngân hàng xử lý" : accepted ? "Ngân hàng đã tiếp nhận hồ sơ" : "Đã gửi lên Kịp, chờ ngân hàng tiếp nhận"}</h1>
       <div className={`${card} mt-5 p-5`}>
       <StatusTrack state={c.state} everAccepted={!!accepted} everProcessing={processing} />
       <StatusPair state={c.state} bankName={bankName} kipWhen={submitted ? formatTime(submitted.created_at) : null} bankWhen={accepted ? formatTime(accepted.created_at) : null} />
@@ -177,18 +177,18 @@ export function View() {
 
       <SectionTitle>Việc bạn có thể làm</SectionTitle>
       <ul className={`${card} mt-3 overflow-hidden text-[15px]`}>
-        <li className="flex items-center gap-4 px-5 py-4"><IconDot size={40}><PhoneIcon size={20} /></IconDot><span>Gọi tổng đài ngân hàng của bạn, đọc mã hồ sơ <b className="font-medium">{c.code}</b>.</span></li>
-        <li className="flex items-center gap-4 border-t border-surface px-5 py-4"><IconDot size={40}><ImageIcon size={20} /></IconDot><span>Giữ lại tin nhắn, ảnh chụp giao dịch. Thêm vào hồ sơ ở bên dưới.</span></li>
+        <li className="flex items-center gap-4 px-5 py-5"><IconDot size={40}><PhoneIcon size={20} /></IconDot><span>Gọi tổng đài ngân hàng của bạn, đọc mã hồ sơ <b className="font-medium">{c.code}</b>.</span></li>
+        <li className="flex items-center gap-4 border-t border-surface px-5 py-5"><IconDot size={40}><ImageIcon size={20} /></IconDot><span>Giữ lại tin nhắn, ảnh chụp giao dịch. Thêm vào hồ sơ ở bên dưới.</span></li>
       </ul>
-      <div className="mt-4 flex gap-3 rounded-[20px] bg-caution-soft px-4 py-4 text-sm leading-relaxed text-caution-ink">
+      <div className="mt-5 flex gap-3 rounded-[20px] bg-caution-soft px-5 py-4 text-sm leading-relaxed text-caution-ink">
         <span className="mt-0.5"><ShieldIcon /></span>
         <p>Không ai từ Kịp hay ngân hàng hỏi mật khẩu, OTP, hay bảo bạn chuyển thêm tiền để &ldquo;lấy lại tiền&rdquo;.</p>
       </div>
 
       <SectionTitle>Dòng thời gian</SectionTitle>
-      <ol className={`${card} mt-3 px-5 py-4`}>
+      <ol className={`${card} mt-3 px-5 py-5`}>
         {events.map((e, i) => (
-          <li key={e.id} className="relative pb-4 pl-7 last:pb-0">
+          <li key={e.id} className="relative pb-5 pl-7 last:pb-0">
             {i < events.length - 1 && <span aria-hidden="true" className="absolute left-[5px] top-4 h-full w-0.5 rounded-full bg-container-high" />}
             <span aria-hidden="true" className={`absolute left-0 top-1.5 size-3 rounded-full ${i === events.length - 1 ? "bg-primary ring-4 ring-primary-soft" : "bg-primary-ink"}`} />
             <p className="text-sm text-ink-muted">{formatDateTime(e.created_at)} · {e.actor_kind === "bank_staff" ? `${bankName}${e.manual_record ? " · ghi nhận thủ công" : ""}` : e.actor_kind === "customer" ? "Bạn" : "Kịp"}</p>
@@ -200,11 +200,11 @@ export function View() {
       {c.state !== "closed" && c.state !== "declined_by_bank" && (
         <>
           <SectionTitle>Bằng chứng</SectionTitle>
-          <EvidenceUpload caseId={c.id} canDelete={c.state === "submitted_to_kip"} />
+          <div className={`${card} mt-3 px-5 pb-5 pt-2`}><EvidenceUpload caseId={c.id} canDelete={c.state === "submitted_to_kip"} /></div>
           <section aria-labelledby="thread">
-            <h2 id="thread" className="mt-8 flex items-center gap-3 px-1 text-lg font-medium"><IconDot size={36}><ChatIcon size={18} /></IconDot>Trao đổi với ngân hàng</h2>
+            <h2 id="thread" className="mt-10 flex items-center gap-3 px-1 text-lg font-medium"><IconDot size={36} tone="neutral"><ChatIcon size={18} /></IconDot>Trao đổi với ngân hàng</h2>
             <p className="mt-2 px-1 text-sm text-ink-muted">Đính chính, bổ sung hoặc hỏi ngân hàng ở đây. Không gửi mật khẩu, OTP hay số thẻ đầy đủ.</p>
-            <MessageThread caseId={c.id} viewer="customer" canPost accepted={!!accepted} itemLabel={itemLabel} refreshKey={threadKey} />
+            <div className={`${card} mt-3 px-5 pb-5 pt-2`}><MessageThread caseId={c.id} viewer="customer" canPost accepted={!!accepted} itemLabel={itemLabel} refreshKey={threadKey} /></div>
           </section>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button variant="secondary" onClick={() => setPanel(panel === "withdraw" ? "none" : "withdraw")}>{c.state === "submitted_to_kip" ? "Rút hồ sơ" : "Yêu cầu rút"}</Button>
@@ -223,7 +223,7 @@ export function View() {
       )}
       {(c.state === "closed" || c.state === "declined_by_bank") && (
         <section aria-labelledby="thread">
-          <h2 id="thread" className="mt-8 flex items-center gap-3 px-1 text-lg font-medium"><IconDot size={36}><ChatIcon size={18} /></IconDot>Trao đổi với ngân hàng</h2>
+          <h2 id="thread" className="mt-10 flex items-center gap-3 px-1 text-lg font-medium"><IconDot size={36} tone="neutral"><ChatIcon size={18} /></IconDot>Trao đổi với ngân hàng</h2>
           <MessageThread caseId={c.id} viewer="customer" canPost={false} accepted={!!accepted} itemLabel={itemLabel} />
         </section>
       )}

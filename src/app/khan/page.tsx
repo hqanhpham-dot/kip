@@ -38,11 +38,11 @@ export default function Khan() {
   const openHow = () => { setHowOpen(true); document.getElementById("goi")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-4 pb-36 pt-5">
+    <main className="mx-auto w-full max-w-md flex-1 px-5 pb-36 pt-6">
       <p className="inline-flex items-center gap-1.5 rounded-full bg-danger-soft px-3 py-1 text-sm font-medium text-danger-ink">
         <span className="size-1.5 rounded-full bg-danger" /> Bạn nghĩ mình vừa bị lừa chuyển tiền
       </p>
-      <h1 className="mt-4 px-1 text-[32px] font-medium leading-[1.15] tracking-tight">Gọi ngân hàng của bạn ngay</h1>
+      <h1 className="mt-4 px-1 text-[30px] font-medium leading-[1.2] tracking-tight text-balance">Gọi ngân hàng của bạn ngay</h1>
       <p className="mt-3 px-1 leading-relaxed text-ink-body">Ngân hàng cần biết càng sớm càng tốt. Kịp không phải ngân hàng hay công an và không phong toả được tài khoản.</p>
 
       <div id="goi" className={`${card} mt-6 scroll-mt-4 p-5`}>
@@ -80,11 +80,11 @@ export default function Khan() {
       <SectionTitle>Ba việc nên làm</SectionTitle>
       <ol className={`${card} mt-3 overflow-hidden`}>
         {STEPS.map((s, i) => (
-          <li key={s.n} className={`flex gap-4 px-5 py-4 ${i > 0 ? "border-t border-surface" : ""}`}>
+          <li key={s.n} className={`flex gap-4 px-5 py-5 ${i > 0 ? "border-t border-surface" : ""}`}>
             <IconDot tone={i === 0 ? "danger" : "primary"} size={40}><span className="text-base font-medium tabular-nums">{s.n}</span></IconDot>
             <div className="min-w-0">
               <h3 className="font-medium">{s.title}{s.tag && <span className="ml-2 rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-medium text-danger-ink">{s.tag}</span>}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-ink-body">{s.body}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-body">{s.body}</p>
             </div>
           </li>
         ))}
@@ -99,7 +99,7 @@ export default function Khan() {
         <ul className={`${card} mt-3 overflow-hidden`}>
           {EVIDENCE.map((e, i) => (
             <li key={e} className={i > 0 ? "border-t border-surface" : ""}>
-              <label className="flex min-h-14 cursor-pointer items-center gap-4 px-5 py-3 text-[15px] leading-snug">
+              <label className="flex min-h-14 cursor-pointer items-center gap-4 px-5 py-4 text-[15px] leading-snug">
                 <input type="checkbox" checked={checked[i]} onChange={() => toggle(i)} className="peer sr-only" />
                 <span className={`flex size-6 flex-none items-center justify-center rounded-full ring-2 transition peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-ink ${checked[i] ? "bg-primary-ink text-white ring-primary-ink" : "bg-surface ring-line-strong"}`}>
                   {checked[i] && <CheckIcon size={16} />}
@@ -111,7 +111,7 @@ export default function Khan() {
         </ul>
       </section>
 
-      <div className="mt-6 flex gap-3 rounded-[20px] bg-caution-soft px-4 py-4 text-sm leading-relaxed text-caution-ink">
+      <div className="mt-8 flex gap-3 rounded-[20px] bg-caution-soft px-5 py-4 text-sm leading-relaxed text-caution-ink">
         <span className="mt-0.5"><ShieldIcon /></span>
         <p>Đừng chuyển thêm tiền cho bất kỳ ai hứa lấy lại tiền giúp bạn, kể cả người tự xưng công an, luật sư hay &ldquo;dịch vụ thu hồi&rdquo;. Kịp và ngân hàng không bao giờ hỏi mật khẩu hay mã OTP.</p>
       </div>
