@@ -13,15 +13,15 @@ export function StatusPair({ state, bankName, kipWhen, bankWhen }: { state: Case
   const p = statusPair(state);
   const bankDone = !["draft", "submitted_to_kip"].includes(state);
   return (
-    <dl className="mt-5 divide-y divide-line rounded-lg bg-surface ring-1 ring-line">
-      <div className="flex items-start gap-3 px-4 py-3">
+    <dl className="mt-6 divide-y divide-container overflow-hidden rounded-[20px] bg-surface">
+      <div className="flex items-center gap-3 px-5 py-4">
         {state === "draft" ? <Wait /> : <Ok />}
-        <div className="flex-1"><dt className="text-sm text-ink-muted">Kịp</dt><dd className="font-semibold">{p.kip}</dd></div>
+        <div className="flex-1"><dt className="text-sm text-ink-muted">Kịp</dt><dd className="font-medium">{p.kip}</dd></div>
         {kipWhen && <span className="text-sm text-ink-muted">{kipWhen}</span>}
       </div>
-      <div className="flex items-start gap-3 px-4 py-3">
+      <div className="flex items-center gap-3 px-5 py-4">
         {bankDone ? <Ok /> : <Wait />}
-        <div className="flex-1"><dt className="text-sm text-ink-muted">{bankName}</dt><dd className="font-semibold">{p.bank}</dd></div>
+        <div className="flex-1"><dt className="text-sm text-ink-muted">{bankName}</dt><dd className="font-medium">{p.bank}</dd></div>
         {bankWhen && <span className="text-sm text-ink-muted">{bankWhen}</span>}
       </div>
     </dl>
@@ -33,21 +33,43 @@ export function StatusTrack({ state, everAccepted, everProcessing, compact }: { 
   const reached = milestonesReached(state, everAccepted, everProcessing);
   const side = stageOf(state);
   return (
-    <div className="mt-5">
-      <ol className="grid grid-cols-3 gap-2" aria-label="Các mốc của hồ sơ">
+    <div className="mt-1">
+      {compact ? (
+      <ol className="grid grid-cols-3" aria-label="Các mốc của hồ sơ">
         {MILESTONES.map((m, i) => {
           const done = i < reached;
           return (
-            <li key={m.stage} aria-current={i === reached - 1 ? "step" : undefined}>
+            <li key={m.stage} aria-current={i === reached - 1 ? "step" : undefined} className="pr-2">
               <div className={`h-1.5 rounded-full ${done ? "bg-primary" : "bg-sunk"}`} />
-              <p className={`mt-2 text-sm leading-snug ${done ? "font-semibold text-ink" : "text-ink-muted"}`}>{m.label}</p>
-              {!compact && <p className="mt-1 text-xs leading-snug text-ink-muted">{done ? m.meaning : "Chưa có"}</p>}
+              <p className={`mt-2 text-sm leading-snug ${done ? "font-medium text-ink" : "text-ink-muted"}`}>{m.label}</p>
             </li>
           );
         })}
       </ol>
+      ) : (
+      <ol aria-label="Các mốc của hồ sơ">
+        {MILESTONES.map((m, i) => {
+          const done = i < reached;
+          const lineDone = i + 1 < reached;
+          return (
+            <li key={m.stage} aria-current={i === reached - 1 ? "step" : undefined} className="relative flex gap-4 pb-5 last:pb-0">
+              {i < MILESTONES.length - 1 && (
+                <span aria-hidden="true" className={`absolute left-[15px] top-9 bottom-1 w-[3px] rounded-full ${lineDone ? "bg-primary" : "bg-container-high"}`} />
+              )}
+              <span className={`relative flex size-8 flex-none items-center justify-center rounded-full text-sm font-medium ${done ? "bg-primary text-on-primary" : "bg-surface text-ink-faint ring-2 ring-container-high"}`}>
+                {done ? <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg> : i + 1}
+              </span>
+              <div className="pt-1">
+                <p className={`leading-snug ${done ? "font-medium text-ink" : "text-ink-muted"}`}>{m.label}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-muted">{done ? m.meaning : "Chưa có"}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      )}
       {(side === "needs_info" || side === "declined" || side === "closed") && (
-        <p className="mt-3 text-sm font-semibold">Hiện tại: {STAGE_LABEL[side]}</p>
+        <p className="mt-3 text-sm font-medium">Hiện tại: {STAGE_LABEL[side]}</p>
       )}
     </div>
   );

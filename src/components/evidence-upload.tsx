@@ -91,7 +91,7 @@ export function EvidenceUpload({ caseId, canDelete = false }: { caseId: string; 
       {items === null ? <p className="mt-2 text-sm text-ink-muted">Đang tải danh sách tệp…</p> : items.length === 0 ? (
         <p className="mt-2 text-sm text-ink-muted">Chưa có tệp nào.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-line border-y border-line">
+        <ul className="mt-3 divide-y divide-container overflow-hidden rounded-[20px] bg-surface px-4 [.staff_&]:rounded-[6px] [.staff_&]:bg-surface [.staff_&]:px-0 [.staff_&]:divide-line">
           {items.map((r) => (
             <li key={r.id} className="flex min-h-14 items-center gap-3 py-2">
               <FileIcon pdf={r.mime_type === "application/pdf"} />
@@ -108,10 +108,10 @@ export function EvidenceUpload({ caseId, canDelete = false }: { caseId: string; 
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label htmlFor="evkind" className="sr-only">Loại bằng chứng</label>
-        <select id="evkind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-12 rounded-lg bg-surface px-3 text-[15px] ring-1 ring-line-strong">
+        <select id="evkind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-12 rounded-full bg-surface px-4 [.staff_&]:rounded-[6px] text-[15px] ring-1 ring-line-strong">
           {Object.entries(EVIDENCE_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <label className="inline-flex min-h-12 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-5 font-semibold">
+        <label className="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-container-high px-5 font-medium text-primary-ink [.staff_&]:rounded-[6px]">
           {busy ? "Đang xử lý…" : "+ Thêm tệp"}
           <input type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" disabled={busy} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
         </label>

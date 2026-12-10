@@ -39,7 +39,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
   const nav = [{ href: "/nhan-vien", label: "Hồ sơ" }, { href: "/nhan-vien/so-lieu", label: "Số liệu" }, { href: "/nhan-vien/cai-dat", label: "Ngưỡng chờ và thành viên" }];
   const active = (h: string) => h === "/nhan-vien" ? path === h || (path.startsWith("/nhan-vien/") && !path.startsWith("/nhan-vien/cai-dat") && !path.startsWith("/nhan-vien/so-lieu")) : path.startsWith(h);
   return (
-    <div className="flex flex-1 flex-col bg-paper lg:flex-row">
+    <div className="staff flex flex-1 flex-col bg-[#f6f8f8] lg:flex-row">
       <aside className="hidden w-56 flex-none border-r border-line bg-surface px-4 py-5 lg:block">
         <p className="font-semibold">Kịp</p>
         <p className="text-sm text-ink-muted">Ngân hàng A (mô phỏng)</p>
