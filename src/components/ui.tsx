@@ -36,7 +36,7 @@ export const inputCls = (state: "default" | "error" | "ok" = "default") =>
 export function Chip({ on, children, ...p }: ComponentProps<"button"> & { on: boolean }) {
   return (
     <button type="button" aria-pressed={on} {...p}
-      className={`min-h-11 rounded-full px-4 text-sm font-medium ${on ? "bg-primary-soft text-primary-ink ring-[1.5px] ring-primary-ink" : "bg-surface text-ink-body ring-1 ring-line-strong"}`}>
+      className={`min-h-11 rounded-full px-4 text-sm font-medium ${on ? "bg-primary-soft text-primary-ink ring-[1.5px] ring-primary-ink" : "bg-container text-ink-body"}`}>
       {children}
     </button>
   );
@@ -74,5 +74,5 @@ export function ErrorBox({ children }: { children: ReactNode }) {
 /** Khối nội dung kiểu ví điện tử: nền màu nhạt, bo tròn lớn, không viền. */
 export const card = "rounded-[28px] bg-container";
 export function SectionTitle({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) {
-  return <h2 id={id} className={`mt-8 px-1 text-lg font-medium text-ink ${className}`}>{children}</h2>;
+  return <h2 id={id} className={`mt-10 px-1 text-lg font-medium text-ink ${className}`}>{children}</h2>;
 }

@@ -185,14 +185,14 @@ export default function KhaiBao() {
         <section aria-labelledby="h1">
           <Back href="/khan">Hướng dẫn khẩn</Back>
           <div className="mt-2"><Steps at={1} total={5} /></div>
-          <h1 id="h1" className="mt-5 text-2xl font-semibold leading-snug">Bạn đã chuyển tiền thế nào?</h1>
+          <h1 id="h1" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Bạn đã chuyển tiền thế nào?</h1>
           <p className="mt-2 text-ink-body">Mở lịch sử giao dịch trong app ngân hàng để chép cho đúng. Không nhớ mục nào thì chọn &ldquo;Chưa biết&rdquo;.</p>
           <Note>Đây là bản demo. Đừng nhập thông tin thật của bạn. Dữ liệu demo tự xoá sau 30 ngày không dùng tới.</Note>
 
           {d.txs.map((t, i) => (
             <fieldset key={i} className={i > 0 ? "mt-8 border-t border-line pt-4" : ""}>
               {d.txs.length > 1 && (
-                <legend className="flex w-full items-center justify-between pt-2 font-semibold">
+                <legend className="flex w-full items-center justify-between pt-2 font-medium">
                   Giao dịch {i + 1}
                   <button type="button" className="text-sm font-medium text-danger-ink" onClick={() => up({ txs: d.txs.filter((_, j) => j !== i) })}>Bỏ giao dịch này</button>
                 </legend>
@@ -250,11 +250,11 @@ export default function KhaiBao() {
         <section aria-labelledby="h2r">
           <button type="button" onClick={() => go(1)} className="min-h-11 text-sm font-medium text-primary-ink">← Giao dịch</button>
           <div className="mt-2"><Steps at={2} total={5} /></div>
-          <h1 id="h2r" className="mt-5 text-2xl font-semibold leading-snug">Tiền đã chuyển tới đâu?</h1>
+          <h1 id="h2r" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Tiền đã chuyển tới đâu?</h1>
           <p className="mt-2 text-ink-body">Đây là thông tin quan trọng nhất với ngân hàng. Có ảnh biên lai thì tài khoản nhận có thể để &ldquo;Chưa biết&rdquo;.</p>
           {d.txs.map((t, i) => (
             <fieldset key={i} className={i > 0 ? "mt-8 border-t border-line pt-4" : ""}>
-              {d.txs.length > 1 && <legend className="pt-2 font-semibold">Giao dịch {i + 1} · {formatVnd(parseAmount(t.amount))}</legend>}
+              {d.txs.length > 1 && <legend className="pt-2 font-medium">Giao dịch {i + 1} · {formatVnd(parseAmount(t.amount))}</legend>}
               {i > 0 && (
                 <div className="mt-3">
                   <Chip on={t.receivingAccount.value === d.txs[0].receivingAccount.value && t.receivingBank.value === d.txs[0].receivingBank.value && !!d.txs[0].receivingAccount.value}
@@ -289,7 +289,7 @@ export default function KhaiBao() {
         <section aria-labelledby="h2">
           <button type="button" onClick={() => go(2)} className="min-h-11 text-sm font-medium text-primary-ink">← Tài khoản nhận tiền</button>
           <div className="mt-2"><Steps at={3} total={5} /></div>
-          <h1 id="h2" className="mt-5 text-2xl font-semibold leading-snug">Chuyện gì đã xảy ra?</h1>
+          <h1 id="h2" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Chuyện gì đã xảy ra?</h1>
           <Field id="scam" label="Gần nhất với" error={errors.scam}>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Nhóm thủ đoạn">
               {Object.entries(SCAM_TYPES).map(([k, v]) => <Chip key={k} on={d.scamType === k} onClick={() => up({ scamType: k })}>{v}</Chip>)}
@@ -361,9 +361,9 @@ export default function KhaiBao() {
         <section aria-labelledby="h3">
           <button type="button" onClick={() => go(3)} className="min-h-11 text-sm font-medium text-primary-ink">← Chuyện gì đã xảy ra</button>
           <div className="mt-2"><Steps at={4} total={5} /></div>
-          <h1 id="h3" className="mt-5 text-2xl font-semibold leading-snug">Thông tin đã đủ để gọi</h1>
+          <h1 id="h3" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Thông tin đã đủ để gọi</h1>
           <p className="mt-2 text-ink-body">Đọc thẻ này khi gọi tổng đài ngân hàng.</p>
-          <div className="relative mt-5 rounded-lg bg-surface px-5 py-4 ring-1 ring-line">
+          <div className="relative mt-5 rounded-[28px] bg-container px-5 py-5">
             {d.txs.map((t, i) => (
               <dl key={i} className={`text-[15px] ${i > 0 ? "mt-4 border-t border-dashed border-line-strong pt-4" : ""}`}>
                 {[
@@ -395,7 +395,7 @@ export default function KhaiBao() {
         <section aria-labelledby="h4">
           <button type="button" onClick={() => go(4)} className="min-h-11 text-sm font-medium text-primary-ink">← Thẻ tóm tắt</button>
           <div className="mt-2"><Steps at={5} total={5} /></div>
-          <h1 id="h4" className="mt-5 text-2xl font-semibold leading-snug">Email để nhận cập nhật</h1>
+          <h1 id="h4" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Email để nhận cập nhật</h1>
           <Field id="name" label="Tên của bạn" error={errors.name}>
             <input id="name" autoComplete="name" className={inputCls(errors.name ? "error" : "default")} value={d.contactName} onChange={(e) => up({ contactName: e.target.value })} />
           </Field>
@@ -403,8 +403,8 @@ export default function KhaiBao() {
             <input id="email" type="email" autoComplete="email" className={inputCls(errors.email ? "error" : d.email && !errors.email ? "ok" : "default")}
               value={d.email} onChange={(e) => up({ email: e.target.value })} />
           </Field>
-          <div className="mt-5 border-y border-line py-4 text-sm leading-relaxed text-ink-body">
-            <p className="font-semibold text-ink">Email này chỉ dùng để</p>
+          <div className="mt-5 rounded-[28px] bg-container px-5 py-5 text-sm leading-relaxed text-ink-body">
+            <p className="font-medium text-ink">Email này chỉ dùng để</p>
             <ul className="mt-1 list-disc pl-5"><li>gửi mã 6 số để xác nhận bạn dùng được email này trước khi gửi hồ sơ</li><li>để ngân hàng có cách liên hệ bạn</li></ul>
             <p className="mt-2">Bản demo chưa gửi email cập nhật. Muốn xem hồ sơ trên máy khác, hãy tạo mã khôi phục trong trang hồ sơ sau khi gửi.</p>
             <p className="mt-2">Đây không phải xác minh danh tính hay xác minh chủ tài khoản. Việc đó do ngân hàng của bạn làm. Bản demo không gửi email thật: mã nằm trong <Link href="/hop-thu" target="_blank" className="font-medium text-primary-ink underline">hộp thư mô phỏng</Link>.</p>
@@ -429,7 +429,7 @@ export default function KhaiBao() {
       {step === 6 && (
         <section aria-labelledby="h5">
           <button type="button" onClick={() => go(5)} className="min-h-11 text-sm font-medium text-primary-ink">← Đổi email</button>
-          <h1 id="h5" className="mt-4 text-2xl font-semibold leading-snug">Nhập mã 6 số</h1>
+          <h1 id="h5" className="mt-4 text-[26px] font-medium leading-[1.25] tracking-tight">Nhập mã 6 số</h1>
           <p className="mt-2 text-ink-body">Mã đã gửi tới <b>{d.email}</b>. Bản demo: mở <Link href="/hop-thu" target="_blank" className="font-medium text-primary-ink underline">hộp thư mô phỏng</Link> để xem mã.</p>
           <label htmlFor="code" className="sr-only">Mã 6 số</label>
           <input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}

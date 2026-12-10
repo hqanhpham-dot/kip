@@ -91,7 +91,7 @@ export function MessageThread({ caseId, viewer, canPost, accepted, itemLabel, re
             const label = m.request_event_id != null && m.item_index != null ? itemLabel?.(m.request_event_id, m.item_index) : undefined;
             const att = files.filter((f) => f.message_id === m.id);
             return (
-              <li key={m.id} className={`max-w-[85%] rounded-[20px] px-4 py-3 [.staff_&]:rounded-[6px] text-[15px] leading-relaxed ${mine ? "ml-auto bg-primary-soft" : "bg-container"}`}>
+              <li key={m.id} className={`max-w-[85%] rounded-[20px] px-4 py-3 [.staff_&]:rounded-[6px] text-[15px] leading-relaxed ${mine ? "ml-auto bg-primary-soft" : "bg-surface [.staff_&]:bg-container"}`}>
                 <p className="text-xs text-ink-muted"><b className="font-semibold text-ink-body">{who(m)}</b> · <span className="tabular-nums">{formatDateTime(m.created_at)}</span></p>
                 {label && <p className="mt-1 text-xs font-semibold text-ink-body">Trả lời mục: {label}</p>}
                 <p className="mt-1 whitespace-pre-wrap break-words">{m.body}</p>
@@ -109,7 +109,7 @@ export function MessageThread({ caseId, viewer, canPost, accepted, itemLabel, re
         <div className="mt-4">
           <label htmlFor={`msg-${viewer}`} className="text-sm font-semibold">{viewer === "staff" ? "Nhắn khách" : "Nhắn ngân hàng"}</label>
           {viewer === "staff" && <p className="text-xs text-ink-muted">Khách đọc được tin này. Ghi chú chỉ cho nhân viên thì dùng ô ghi chú nội bộ.</p>}
-          <textarea id={`msg-${viewer}`} rows={3} maxLength={2000} className="mt-2 w-full rounded-full bg-surface px-4 [.staff_&]:rounded-[6px] py-3 text-[15px] ring-1 ring-line-strong focus:outline-none focus:ring-2 focus:ring-primary-ink"
+          <textarea id={`msg-${viewer}`} rows={3} maxLength={2000} className="mt-2 w-full rounded-2xl bg-surface px-4 [.staff_&]:rounded-[6px] py-3 text-[15px] ring-1 ring-line-strong focus:outline-none focus:ring-2 focus:ring-primary-ink"
             value={text} onChange={(e) => setText(e.target.value)} />
           {banned.length > 0 && <p className="mt-1 text-sm font-medium text-danger-ink">Có cụm từ không được dùng: &ldquo;{banned[0].match}&rdquo;</p>}
           {card && <p className="mt-1 text-sm font-medium text-danger-ink">Có dãy số giống số thẻ đầy đủ. Hãy xoá đi.</p>}

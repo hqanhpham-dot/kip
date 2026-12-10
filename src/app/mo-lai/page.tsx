@@ -36,7 +36,7 @@ export default function MoLai() {
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-5 py-6">
       <Back href="/">Trang chủ</Back>
-      <h1 className="mt-4 text-2xl font-semibold">Mở lại hồ sơ trên máy này</h1>
+      <h1 className="mt-4 px-1 text-[26px] font-medium tracking-tight">Mở lại hồ sơ trên máy này</h1>
       <p className="mt-2 text-ink-body">Dùng mã khôi phục bạn đã tạo trong trang hồ sơ. Mỗi mã chỉ dùng được một lần. Sau khi mở, hồ sơ chỉ xem được trên trình duyệt này, trình duyệt cũ không xem được nữa.</p>
       <form onSubmit={submit} noValidate>
         <Field id="case-code" label="Mã hồ sơ" hint="ví dụ: KIP-DEMO-1234">
