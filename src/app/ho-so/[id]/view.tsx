@@ -4,7 +4,8 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useDemoSession } from "@/lib/demo-session";
 import { StatusPair, StatusTrack } from "@/components/status-pair";
-import { Button, ErrorBox, Loading, Note, inputCls } from "@/components/ui";
+import { Button, ErrorBox, Loading, Note, SectionTitle, card, inputCls } from "@/components/ui";
+import { ChatIcon, IconDot, ImageIcon, KeyIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
 import { EvidenceUpload, uploadEvidence } from "@/components/evidence-upload";
 import { MessageThread, messageError } from "@/components/message-thread";
 import { hasCardNumber } from "@/domain/sensitive-input";
@@ -121,21 +122,23 @@ export function View() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-5 pb-16 pt-6">
+    <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16 pt-5">
       {isNew && c.state === "submitted_to_kip" && (
-        <div className="mb-5 rounded-lg bg-primary-soft px-4 py-3 text-primary-ink">
-          <p className="font-semibold">{TRANSITIONS.T1.customerText.split(". ")[0]}.</p>
+        <div className="mb-5 rounded-[20px] bg-primary-soft px-5 py-4 text-primary-ink">
+          <p className="font-medium">{TRANSITIONS.T1.customerText.split(". ")[0]}.</p>
           <p className="mt-1 text-sm">Ngân hàng chưa xác nhận tiếp nhận. Việc tiếp theo là của ngân hàng.</p>
         </div>
       )}
-      <p className="text-sm text-ink-muted">Hồ sơ <span className="font-semibold text-ink tabular-nums">{c.code}</span></p>
-      <h1 className="mt-1 text-2xl font-semibold leading-snug">{c.state === "info_requested" ? (infoAnswered ? "Đã gửi phần bổ sung, chờ ngân hàng xem" : "Ngân hàng cần bạn bổ sung") : c.state === "closed" ? "Hồ sơ đã đóng" : c.state === "declined_by_bank" ? "Ngân hàng chưa tiếp nhận hồ sơ" : processing ? "Hồ sơ đang được ngân hàng xử lý" : accepted ? "Ngân hàng đã tiếp nhận hồ sơ" : "Đã gửi lên Kịp, chờ ngân hàng tiếp nhận"}</h1>
+      <p className="px-1"><span className="inline-flex rounded-full bg-container px-3 py-1 text-sm text-ink-muted">Hồ sơ <span className="ml-1 font-medium text-ink tabular-nums">{c.code}</span></span></p>
+      <h1 className="mt-3 px-1 text-[28px] font-medium leading-tight tracking-tight">{c.state === "info_requested" ? (infoAnswered ? "Đã gửi phần bổ sung, chờ ngân hàng xem" : "Ngân hàng cần bạn bổ sung") : c.state === "closed" ? "Hồ sơ đã đóng" : c.state === "declined_by_bank" ? "Ngân hàng chưa tiếp nhận hồ sơ" : processing ? "Hồ sơ đang được ngân hàng xử lý" : accepted ? "Ngân hàng đã tiếp nhận hồ sơ" : "Đã gửi lên Kịp, chờ ngân hàng tiếp nhận"}</h1>
+      <div className={`${card} mt-5 p-5`}>
       <StatusTrack state={c.state} everAccepted={!!accepted} everProcessing={processing} />
       <StatusPair state={c.state} bankName={bankName} kipWhen={submitted ? formatTime(submitted.created_at) : null} bankWhen={accepted ? formatTime(accepted.created_at) : null} />
+      </div>
 
       {infoReq && !infoAnswered && (
-        <section aria-labelledby="todo" className="mt-5 rounded-lg bg-caution-soft px-4 py-4 ring-1 ring-caution">
-          <h2 id="todo" className="font-semibold">Việc của bạn</h2>
+        <section aria-labelledby="todo" className="mt-4 rounded-[28px] bg-caution-soft p-5">
+          <h2 id="todo" className="text-lg font-medium">Việc của bạn</h2>
           <p className="mt-1 text-[15px] leading-relaxed">{infoReq.customer_text}</p>
           {due && <p className="mt-1 text-sm text-ink-body">Hạn do ngân hàng đặt: {due}</p>}
           <ol className="mt-4 space-y-5">
@@ -144,14 +147,14 @@ export function View() {
               const set = (p: Partial<typeof a>) => setAnswers({ ...answers, [i]: { ...a, ...p } });
               return (
                 <li key={i}>
-                  <label htmlFor={`ans-${i}`} className="block font-semibold"><span className="tabular-nums">{i + 1}.</span> {it}</label>
+                  <label htmlFor={`ans-${i}`} className="block font-medium"><span className="tabular-nums">{i + 1}.</span> {it}</label>
                   <textarea id={`ans-${i}`} rows={2} maxLength={2000} className={`${inputCls()} mt-2 py-2`} value={a.text} onChange={(e) => set({ text: e.target.value })} />
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <label htmlFor={`ansk-${i}`} className="sr-only">Loại tệp cho mục {i + 1}</label>
-                    <select id={`ansk-${i}`} value={a.kind} onChange={(e) => set({ kind: e.target.value })} className="min-h-11 rounded-lg bg-surface px-3 text-sm ring-1 ring-line-strong">
+                    <select id={`ansk-${i}`} value={a.kind} onChange={(e) => set({ kind: e.target.value })} className="min-h-11 rounded-full bg-surface px-4 text-sm ring-1 ring-line-strong">
                       {Object.entries(EVIDENCE_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </select>
-                    <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line-strong bg-surface px-4 text-sm font-semibold">
+                    <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-surface px-4 text-sm font-medium text-primary-ink">
                       {a.file ? a.file.name : "+ Đính kèm tệp"}
                       <input type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" onChange={(e) => set({ file: e.target.files?.[0] ?? null })} />
                     </label>
@@ -166,24 +169,28 @@ export function View() {
       )}
       {infoAnswered && <Note tone="info">Bạn đã gửi phần bổ sung. Việc tiếp theo là của ngân hàng.</Note>}
       {c.state === "closed" && c.outcome_code && (
-        <div className="mt-5 border-y border-line py-4">
+        <div className={`${card} mt-4 px-5 py-4`}>
           <p className="text-sm text-ink-muted">Kết quả do ngân hàng ghi nhận</p>
-          <p className="mt-1 font-semibold">{OUTCOMES[c.outcome_code] ?? c.outcome_code}{c.outcome_refunded_vnd ? `: ${formatVnd(Number(c.outcome_refunded_vnd))}` : ""}</p>
+          <p className="mt-1 text-lg font-medium">{OUTCOMES[c.outcome_code] ?? c.outcome_code}{c.outcome_refunded_vnd ? `: ${formatVnd(Number(c.outcome_refunded_vnd))}` : ""}</p>
         </div>
       )}
 
-      <h2 className="mt-8 text-sm font-semibold uppercase tracking-wide text-ink-muted">Việc bạn có thể làm</h2>
-      <ul className="mt-2 divide-y divide-line border-y border-line text-[15px]">
-        <li className="py-3">Gọi tổng đài ngân hàng của bạn, đọc mã hồ sơ <b>{c.code}</b>.</li>
-        <li className="py-3">Giữ lại tin nhắn, ảnh chụp giao dịch. Thêm vào hồ sơ ở bên dưới.</li>
+      <SectionTitle>Việc bạn có thể làm</SectionTitle>
+      <ul className={`${card} mt-3 overflow-hidden text-[15px]`}>
+        <li className="flex items-center gap-4 px-5 py-4"><IconDot size={40}><PhoneIcon size={20} /></IconDot><span>Gọi tổng đài ngân hàng của bạn, đọc mã hồ sơ <b className="font-medium">{c.code}</b>.</span></li>
+        <li className="flex items-center gap-4 border-t border-surface px-5 py-4"><IconDot size={40}><ImageIcon size={20} /></IconDot><span>Giữ lại tin nhắn, ảnh chụp giao dịch. Thêm vào hồ sơ ở bên dưới.</span></li>
       </ul>
-      <Note>Không ai từ Kịp hay ngân hàng hỏi mật khẩu, OTP, hay bảo bạn chuyển thêm tiền để &ldquo;lấy lại tiền&rdquo;.</Note>
+      <div className="mt-4 flex gap-3 rounded-[20px] bg-caution-soft px-4 py-4 text-sm leading-relaxed text-caution-ink">
+        <span className="mt-0.5"><ShieldIcon /></span>
+        <p>Không ai từ Kịp hay ngân hàng hỏi mật khẩu, OTP, hay bảo bạn chuyển thêm tiền để &ldquo;lấy lại tiền&rdquo;.</p>
+      </div>
 
-      <h2 className="mt-8 text-sm font-semibold uppercase tracking-wide text-ink-muted">Dòng thời gian</h2>
-      <ol className="mt-3 border-l-2 border-line-strong pl-5">
-        {events.map((e) => (
-          <li key={e.id} className="relative pb-5">
-            <span className="absolute -left-[27px] top-1.5 size-3 rounded-full bg-primary ring-4 ring-paper" />
+      <SectionTitle>Dòng thời gian</SectionTitle>
+      <ol className={`${card} mt-3 px-5 py-4`}>
+        {events.map((e, i) => (
+          <li key={e.id} className="relative pb-4 pl-7 last:pb-0">
+            {i < events.length - 1 && <span aria-hidden="true" className="absolute left-[5px] top-4 h-full w-0.5 rounded-full bg-container-high" />}
+            <span aria-hidden="true" className={`absolute left-0 top-1.5 size-3 rounded-full ${i === events.length - 1 ? "bg-primary ring-4 ring-primary-soft" : "bg-primary-ink"}`} />
             <p className="text-sm text-ink-muted">{formatDateTime(e.created_at)} · {e.actor_kind === "bank_staff" ? `${bankName}${e.manual_record ? " · ghi nhận thủ công" : ""}` : e.actor_kind === "customer" ? "Bạn" : "Kịp"}</p>
             <p className="mt-0.5 font-medium">{e.customer_text ?? EVENT_LABELS[e.event] ?? e.event}</p>
           </li>
@@ -192,19 +199,19 @@ export function View() {
 
       {c.state !== "closed" && c.state !== "declined_by_bank" && (
         <>
-          <h2 className="mt-4 text-sm font-semibold uppercase tracking-wide text-ink-muted">Bằng chứng</h2>
+          <SectionTitle>Bằng chứng</SectionTitle>
           <EvidenceUpload caseId={c.id} canDelete={c.state === "submitted_to_kip"} />
-          <section aria-labelledby="thread" className="mt-8 border-t border-line pt-5">
-            <h2 id="thread" className="font-semibold">Trao đổi với ngân hàng</h2>
-            <p className="mt-1 text-sm text-ink-muted">Đính chính, bổ sung hoặc hỏi ngân hàng ở đây. Không gửi mật khẩu, OTP hay số thẻ đầy đủ.</p>
+          <section aria-labelledby="thread">
+            <h2 id="thread" className="mt-8 flex items-center gap-3 px-1 text-lg font-medium"><IconDot size={36}><ChatIcon size={18} /></IconDot>Trao đổi với ngân hàng</h2>
+            <p className="mt-2 px-1 text-sm text-ink-muted">Đính chính, bổ sung hoặc hỏi ngân hàng ở đây. Không gửi mật khẩu, OTP hay số thẻ đầy đủ.</p>
             <MessageThread caseId={c.id} viewer="customer" canPost accepted={!!accepted} itemLabel={itemLabel} refreshKey={threadKey} />
           </section>
-          <div className="mt-8 flex flex-wrap gap-3 border-t border-line pt-5">
+          <div className="mt-8 flex flex-wrap gap-3">
             <Button variant="secondary" onClick={() => setPanel(panel === "withdraw" ? "none" : "withdraw")}>{c.state === "submitted_to_kip" ? "Rút hồ sơ" : "Yêu cầu rút"}</Button>
           </div>
           {panel === "withdraw" && (
             <div className="mt-4">
-              <label htmlFor="t" className="text-sm font-semibold">Lý do (không bắt buộc)</label>
+              <label htmlFor="t" className="text-sm font-medium">Lý do (không bắt buộc)</label>
               <textarea id="t" rows={3} className={`${inputCls()} mt-2 py-3`} value={text} onChange={(e) => setText(e.target.value)} />
               {msg && <Note tone="danger">{msg}</Note>}
               <Button className="mt-3 w-full" disabled={busy} onClick={() => act("withdraw")}>
@@ -215,19 +222,19 @@ export function View() {
         </>
       )}
       {(c.state === "closed" || c.state === "declined_by_bank") && (
-        <section aria-labelledby="thread" className="mt-8 border-t border-line pt-5">
-          <h2 id="thread" className="font-semibold">Trao đổi với ngân hàng</h2>
+        <section aria-labelledby="thread">
+          <h2 id="thread" className="mt-8 flex items-center gap-3 px-1 text-lg font-medium"><IconDot size={36}><ChatIcon size={18} /></IconDot>Trao đổi với ngân hàng</h2>
           <MessageThread caseId={c.id} viewer="customer" canPost={false} accepted={!!accepted} itemLabel={itemLabel} />
         </section>
       )}
       {c.state !== "draft" && (
-        <section aria-labelledby="rec" className="mt-10 border-t border-line pt-5">
-          <h2 id="rec" className="font-semibold">Mở hồ sơ này trên máy khác</h2>
-          <p className="mt-1 text-sm leading-relaxed text-ink-body">Bản demo giữ hồ sơ trong trình duyệt này. Tạo mã khôi phục để mở lại ở trình duyệt hoặc máy khác. Mỗi mã chỉ dùng được một lần.</p>
+        <section aria-labelledby="rec" className={`${card} mt-8 p-5`}>
+          <h2 id="rec" className="flex items-center gap-3 text-lg font-medium"><IconDot size={36} tone="neutral"><KeyIcon size={18} /></IconDot>Mở hồ sơ này trên máy khác</h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink-body">Bản demo giữ hồ sơ trong trình duyệt này. Tạo mã khôi phục để mở lại ở trình duyệt hoặc máy khác. Mỗi mã chỉ dùng được một lần.</p>
           {recovery ? (
-            <div className="mt-3 rounded-lg bg-surface px-4 py-3 ring-1 ring-line">
+            <div className="mt-3 rounded-[20px] bg-surface px-4 py-4">
               <p className="text-sm text-ink-muted">Mã hồ sơ <b className="text-ink">{c.code}</b>, mã khôi phục:</p>
-              <p className="mt-1 select-all font-mono text-2xl font-semibold tracking-wider">{recovery}</p>
+              <p className="mt-1 select-all font-mono text-2xl font-medium tracking-wider">{recovery}</p>
               <button type="button" className="mt-2 min-h-11 text-sm font-medium text-primary-ink" onClick={() => navigator.clipboard?.writeText(`${c.code} ${recovery}`)}>Sao chép</button>
               <p className="mt-2 text-sm text-ink-body">Ghi lại ngay, Kịp không hiện lại mã này. Đừng gửi mã cho ai, kể cả người tự xưng nhân viên ngân hàng. Mở lại ở trang <Link href="/mo-lai" className="font-medium text-primary-ink underline">Mở lại hồ sơ</Link>.</p>
             </div>
