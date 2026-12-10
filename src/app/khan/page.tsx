@@ -1,12 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ButtonLink } from "@/components/ui";
-
-const PhoneIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
-  </svg>
-);
+import { ButtonLink, SectionTitle, card } from "@/components/ui";
+import { CheckIcon, IconDot, PhoneIcon, ShieldIcon } from "@/components/icons";
 
 const EVIDENCE = [
   "Ảnh chụp màn hình giao dịch trong app ngân hàng (có số tiền, giờ, tài khoản nhận)",
@@ -43,24 +38,33 @@ export default function Khan() {
   const openHow = () => { setHowOpen(true); document.getElementById("goi")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-5 pb-36 pt-6">
-      <p className="text-sm font-medium text-danger-ink">Bạn nghĩ mình vừa bị lừa chuyển tiền</p>
-      <h1 className="mt-2 text-[28px] font-semibold leading-tight">Gọi ngân hàng của bạn ngay.</h1>
-      <p className="mt-3 leading-relaxed text-ink-body">Ngân hàng cần biết càng sớm càng tốt. Kịp không phải ngân hàng hay công an và không phong toả được tài khoản.</p>
+    <main className="mx-auto w-full max-w-md flex-1 px-4 pb-36 pt-5">
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-danger-soft px-3 py-1 text-sm font-medium text-danger-ink">
+        <span className="size-1.5 rounded-full bg-danger" /> Bạn nghĩ mình vừa bị lừa chuyển tiền
+      </p>
+      <h1 className="mt-4 px-1 text-[32px] font-medium leading-[1.15] tracking-tight">Gọi ngân hàng của bạn ngay</h1>
+      <p className="mt-3 px-1 leading-relaxed text-ink-body">Ngân hàng cần biết càng sớm càng tốt. Kịp không phải ngân hàng hay công an và không phong toả được tài khoản.</p>
 
-      <div id="goi" className="scroll-mt-4">
+      <div id="goi" className={`${card} mt-6 scroll-mt-4 p-5`}>
+        <div className="flex items-center gap-4">
+          <IconDot size={52}><PhoneIcon size={24} /></IconDot>
+          <div>
+            <p className="font-medium">Tổng đài ngân hàng của bạn</p>
+            <p className="text-sm text-ink-muted">Ngân hàng bạn đã dùng để chuyển tiền</p>
+          </div>
+        </div>
         <button type="button" onClick={() => setHowOpen((o) => !o)} aria-expanded={howOpen} aria-controls="call-how"
-          className="mt-6 flex min-h-[60px] w-full items-center justify-center gap-3 rounded-lg bg-primary text-lg font-semibold text-on-primary transition active:scale-[0.99]">
+          className="mt-5 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-primary text-lg font-medium text-on-primary transition active:scale-[0.99]">
           <PhoneIcon /> Gọi tổng đài ngân hàng
         </button>
         {howOpen && (
-          <div id="call-how" className="mt-3 rounded-lg bg-surface px-4 py-4 ring-1 ring-line">
-            <p className="font-semibold">Tìm đúng số của ngân hàng bạn</p>
+          <div id="call-how" className="mt-4 rounded-[20px] bg-surface p-4">
+            <p className="font-medium">Tìm đúng số của ngân hàng bạn</p>
             <div className="mt-3 flex gap-3 text-sm leading-relaxed text-ink-body">
               <svg width="72" height="46" viewBox="0 0 72 46" aria-hidden="true" className="flex-none">
-                <rect x="0.5" y="0.5" width="71" height="45" rx="5" fill="var(--surface)" stroke="var(--line-strong)" />
+                <rect x="0.5" y="0.5" width="71" height="45" rx="7" fill="var(--container)" stroke="var(--line)" />
                 <rect x="0" y="7" width="72" height="9" fill="var(--ink-body)" />
-                <rect x="6" y="24" width="38" height="7" rx="1.5" fill="var(--caution)" />
+                <rect x="6" y="24" width="38" height="7" rx="3" fill="var(--caution)" />
               </svg>
               <ol className="list-decimal space-y-1 pl-4">
                 <li>Mở app ngân hàng, tìm mục Hỗ trợ hoặc Liên hệ. Nút gọi ở đó gọi đúng tổng đài.</li>
@@ -73,29 +77,33 @@ export default function Khan() {
         )}
       </div>
 
-      <ol className="mt-8 divide-y divide-line border-y border-line">
-        {STEPS.map((s) => (
-          <li key={s.n} className="flex gap-4 py-4">
-            <span className="text-2xl font-semibold text-primary-ink tabular-nums">{s.n}</span>
-            <div>
-              <h2 className="font-semibold">{s.title}{s.tag && <span className="ml-2 rounded bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger-ink">{s.tag}</span>}</h2>
+      <SectionTitle>Ba việc nên làm</SectionTitle>
+      <ol className={`${card} mt-3 overflow-hidden`}>
+        {STEPS.map((s, i) => (
+          <li key={s.n} className={`flex gap-4 px-5 py-4 ${i > 0 ? "border-t border-surface" : ""}`}>
+            <IconDot tone={i === 0 ? "danger" : "primary"} size={40}><span className="text-base font-medium tabular-nums">{s.n}</span></IconDot>
+            <div className="min-w-0">
+              <h3 className="font-medium">{s.title}{s.tag && <span className="ml-2 rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-medium text-danger-ink">{s.tag}</span>}</h3>
               <p className="mt-1 text-sm leading-relaxed text-ink-body">{s.body}</p>
             </div>
           </li>
         ))}
       </ol>
 
-      <section aria-labelledby="ev" className="mt-8">
+      <section aria-labelledby="ev">
         <div className="flex items-baseline justify-between">
-          <h2 id="ev" className="font-semibold">Bằng chứng nên lưu</h2>
-          <span className="text-sm tabular-nums text-ink-muted">{done}/{EVIDENCE.length}</span>
+          <SectionTitle id="ev">Bằng chứng nên lưu</SectionTitle>
+          <span className="rounded-full bg-container px-3 py-1 text-sm font-medium tabular-nums text-primary-ink">{done}/{EVIDENCE.length}</span>
         </div>
-        <p className="mt-1 text-sm text-ink-muted">Tích để tự nhớ mình đã lưu gì. Dấu tích chỉ nằm trên máy này.</p>
-        <ul className="mt-3 divide-y divide-line border-y border-line">
+        <p className="mt-1 px-1 text-sm text-ink-muted">Tích để tự nhớ mình đã lưu gì. Dấu tích chỉ nằm trên máy này.</p>
+        <ul className={`${card} mt-3 overflow-hidden`}>
           {EVIDENCE.map((e, i) => (
-            <li key={e}>
-              <label className="flex min-h-12 cursor-pointer items-start gap-3 py-3 text-[15px] leading-snug">
-                <input type="checkbox" checked={checked[i]} onChange={() => toggle(i)} className="mt-0.5 size-5 flex-none accent-[var(--primary-ink)]" />
+            <li key={e} className={i > 0 ? "border-t border-surface" : ""}>
+              <label className="flex min-h-14 cursor-pointer items-center gap-4 px-5 py-3 text-[15px] leading-snug">
+                <input type="checkbox" checked={checked[i]} onChange={() => toggle(i)} className="peer sr-only" />
+                <span className={`flex size-6 flex-none items-center justify-center rounded-full ring-2 transition peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-ink ${checked[i] ? "bg-primary-ink text-white ring-primary-ink" : "bg-surface ring-line-strong"}`}>
+                  {checked[i] && <CheckIcon size={16} />}
+                </span>
                 <span className={checked[i] ? "text-ink-muted line-through decoration-ink-faint" : ""}>{e}</span>
               </label>
             </li>
@@ -103,16 +111,17 @@ export default function Khan() {
         </ul>
       </section>
 
-      <p className="mt-6 rounded-lg bg-caution-soft px-4 py-3 text-sm leading-relaxed text-caution-ink">
-        Đừng chuyển thêm tiền cho bất kỳ ai hứa lấy lại tiền giúp bạn, kể cả người tự xưng công an, luật sư hay &ldquo;dịch vụ thu hồi&rdquo;. Kịp và ngân hàng không bao giờ hỏi mật khẩu hay mã OTP.
-      </p>
+      <div className="mt-6 flex gap-3 rounded-[20px] bg-caution-soft px-4 py-4 text-sm leading-relaxed text-caution-ink">
+        <span className="mt-0.5"><ShieldIcon /></span>
+        <p>Đừng chuyển thêm tiền cho bất kỳ ai hứa lấy lại tiền giúp bạn, kể cả người tự xưng công an, luật sư hay &ldquo;dịch vụ thu hồi&rdquo;. Kịp và ngân hàng không bao giờ hỏi mật khẩu hay mã OTP.</p>
+      </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-20 bg-surface/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-4px_16px_rgba(9,9,9,0.06)] backdrop-blur">
         <div className="mx-auto flex max-w-md gap-2">
-          <button type="button" onClick={openHow} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-on-primary">
-            <PhoneIcon /> Gọi ngân hàng
+          <button type="button" onClick={openHow} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-medium text-on-primary">
+            <PhoneIcon size={20} /> Gọi ngân hàng
           </button>
-          <ButtonLink href="/khai-bao" variant="secondary" className="min-h-12 flex-1">Khai báo trên Kịp</ButtonLink>
+          <ButtonLink href="/khai-bao" variant="secondary" className="min-h-12 flex-1 px-4">Khai báo trên Kịp</ButtonLink>
         </div>
       </div>
     </main>
