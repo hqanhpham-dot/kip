@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useDemoSession } from "@/lib/demo-session";
 import { StatusPair, StatusTrack } from "@/components/status-pair";
 import { Button, ErrorBox, Loading, Note, SectionTitle, card, inputCls } from "@/components/ui";
-import { ChatIcon, IconDot, ImageIcon, KeyIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
+import { ChatIcon, DocIcon, IconDot, ImageIcon, KeyIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
 import { EvidenceUpload, uploadEvidence } from "@/components/evidence-upload";
 import { MessageThread, messageError } from "@/components/message-thread";
 import { hasCardNumber } from "@/domain/sensitive-input";
 import { EVENT_LABELS, EVIDENCE_KINDS, OUTCOMES, type CaseRow, type EventRow } from "@/lib/case-types";
 import { formatDateTime, formatTime, formatVnd } from "@/lib/format";
 import { TRANSITIONS } from "@/domain/case-state";
+import { nextStepFor } from "@/domain/next-step";
 
 export function View() {
   const { id } = useParams<{ id: string }>();
@@ -130,11 +131,22 @@ export function View() {
         </div>
       )}
       <p className="px-1"><span className="inline-flex rounded-full bg-container px-3 py-1 text-sm text-ink-muted">Hồ sơ <span className="ml-1 font-medium text-ink tabular-nums">{c.code}</span></span></p>
-      <h1 className="mt-3 px-1 text-[26px] font-medium leading-[1.25] tracking-tight text-balance">{c.state === "info_requested" ? (infoAnswered ? "Đã gửi phần bổ sung, chờ ngân hàng xem" : "Ngân hàng cần bạn bổ sung") : c.state === "closed" ? "Hồ sơ đã đóng" : c.state === "declined_by_bank" ? "Ngân hàng chưa tiếp nhận hồ sơ" : processing ? "Hồ sơ đang được ngân hàng xử lý" : accepted ? "Ngân hàng đã tiếp nhận hồ sơ" : "Đã gửi lên Kịp, chờ ngân hàng tiếp nhận"}</h1>
+      <h1 className="mt-3 px-1 text-[26px] font-medium leading-[1.25] tracking-tight text-balance">{c.state === "info_requested" ? (infoAnswered ? "Đã gửi phần bổ sung, chờ ngân hàng xem" : "Ngân hàng cần bạn bổ sung") : c.state === "closed" ? "Hồ sơ đã đóng" : c.state === "declined_by_bank" ? `${bankName} chưa tiếp nhận hồ sơ` : processing ? `Hồ sơ đang được ${bankName} xử lý` : accepted ? `${bankName} đã tiếp nhận hồ sơ` : "Đã gửi lên Kịp, chờ ngân hàng tiếp nhận"}</h1>
       <div className={`${card} mt-5 p-5`}>
       <StatusTrack state={c.state} everAccepted={!!accepted} everProcessing={processing} />
       <StatusPair state={c.state} bankName={bankName} kipWhen={submitted ? formatTime(submitted.created_at) : null} bankWhen={accepted ? formatTime(accepted.created_at) : null} />
       </div>
+      {(() => {
+        const n = nextStepFor(c.state, { bankName, infoAnswered });
+        const tone = n.who === "customer" ? "bg-caution-soft text-caution-ink" : "bg-primary-soft text-primary-ink";
+        return (
+          <section aria-labelledby="next" className={`mt-4 rounded-[20px] px-5 py-4 ${n.who === "none" ? "bg-container" : tone}`}>
+            <p className="text-xs font-medium uppercase tracking-wide opacity-80">{n.who === "customer" ? "Bạn cần làm" : n.who === "bank" ? "Việc tiếp theo" : "Hiện tại"}</p>
+            <h2 id="next" className="mt-1 font-medium text-ink">{n.title}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-body">{n.body}</p>
+          </section>
+        );
+      })()}
 
       {infoReq && !infoAnswered && (
         <section aria-labelledby="todo" className="mt-4 rounded-[28px] bg-caution-soft p-5">
@@ -191,11 +203,20 @@ export function View() {
           <li key={e.id} className="relative pb-5 pl-7 last:pb-0">
             {i < events.length - 1 && <span aria-hidden="true" className="absolute left-[5px] top-4 h-full w-0.5 rounded-full bg-container-high" />}
             <span aria-hidden="true" className={`absolute left-0 top-1.5 size-3 rounded-full ${i === events.length - 1 ? "bg-primary ring-4 ring-primary-soft" : "bg-primary-ink"}`} />
-            <p className="text-sm text-ink-muted">{formatDateTime(e.created_at)} · {e.actor_kind === "bank_staff" ? `${bankName}${e.manual_record ? " · ghi nhận thủ công" : ""}` : e.actor_kind === "customer" ? "Bạn" : "Kịp"}</p>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${e.actor_kind === "bank_staff" ? "bg-surface text-primary-ink" : e.actor_kind === "customer" ? "bg-caution-soft text-caution-ink" : "bg-container-high text-ink-body"}`}>{e.actor_kind === "bank_staff" ? bankName : e.actor_kind === "customer" ? "Bạn" : "Kịp"}</span>
+              <span>{formatDateTime(e.created_at)}{e.actor_kind === "bank_staff" && e.manual_record ? " · ghi nhận thủ công" : ""}</span>
+            </p>
             <p className="mt-0.5 font-medium">{e.customer_text ?? EVENT_LABELS[e.event] ?? e.event}</p>
           </li>
         ))}
       </ol>
+
+      <Link href={`/ho-so/${c.id}/tom-tat`} className={`${card} mt-4 flex items-center gap-4 px-5 py-4 hover:bg-container-high`}>
+        <IconDot size={40}><DocIcon size={20} /></IconDot>
+        <span className="flex-1"><span className="block font-medium">Tải bản tóm tắt hồ sơ</span><span className="block text-sm text-ink-muted">Giao dịch, thông tin đã khai, bằng chứng, dòng thời gian. Lưu PDF hoặc in.</span></span>
+        <span aria-hidden="true" className="text-primary-ink">›</span>
+      </Link>
 
       {c.state !== "closed" && c.state !== "declined_by_bank" && (
         <>

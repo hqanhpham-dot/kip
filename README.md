@@ -1,6 +1,6 @@
 # Kịp
 
-**Báo kịp, giữ kịp.** Kịp giúp người vừa bị lừa chuyển tiền ghi lại vụ việc có cấu trúc để ngân hàng của chính họ tiếp nhận, và giúp nhân viên ngân hàng xử lý hồ sơ theo Sổ tay VNBA 71/QĐ-HHNH.
+**Báo sớm, kể đủ, theo dõi rõ.** Kịp giúp người vừa bị lừa chuyển tiền ghi lại vụ việc có cấu trúc để ngân hàng của chính họ tiếp nhận, và giúp nhân viên ngân hàng xử lý hồ sơ theo Sổ tay VNBA 71/QĐ-HHNH.
 
 > **Đây là bản demo cho portfolio.** Dữ liệu giả, ngân hàng hư cấu ("Ngân hàng A (mô phỏng)"). Không có ngân hàng thật nào tích hợp với Kịp. Kịp không phong toả được tài khoản, không giữ hay lấy lại tiền, và không bao giờ hỏi mật khẩu, PIN hay OTP.
 

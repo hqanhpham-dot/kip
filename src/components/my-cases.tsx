@@ -20,7 +20,7 @@ export function MyCases() {
       <ul className="mt-3 divide-y divide-surface overflow-hidden rounded-[28px] bg-container">
         {rows.map((r) => (
           <li key={r.id}><Link href={`/ho-so/${r.id}`} className="flex min-h-14 items-center justify-between gap-3 px-5 py-3 hover:bg-container-high">
-            <span className="font-medium tabular-nums">{r.code}</span><span className="text-sm text-ink-muted">Ngân hàng: {statusPair(r.state).bank.toLowerCase()}</span>
+            <span className="font-medium tabular-nums">{r.code}</span><span className="text-sm text-ink-muted">Ngân hàng mô phỏng: {statusPair(r.state).bank.toLowerCase()}</span>
           </Link></li>
         ))}
       </ul>

@@ -1,7 +1,10 @@
 import type React from "react";
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { SimulationBanner } from "@/components/simulation-banner";
+import { DemoBar } from "@/components/demo-bar";
+import { TAGLINE } from "@/lib/brand";
 import "./globals.css";
 
 // Tự lưu font, không gọi Google Fonts lúc chạy (riêng tư và nhanh trên 4G).
@@ -20,7 +23,7 @@ const beVietnamPro = localFont({
 
 export const metadata: Metadata = {
   title: "Kịp · Bản mô phỏng",
-  description: "Báo kịp, giữ kịp. Bản demo portfolio: dữ liệu giả, ngân hàng mô phỏng.",
+  description: `${TAGLINE} Bản demo portfolio: dữ liệu giả, ngân hàng mô phỏng.`,
   robots: { index: false, follow: false },
 };
 
@@ -31,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="vi" className={`${beVietnamPro.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-paper text-ink">
         <SimulationBanner />
+        <Suspense fallback={<div className="h-[45px] border-b border-line bg-surface print:hidden" />}><DemoBar /></Suspense>
         {children}
       </body>
     </html>

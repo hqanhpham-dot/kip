@@ -119,6 +119,33 @@ test("khách khai, nhắn kèm tệp; nhân viên tiếp nhận, yêu cầu bổ
   await expect(page.getByRole("heading", { name: "Hồ sơ đã đóng" })).toBeVisible();
   await expect(page.getByText(/Ngân hàng ghi nhận đã hoàn một phần/).first()).toBeVisible();
   await noHorizontalScroll(page);
+
+  // Bản tóm tắt: đủ phần, nói rõ không phải văn bản ngân hàng, tải được.
+  await page.getByRole("link", { name: /Tải bản tóm tắt hồ sơ/ }).click();
+  await expect(page.getByRole("heading", { name: /^Tóm tắt hồ sơ KIP-/ })).toBeVisible();
+  await expect(page.getByText(/không phải văn bản hay xác nhận của ngân hàng/)).toBeVisible();
+  for (const h of ["Giao dịch", "Thông tin đã khai", "Bằng chứng đã tải lên", "Dòng thời gian"]) {
+    await expect(page.getByRole("heading", { name: h, exact: true })).toBeVisible();
+  }
+  const dl = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Tải tệp .txt" }).click();
+  expect((await dl).suggestedFilename()).toMatch(/^tom-tat-KIP-.*\.txt$/);
+  await noHorizontalScroll(page);
+});
+
+test("trang khẩn cấp: nút chỉ mở cách tìm số, không gọi; kịch bản demo điền sẵn dữ liệu giả", async ({ page }) => {
+  await page.goto("/khan");
+  const cta = page.getByRole("button", { name: "Cách tìm số tổng đài chính thức" });
+  await cta.click();
+  await expect(page.getByText("Tìm đúng số của ngân hàng bạn")).toBeVisible();
+  await expect(page.getByText("Kịp không hiện số và không tự gọi điện.")).toBeVisible();
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+  await noHorizontalScroll(page);
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Bắt đầu với dữ liệu mẫu" }).click();
+  await expect(page.getByText(/Đã điền sẵn dữ liệu mẫu, toàn bộ là giả/)).toBeVisible();
+  await expect(page.getByLabel("4 số cuối tài khoản của bạn")).toHaveValue("4821");
 });
 
 test("hồ sơ trùng tài khoản nhận được gợi ý; trang không tìm thấy; mã khôi phục sai bị báo lỗi", async ({ page }) => {
