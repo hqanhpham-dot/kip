@@ -22,7 +22,8 @@ export const TransactionDraft = z.object({
   ]),
   amountVnd: z.number().int().positive().max(100_000_000_000),
   /** Chỉ 4 số cuối tài khoản chuyển; ngân hàng tra số đầy đủ. */
-  senderAccountLast4: z.string().regex(/^\d{4}$/),
+  /** 4 số cuối, hoặc UNKNOWN khi khách không nhớ (ngân hàng của khách tra được). */
+  senderAccountLast4: z.union([z.string().regex(/^\d{4}$/), z.literal(UNKNOWN)]),
   receivingAccount: unknownOr(digits),
   receivingBank: unknownOr(z.string().min(2).max(80)),
   traceCode: unknownOr(z.string().min(4).max(40)),

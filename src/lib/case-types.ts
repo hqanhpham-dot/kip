@@ -33,7 +33,7 @@ export interface TxRow {
   time_from: string;
   time_to: string | null;
   amount_vnd: number;
-  sender_account_last4: string;
+  sender_account_last4: string | null;
   receiving_account: string | null;
   receiving_bank: string | null;
   trace_code: string | null;

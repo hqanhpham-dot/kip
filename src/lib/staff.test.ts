@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caseCompleteness, nextAction, overThreshold, queueOf } from "./staff";
+import { caseCompleteness, infoRequestCount, nextAction, overThreshold, queueOf, waitingSince } from "./staff";
 import type { CaseRow, EventRow, TxRow } from "./case-types";
 
 const tx = (p: Partial<TxRow> = {}): TxRow => ({
@@ -70,5 +70,29 @@ describe("ngưỡng chờ nội bộ", () => {
   it("chưa đặt ngưỡng thì không báo", () => expect(overThreshold(c("submitted_to_kip"), [], {}, now)).toBeNull());
   it("đang chờ khách thì không tính vào ngưỡng của nhân viên", () => {
     expect(overThreshold(c("info_requested"), [at(1, "case.info_requested", "2026-12-08T00:00:00Z")], { reply: 1 }, now)).toBeNull();
+  });
+});
+
+describe("đồng hồ chờ không bị đặt lại bởi việc không đổi lượt chờ", () => {
+  const at = (id: number, event: string, iso: string, actor: EventRow["actor_kind"] = "bank_staff"): EventRow => ({ ...ev(id, event), actor_kind: actor, created_at: iso });
+  const sub = at(1, "case.submitted", "2026-12-08T01:00:00Z", "customer");
+  const c = (state: CaseRow["state"]) => ({ state, submitted_at: "2026-12-08T01:00:00Z", created_at: "2026-12-08T00:00:00Z" } as CaseRow);
+  const NOW = new Date("2026-12-08T09:00:00Z").getTime();
+
+  it("mở xem, ghi chú, nhận hồ sơ không làm mất cảnh báo chờ tiếp nhận", () => {
+    const evs = [sub, at(2, "case.opened_by_staff", "2026-12-08T08:30:00Z"), at(3, "note.added", "2026-12-08T08:40:00Z"), at(4, "case.assigned", "2026-12-08T08:50:00Z")];
+    expect(waitingSince(c("submitted_to_kip"), evs)).toBe("2026-12-08T01:00:00Z");
+    expect(overThreshold(c("submitted_to_kip"), evs, { accept: 4 }, NOW)).toEqual({ kind: "accept", hours: 4, over: 4 });
+  });
+  it("khách gửi bổ sung: đếm từ lúc khách gửi, không từ lúc hỏi", () => {
+    const evs = [sub, at(2, "case.info_requested", "2026-12-08T02:00:00Z"), at(3, "case.info_submitted", "2026-12-08T05:00:00Z", "customer"), at(4, "case.opened_by_staff", "2026-12-08T08:00:00Z")];
+    expect(waitingSince(c("info_requested"), evs)).toBe("2026-12-08T05:00:00Z");
+  });
+  it("đã tiếp nhận: đếm từ lúc tiếp nhận", () => {
+    const evs = [sub, at(2, "case.accepted", "2026-12-08T03:00:00Z"), at(3, "case.priority_set", "2026-12-08T08:00:00Z")];
+    expect(waitingSince(c("accepted_by_bank"), evs)).toBe("2026-12-08T03:00:00Z");
+  });
+  it("đếm số lần hỏi thêm", () => {
+    expect(infoRequestCount([sub, ev(2, "case.info_requested"), ev(3, "case.info_confirmed"), ev(4, "case.info_requested")])).toBe(2);
   });
 });

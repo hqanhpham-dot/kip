@@ -10,13 +10,13 @@ import { stageOf, STAGE_LABEL, type Stage } from "@/domain/case-state";
 import { formatDateTime, formatVnd, waitedSince } from "@/lib/format";
 
 interface Row { c: CaseRow; txs: TxRow[]; events: EventRow[]; queue: Queue; since: string; submittedAt: string | null; evidence: number; haystack: string }
-type Owner = "all" | "mine" | "unassigned";
-const OWNER_LABEL: Record<Owner, string> = { all: "Tất cả", mine: "Tôi đang xử lý", unassigned: "Chưa ai nhận" };
+type Owner = "all" | "mine" | "unassigned" | "over";
+const OWNER_LABEL: Record<Owner, string> = { all: "Tất cả", mine: "Tôi đang xử lý", unassigned: "Chưa ai nhận", over: "Quá ngưỡng" };
 const PRIO_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2 };
 const digits = (s: string) => s.replace(/\D/g, "");
 // Chuỗi để tìm: mã hồ sơ, 4 số cuối tài khoản chuyển, tài khoản nhận, mã giao dịch, dấu hiệu khách khai.
 function haystackOf(c: CaseRow, txs: TxRow[], inds: { value_display: string; value_normalized: string }[]): string {
-  return [c.code, ...txs.flatMap((t) => [t.sender_account_last4, t.receiving_account ?? "", t.trace_code ?? ""]),
+  return [c.code, ...txs.flatMap((t) => [t.sender_account_last4 ?? "", t.receiving_account ?? "", t.trace_code ?? ""]),
     ...inds.flatMap((i) => [i.value_display, i.value_normalized])].join(" ").toLowerCase();
 }
 
@@ -33,14 +33,20 @@ export default function DanhSach() {
     if (!session) return;
     (async () => {
       const { sb, bankId } = session;
-      const [cs, ts, es, ev, is, ws] = await Promise.all([
+      // Lấy hồ sơ của ngân hàng trước, rồi chỉ tải dữ liệu của các hồ sơ đó (dùng index case_id),
+      // thay vì để RLS lọc trên toàn bảng của mọi người xem demo.
+      const [cs, ws] = await Promise.all([
         sb.from("cases").select("*").eq("bank_id", bankId).neq("state", "draft"),
-        sb.from("case_transactions").select("*"),
-        sb.from("case_events").select("*").order("id"),
-        sb.from("evidence").select("case_id"),
-        sb.from("case_indicators").select("case_id, value_display, value_normalized"),
         sb.from("wait_thresholds").select("kind, hours"),
       ]);
+      const ids = ((cs.data as CaseRow[]) ?? []).map((c) => c.id);
+      const none = { data: [] };
+      const [ts, es, ev, is] = ids.length ? await Promise.all([
+        sb.from("case_transactions").select("*").in("case_id", ids),
+        sb.from("case_events").select("*").in("case_id", ids).order("id"),
+        sb.from("evidence").select("case_id").in("case_id", ids),
+        sb.from("case_indicators").select("case_id, value_display, value_normalized").in("case_id", ids),
+      ]) : [none, none, none, none];
       const inds = (is.data as { case_id: string; value_display: string; value_normalized: string }[]) ?? [];
       const evCount = new Map<string, number>();
       ((ev.data as { case_id: string }[]) ?? []).forEach((r) => evCount.set(r.case_id, (evCount.get(r.case_id) ?? 0) + 1));
@@ -62,18 +68,22 @@ export default function DanhSach() {
     return (rows ?? []).filter((r) => {
       if (owner === "mine" && r.c.assigned_to !== session?.userId) return false;
       if (owner === "unassigned" && r.c.assigned_to) return false;
+      if (owner === "over" && !overThreshold(r.c, r.events, th, now)) return false;
       if (!term) return true;
       return r.haystack.includes(term) || (num.length >= 3 && digits(r.haystack).includes(num));
     });
-  }, [rows, q, owner, session]);
+  }, [rows, q, owner, session, th, now]);
   const counts = useMemo(() => {
     const m: Record<Queue, number> = { act: 0, await_customer: 0, await_interbank: 0, done: 0 };
     filtered.forEach((r) => m[r.queue]++);
     return m;
   }, [filtered]);
-  // Ưu tiên do nhân viên đặt (có lý do) đứng trước, rồi đến chờ lâu nhất.
-  const shown = useMemo(() => filtered.filter((r) => r.queue === tab)
-    .sort((a, b) => PRIO_RANK[a.c.priority] - PRIO_RANK[b.c.priority] || a.since.localeCompare(b.since)), [filtered, tab]);
+  // Ưu tiên do nhân viên đặt (có lý do) đứng trước, rồi hồ sơ quá ngưỡng chờ nội bộ, rồi chờ lâu nhất.
+  const shown = useMemo(() => {
+    const over = (r: Row) => (overThreshold(r.c, r.events, th, now) ? 0 : 1);
+    return filtered.filter((r) => r.queue === tab)
+      .sort((a, b) => PRIO_RANK[a.c.priority] - PRIO_RANK[b.c.priority] || over(a) - over(b) || a.since.localeCompare(b.since));
+  }, [filtered, tab, th, now]);
 
   if (error) return <ErrorBox>{error}</ErrorBox>;
   if (!session || !rows) return <Loading />;
@@ -81,7 +91,7 @@ export default function DanhSach() {
   return (
     <StaffShell>
       <h1 className="text-xl font-semibold">Hồ sơ gửi tới Ngân hàng A (mô phỏng)</h1>
-      <p className="mt-1 text-sm text-ink-muted">Hồ sơ được đặt ưu tiên đứng trước, sau đó xếp theo thời gian chờ lâu nhất. Mọi bước liên ngân hàng là ghi nhận thủ công.</p>
+      <p className="mt-1 text-sm text-ink-muted">Hồ sơ được đặt ưu tiên đứng trước, rồi hồ sơ quá ngưỡng chờ nội bộ, rồi chờ lâu nhất. Đồng hồ chờ tính từ lúc tới lượt ngân hàng, mở xem hay ghi chú không đặt lại. Mọi bước liên ngân hàng là ghi nhận thủ công.</p>
       {(() => {
         const n = (rows ?? []).filter((r) => overThreshold(r.c, r.events, th, now)).length;
         return n > 0 ? <p className="mt-2 text-sm"><Badge tone="danger">{n} hồ sơ quá ngưỡng chờ nội bộ</Badge> <Link href="/nhan-vien/cai-dat" className="font-medium text-primary-ink underline underline-offset-2">Xem ngưỡng</Link></p> : null;
@@ -90,7 +100,7 @@ export default function DanhSach() {
         <label htmlFor="q" className="sr-only">Tìm hồ sơ</label>
         <input id="q" type="search" className={`${inputCls()} sm:max-w-sm`} value={q} onChange={(e) => setQ(e.target.value)}
           placeholder="Tìm mã hồ sơ, tài khoản, SĐT, link…" />
-        <div className="flex gap-1" role="group" aria-label="Người xử lý">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Lọc hồ sơ">
           {(Object.keys(OWNER_LABEL) as Owner[]).map((o) => (
             <button key={o} aria-pressed={owner === o} onClick={() => setOwner(o)}
               className={`min-h-11 whitespace-nowrap rounded-[6px] px-3 text-sm font-medium ring-1 ${owner === o ? "bg-ink text-surface ring-ink" : "bg-surface text-ink-body ring-line"}`}>{OWNER_LABEL[o]}</button>
