@@ -166,3 +166,24 @@ test("hồ sơ trùng tài khoản nhận được gợi ý; trang không tìm t
   await page.getByRole("button", { name: "Mở hồ sơ" }).click();
   await expect(page.getByText("Mã hồ sơ hoặc mã khôi phục không đúng.")).toBeVisible();
 });
+
+test("trang về demo có quyền riêng tư; đặt lại demo cho phiên mới, hồ sơ cũ không mở lại được từ máy này", async ({ page }) => {
+  const id = await fileCase(page, String(1_000_000_000 + Math.floor(Math.random() * 8_000_000_000)));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Hồ sơ của bạn" })).toBeVisible();
+  await page.getByRole("link", { name: "Về bản demo và quyền riêng tư" }).click();
+  await expect(page.getByRole("heading", { name: "Quyền riêng tư" })).toBeVisible();
+  await expect(page.getByText(/tự xoá 30 ngày/)).toBeVisible();
+  await noHorizontalScroll(page);
+  await page.getByRole("button", { name: "Đặt lại bản demo" }).click();
+  await page.getByRole("button", { name: "Thôi" }).click();
+  await page.getByRole("button", { name: "Đặt lại bản demo" }).click();
+  await page.getByRole("button", { name: "Đặt lại", exact: true }).click();
+  await expect(page.getByText("Đã đặt lại bản demo.")).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("kip.")))).toEqual([]);
+  await page.goto(`/ho-so/${id}`);
+  await expect(page.getByText(/Không tìm thấy/)).toBeVisible();
+  // Phiên mới vẫn có ngân hàng mô phỏng với hồ sơ mẫu.
+  await page.goto("/nhan-vien");
+  await expect(page.locator("a:visible", { hasText: /KIP-DEMO-/ }).first()).toBeVisible();
+});

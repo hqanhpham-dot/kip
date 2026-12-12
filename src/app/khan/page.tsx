@@ -55,7 +55,7 @@ export default function Khan() {
         </div>
         <button type="button" onClick={() => setHowOpen((o) => !o)} aria-expanded={howOpen} aria-controls="call-how"
           className="mt-5 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-primary px-4 text-base font-medium text-on-primary transition active:scale-[0.99]">
-          <PhoneIcon /> {howOpen ? "Ẩn cách tìm số" : "Cách tìm số tổng đài chính thức"}
+          <PhoneIcon /> <span className="text-left">{howOpen ? "Ẩn cách tìm số" : "Cách tìm số tổng đài chính thức"}</span>
         </button>
         {howOpen && (
           <div id="call-how" className="mt-4 rounded-[20px] bg-surface p-4">
