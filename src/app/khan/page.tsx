@@ -12,10 +12,10 @@ const EVIDENCE = [
 ];
 const EV_KEY = "kip.khan.evidence";
 
-const STEPS = [
-  { n: 1, title: "Liên hệ ngân hàng", tag: "Làm ngay", body: "Gọi tổng đài chính thức của ngân hàng bạn đã dùng để chuyển tiền. Nói rõ: bạn vừa chuyển tiền cho kẻ lừa đảo, số tiền, lúc nào, tới tài khoản nào." },
+/** Việc làm sau khi đã gọi ngân hàng. Không bắt buộc, không gấp bằng cuộc gọi. */
+const AFTER = [
   { n: 2, title: "Lưu bằng chứng", body: "Chụp màn hình giao dịch, tin nhắn, số điện thoại, đường link. Đừng xoá cuộc trò chuyện với kẻ lừa đảo." },
-  { n: 3, title: "Khai báo trên Kịp", body: "Ghi lại vụ việc theo đúng các mục ngân hàng cần, để bạn không phải kể lại nhiều lần." },
+  { n: 3, title: "Khai báo trên Kịp", body: "Ghi lại vụ việc theo đúng các mục ngân hàng cần, để bạn không phải kể lại nhiều lần. Có thể làm sau, khi bạn bình tĩnh hơn." },
 ];
 
 export default function Khan() {
@@ -47,15 +47,15 @@ export default function Khan() {
 
       <div id="goi" className={`${card} mt-6 scroll-mt-4 p-5`}>
         <div className="flex items-center gap-4">
-          <IconDot size={52}><PhoneIcon size={24} /></IconDot>
+          <IconDot tone="danger" size={52}><span className="text-lg font-medium">1</span></IconDot>
           <div>
-            <p className="font-medium">Tổng đài ngân hàng của bạn</p>
-            <p className="text-sm text-ink-muted">Ngân hàng bạn đã dùng để chuyển tiền</p>
+            <p className="font-medium">Làm ngay: gọi ngân hàng của bạn</p>
+            <p className="text-sm text-ink-muted">Ngân hàng bạn đã dùng để chuyển tiền. Nói rõ số tiền, lúc nào, tới tài khoản nào.</p>
           </div>
         </div>
         <button type="button" onClick={() => setHowOpen((o) => !o)} aria-expanded={howOpen} aria-controls="call-how"
-          className="mt-5 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-primary text-lg font-medium text-on-primary transition active:scale-[0.99]">
-          <PhoneIcon /> Gọi tổng đài ngân hàng
+          className="mt-5 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-primary px-4 text-base font-medium text-on-primary transition active:scale-[0.99]">
+          <PhoneIcon /> <span className="text-left">{howOpen ? "Ẩn cách tìm số" : "Cách tìm số tổng đài chính thức"}</span>
         </button>
         {howOpen && (
           <div id="call-how" className="mt-4 rounded-[20px] bg-surface p-4">
@@ -72,18 +72,24 @@ export default function Khan() {
               </ol>
             </div>
             <p className="mt-3 text-sm font-medium text-danger-ink">Đừng gọi số do người lạ gửi, kể cả qua tin nhắn mang tên ngân hàng.</p>
-            <p className="mt-2 text-xs text-ink-muted">Bản demo không hiện và không gọi số nào. Khi Kịp nằm trong app của một ngân hàng, nút này sẽ gọi thẳng tổng đài của ngân hàng đó.</p>
+            <p className="mt-2 text-xs text-ink-muted">Kịp không hiện số và không tự gọi điện. Bạn tự gọi bằng điện thoại của mình.</p>
           </div>
         )}
       </div>
 
-      <SectionTitle>Ba việc nên làm</SectionTitle>
+      <div className="mt-4 flex gap-3 rounded-[20px] bg-caution-soft px-5 py-4 text-sm leading-relaxed text-caution-ink">
+        <span className="mt-0.5"><ShieldIcon /></span>
+        <p>Đừng chuyển thêm tiền cho bất kỳ ai hứa lấy lại tiền giúp bạn, kể cả người tự xưng công an, luật sư hay &ldquo;dịch vụ thu hồi&rdquo;. Kịp và ngân hàng không bao giờ hỏi mật khẩu hay mã OTP.</p>
+      </div>
+
+      <SectionTitle>Khi đã gọi xong</SectionTitle>
+      <p className="mt-1 px-1 text-sm text-ink-muted">Không gấp bằng cuộc gọi. Làm khi bạn sẵn sàng.</p>
       <ol className={`${card} mt-3 overflow-hidden`}>
-        {STEPS.map((s, i) => (
+        {AFTER.map((s, i) => (
           <li key={s.n} className={`flex gap-4 px-5 py-5 ${i > 0 ? "border-t border-surface" : ""}`}>
-            <IconDot tone={i === 0 ? "danger" : "primary"} size={40}><span className="text-base font-medium tabular-nums">{s.n}</span></IconDot>
+            <IconDot size={40}><span className="text-base font-medium tabular-nums">{s.n}</span></IconDot>
             <div className="min-w-0">
-              <h3 className="font-medium">{s.title}{s.tag && <span className="ml-2 rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-medium text-danger-ink">{s.tag}</span>}</h3>
+              <h3 className="font-medium">{s.title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-body">{s.body}</p>
             </div>
           </li>
@@ -111,15 +117,11 @@ export default function Khan() {
         </ul>
       </section>
 
-      <div className="mt-8 flex gap-3 rounded-[20px] bg-caution-soft px-5 py-4 text-sm leading-relaxed text-caution-ink">
-        <span className="mt-0.5"><ShieldIcon /></span>
-        <p>Đừng chuyển thêm tiền cho bất kỳ ai hứa lấy lại tiền giúp bạn, kể cả người tự xưng công an, luật sư hay &ldquo;dịch vụ thu hồi&rdquo;. Kịp và ngân hàng không bao giờ hỏi mật khẩu hay mã OTP.</p>
-      </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 bg-surface/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-4px_16px_rgba(9,9,9,0.06)] backdrop-blur">
         <div className="mx-auto flex max-w-md gap-2">
           <button type="button" onClick={openHow} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-medium text-on-primary">
-            <PhoneIcon size={20} /> Gọi ngân hàng
+            <PhoneIcon size={20} /> Tìm số tổng đài
           </button>
           <ButtonLink href="/khai-bao" variant="secondary" className="min-h-12 flex-1 px-4">Khai báo trên Kịp</ButtonLink>
         </div>

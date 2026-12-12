@@ -53,6 +53,23 @@ export const emptyDraft = (): DraftForm => ({
   reportedToPolice: "unknown", contactName: "", email: "", sharedDevice: "", commitment: false, updatedAt: Date.now(),
 });
 
+/** Dữ liệu mẫu cho kịch bản demo. Toàn bộ là giả; không có số điện thoại (kể cả số giả). */
+export const sampleDraft = (): DraftForm => ({
+  ...emptyDraft(),
+  txs: [{
+    ...emptyTx(), amount: "12500000", time: "14:05", senderLast4: "4821",
+    receivingAccount: { value: "970400003317", unknown: false }, receivingBank: { value: "Ngân hàng B (mô phỏng)", unknown: false },
+    transferNote: "DAT COC DON HANG 0427",
+  }],
+  indicators: [{ kind: "social", value: "Zalo: Shop Điện Thoại Giá Tốt (tên giả)" }],
+  scamType: "shopping",
+  description: "Tôi đặt mua điện thoại trên một trang bán hàng. Người bán nhắn qua Zalo, bảo chuyển cọc 12,5 triệu để giữ hàng, rồi chặn liên lạc.",
+  reportedToPolice: "no",
+  contactName: "Lan (nhân vật mẫu)",
+  email: "lan@example.invalid",
+  sharedDevice: "no",
+});
+
 export function loadDraft(): DraftForm | null {
   try {
     const raw = localStorage.getItem(KEY);

@@ -8,7 +8,7 @@ import { TRANSITIONS } from "@/domain/case-state";
 import { CHANNELS, INDICATOR_KINDS, SCAM_TYPES, RELATIONS } from "@/lib/case-types";
 import { formatVnd, groupAccount } from "@/lib/format";
 import { getDemoSession } from "@/lib/demo-session";
-import { clearDraft, emptyDraft, emptyTx, loadDraft, parseAmount, saveDraft, type DraftForm, type TxForm } from "./draft";
+import { clearDraft, emptyDraft, emptyTx, loadDraft, parseAmount, sampleDraft, saveDraft, type DraftForm, type TxForm } from "./draft";
 
 type Step = 1 | 2 | 3 | 4 | 5 | 6;
 const PLACEHOLDER = { txs: [], indicators: [], description: "", email: "", updatedAt: 0 } as unknown as DraftForm;
@@ -51,11 +51,18 @@ export default function KhaiBao() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [codeState, setCodeState] = useState<"typing" | "wrong" | "expired" | "locked">("typing");
+  const [isSample, setIsSample] = useState(false);
 
   useEffect(() => {
     // Đọc nháp đã lưu trên thiết bị sau khi mount (localStorage và giờ hiện tại không có lúc dựng sẵn trang).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDraft(loadDraft() ?? emptyDraft());
+    const existing = loadDraft();
+    if (new URLSearchParams(window.location.search).get("mau") === "1" && !existing?.caseId) {
+      // Kịch bản demo: điền sẵn dữ liệu giả, người xem vẫn tự bấm qua từng bước.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDraft(sampleDraft()); setIsSample(true);
+    } else {
+      setDraft(existing ?? emptyDraft());
+    }
   }, []);
   useEffect(() => { if (loaded) saveDraft(d); }, [d, loaded]);
 
@@ -187,7 +194,9 @@ export default function KhaiBao() {
           <div className="mt-2"><Steps at={1} total={5} /></div>
           <h1 id="h1" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Bạn đã chuyển tiền thế nào?</h1>
           <p className="mt-2 text-ink-body">Mở lịch sử giao dịch trong app ngân hàng để chép cho đúng. Không nhớ mục nào thì chọn &ldquo;Chưa biết&rdquo;.</p>
-          <Note>Đây là bản demo. Đừng nhập thông tin thật của bạn. Dữ liệu demo tự xoá sau 30 ngày không dùng tới.</Note>
+          {isSample
+            ? <Note tone="info">Đã điền sẵn dữ liệu mẫu, toàn bộ là giả. Bấm qua từng bước để xem, sửa thoải mái.</Note>
+            : <Note>Đây là bản demo. Đừng nhập thông tin thật của bạn. Dữ liệu demo tự xoá sau 30 ngày không dùng tới. <Link href="/khai-bao?mau=1" onClick={() => { setDraft(sampleDraft()); setIsSample(true); }} className="font-medium underline">Dùng dữ liệu mẫu</Link></Note>}
 
           {d.txs.map((t, i) => (
             <fieldset key={i} className={i > 0 ? "mt-8 border-t border-line pt-4" : ""}>
@@ -197,7 +206,7 @@ export default function KhaiBao() {
                   <button type="button" className="text-sm font-medium text-danger-ink" onClick={() => up({ txs: d.txs.filter((_, j) => j !== i) })}>Bỏ giao dịch này</button>
                 </legend>
               )}
-              <Field id={`amount${i}`} label="Số tiền" error={errors[`amount${i}`]}>
+              <Field id={`amount${i}`} label="Số tiền" hint="Ngân hàng dùng số tiền và thời điểm để tìm đúng giao dịch." error={errors[`amount${i}`]}>
                 <div className="relative">
                   <input id={`amount${i}`} inputMode="numeric" autoComplete="off" className={`${inputCls(errors[`amount${i}`] ? "error" : "default")} pr-10 text-lg font-semibold`}
                     value={t.amount ? new Intl.NumberFormat("vi-VN").format(parseAmount(t.amount)) : ""} placeholder="12.500.000"
@@ -210,14 +219,14 @@ export default function KhaiBao() {
                   {Object.entries(CHANNELS).map(([k, v]) => <Chip key={k} on={t.channel === k} onClick={() => upTx(i, { channel: k })}>{v}</Chip>)}
                 </div>
               </Field>
-              <Field id={`date${i}`} label="Lúc nào" error={errors[`date${i}`] ?? errors[`time${i}`]}>
+              <Field id={`date${i}`} label="Lúc nào" hint="Giờ gần đúng cũng được. Không nhớ thì bấm nút bên dưới." error={errors[`date${i}`] ?? errors[`time${i}`]}>
                 <div className="flex gap-2">
                   <input id={`date${i}`} type="date" className={inputCls()} value={t.date} onChange={(e) => upTx(i, { date: e.target.value })} />
                   <input aria-label="Giờ" type="time" disabled={t.timeUnknown} className={`${inputCls(errors[`time${i}`] ? "error" : "default")} max-w-32`} value={t.time} onChange={(e) => upTx(i, { time: e.target.value })} />
                 </div>
                 <div className="mt-2"><Chip on={t.timeUnknown} onClick={() => upTx(i, { timeUnknown: !t.timeUnknown, time: "" })}>Không nhớ giờ chính xác</Chip></div>
               </Field>
-              <Field id={`last4${i}`} label="4 số cuối tài khoản của bạn" hint="Chỉ cần 4 số cuối. Ngân hàng của bạn tra được số đầy đủ." error={errors[`last4${i}`]}>
+              <Field id={`last4${i}`} label="4 số cuối tài khoản của bạn" hint="Để ngân hàng của bạn tìm đúng tài khoản đã chuyển. Chỉ cần 4 số cuối, xem trong app ngân hàng hoặc trên thẻ." error={errors[`last4${i}`]}>
                 <input id={`last4${i}`} inputMode="numeric" maxLength={4} className={`${inputCls(errors[`last4${i}`] ? "error" : "default")} max-w-32 tracking-widest`}
                   value={t.senderLast4} onChange={(e) => upTx(i, { senderLast4: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
               </Field>
@@ -263,7 +272,7 @@ export default function KhaiBao() {
                   </Chip>
                 </div>
               )}
-              <Field id={`acc${i}`} label="Tới tài khoản" error={errors[`acc${i}`]}>
+              <Field id={`acc${i}`} label="Tới tài khoản" hint="Ngân hàng của bạn cần số này khi gửi yêu cầu hỗ trợ sang ngân hàng nhận tiền." error={errors[`acc${i}`]}>
                 <input id={`acc${i}`} inputMode="numeric" autoComplete="off" disabled={t.receivingAccount.unknown}
                   className={`${inputCls(errors[`acc${i}`] && !t.receivingAccount.unknown ? "error" : "default")} tabular-nums tracking-wide`}
                   value={t.receivingAccount.value} placeholder="Số tài khoản nhận tiền"
@@ -273,7 +282,7 @@ export default function KhaiBao() {
                   {t.receivingAccount.unknown && <Chip on={t.hasReceipt} onClick={() => upTx(i, { hasReceipt: !t.hasReceipt })}>Tôi có ảnh biên lai</Chip>}
                 </div>
               </Field>
-              <Field id={`bank${i}`} label="Ngân hàng nhận" error={errors[`bank${i}`]}>
+              <Field id={`bank${i}`} label="Ngân hàng nhận" hint="Thường hiện trong lịch sử giao dịch, cạnh tên người nhận." error={errors[`bank${i}`]}>
                 <input id={`bank${i}`} disabled={t.receivingBank.unknown} className={inputCls(errors[`bank${i}`] ? "error" : "default")}
                   value={t.receivingBank.value} placeholder="Ví dụ: Ngân hàng B (mô phỏng)"
                   onChange={(e) => upTx(i, { receivingBank: { value: e.target.value, unknown: false } })} />
@@ -290,12 +299,12 @@ export default function KhaiBao() {
           <button type="button" onClick={() => go(2)} className="min-h-11 text-sm font-medium text-primary-ink">← Tài khoản nhận tiền</button>
           <div className="mt-2"><Steps at={3} total={5} /></div>
           <h1 id="h2" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Chuyện gì đã xảy ra?</h1>
-          <Field id="scam" label="Gần nhất với" error={errors.scam}>
+          <Field id="scam" label="Gần nhất với" hint="Giúp nhân viên hiểu nhanh loại vụ việc. Không chắc thì chọn “Khác”." error={errors.scam}>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Nhóm thủ đoạn">
               {Object.entries(SCAM_TYPES).map(([k, v]) => <Chip key={k} on={d.scamType === k} onClick={() => up({ scamType: k })}>{v}</Chip>)}
             </div>
           </Field>
-          <Field id="desc" label="Kể ngắn gọn" hint="Ai liên hệ bạn, qua kênh nào, họ nói gì để bạn chuyển tiền." error={errors.desc}>
+          <Field id="desc" label="Kể ngắn gọn" hint="Ai liên hệ bạn, qua kênh nào, họ nói gì để bạn chuyển tiền. Kể ở đây để nhân viên không phải hỏi lại nhiều lần." error={errors.desc}>
             <textarea id="desc" rows={5} maxLength={4000} className={`${inputCls(errors.desc ? "error" : "default")} py-3`} value={d.description}
               onChange={(e) => up({ description: e.target.value })} />
           </Field>
@@ -331,7 +340,7 @@ export default function KhaiBao() {
                 onClick={() => up({ indicators: [...d.indicators, { kind: d.indicators[d.indicators.length - 1].kind, value: "" }] })}>+ Thêm một dòng nữa</button>
             )}
           </Field>
-          <Field id="filed" label="Bạn khai cho ai?">
+          <Field id="filed" label="Bạn khai cho ai?" hint="Nếu khai hộ, ngân hàng sẽ cần liên hệ chủ tài khoản.">
             <div className="flex flex-wrap gap-2">
               <Chip on={d.filedBy === "self"} onClick={() => up({ filedBy: "self" })}>Cho chính tôi</Chip>
               <Chip on={d.filedBy === "on_behalf"} onClick={() => up({ filedBy: "on_behalf" })}>Khai hộ người thân</Chip>
@@ -348,7 +357,7 @@ export default function KhaiBao() {
               <Note tone="info">Ngân hàng sẽ cần liên hệ chủ tài khoản trước khi tiếp nhận hồ sơ.</Note>
             </>
           )}
-          <Field id="police" label="Đã trình báo công an chưa?">
+          <Field id="police" label="Đã trình báo công an chưa?" hint="Ngân hàng có thể hỏi về việc này. Chưa trình báo vẫn gửi được.">
             <div className="flex flex-wrap gap-2">
               {([["yes", "Rồi"], ["no", "Chưa"], ["unknown", "Không chắc"]] as const).map(([k, v]) => <Chip key={k} on={d.reportedToPolice === k} onClick={() => up({ reportedToPolice: k })}>{v}</Chip>)}
             </div>
@@ -396,7 +405,7 @@ export default function KhaiBao() {
           <button type="button" onClick={() => go(4)} className="min-h-11 text-sm font-medium text-primary-ink">← Thẻ tóm tắt</button>
           <div className="mt-2"><Steps at={5} total={5} /></div>
           <h1 id="h4" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Email để nhận cập nhật</h1>
-          <Field id="name" label="Tên của bạn" error={errors.name}>
+          <Field id="name" label="Tên của bạn" hint="Để nhân viên biết gọi bạn thế nào khi liên hệ." error={errors.name}>
             <input id="name" autoComplete="name" className={inputCls(errors.name ? "error" : "default")} value={d.contactName} onChange={(e) => up({ contactName: e.target.value })} />
           </Field>
           <Field id="email" label="Email" error={errors.email}>

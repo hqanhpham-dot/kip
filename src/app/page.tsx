@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { ButtonLink, card } from "@/components/ui";
 import { IconDot } from "@/components/icons";
+import { TAGLINE } from "@/lib/brand";
 import { MyCases } from "@/components/my-cases";
 
 /** Ba bên và việc của từng bên. Chỉ nói những gì bản demo thật sự làm. */
@@ -10,9 +10,16 @@ const FLOW = [
   { who: "Ngân hàng của bạn", what: "Nhân viên xem hồ sơ, tiếp nhận hoặc hỏi thêm, rồi tự gửi yêu cầu sang ngân hàng nhận tiền. Mỗi bước hiện lại cho bạn.", tag: "trong demo: Ngân hàng A (mô phỏng)" },
 ];
 
+const DEMO_STEPS = [
+  { t: "Khai hồ sơ (vai khách)", d: "Bấm qua 5 bước với dữ liệu mẫu đã điền sẵn." },
+  { t: "Lấy mã 6 số", d: "Mã nằm trong hộp thư mô phỏng, không phải email thật." },
+  { t: "Tiếp nhận (vai nhân viên)", d: "Bấm “Sang nhân viên” ở thanh trên cùng, mở hồ sơ, tiếp nhận hoặc hỏi thêm." },
+  { t: "Xem lại (vai khách)", d: "Quay lại hồ sơ: thấy mốc mới, ai làm tiếp, và tải bản tóm tắt." },
+];
+
 const STATUSES = [
   { s: "Đã gửi lên Kịp", m: "Kịp đã nhận. Ngân hàng chưa xác nhận gì." },
-  { s: "Ngân hàng đã tiếp nhận", m: "Nhân viên ngân hàng đã nhận hồ sơ của bạn." },
+  { s: "Ngân hàng đã tiếp nhận", m: "Nhân viên ngân hàng đã nhận hồ sơ của bạn. Chưa có nghĩa là tiền đã được giữ." },
   { s: "Đang xử lý", m: "Ngân hàng đã ghi nhận gửi yêu cầu sang ngân hàng nhận tiền." },
 ];
 
@@ -20,7 +27,7 @@ export default function Home() {
   return (
     <main className="w-full flex-1">
       <section className="mx-auto max-w-5xl px-5 pb-12 pt-10 sm:pt-16">
-        <p className="inline-flex rounded-full bg-container px-3 py-1 text-sm font-medium text-primary-ink">Kịp</p>
+        <p className="inline-flex rounded-full bg-container px-3 py-1 text-sm font-medium text-primary-ink">Kịp · {TAGLINE}</p>
         <h1 className="mt-4 max-w-2xl text-[32px] font-medium leading-[1.15] tracking-tight text-balance sm:text-5xl">Vừa chuyển tiền cho kẻ lừa đảo? Báo ngân hàng trước, rồi để Kịp ghi lại cho đủ.</h1>
         <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-body">
           Kịp giúp bạn kể lại vụ việc theo đúng các mục ngân hàng cần, và cho bạn thấy hồ sơ đang ở bước nào. Kịp không phải ngân hàng hay công an, và không bao giờ hỏi mật khẩu hay mã OTP.
@@ -30,6 +37,27 @@ export default function Home() {
           <ButtonLink href="#cach-hoat-dong" variant="secondary" className="min-h-14 px-6">Tìm hiểu Kịp hoạt động thế nào</ButtonLink>
         </div>
         <div className="max-w-md"><MyCases /></div>
+      </section>
+
+      <section id="thu-demo" className="mx-auto max-w-5xl scroll-mt-4 px-5">
+        <div className={`${card} p-6 sm:p-8`}>
+          <h2 className="text-2xl font-medium tracking-tight">Thử bản demo trong 3 phút</h2>
+          <p className="mt-2 max-w-2xl text-ink-body">Bạn đóng cả hai vai: <b className="font-medium">khách</b> vừa bị lừa và <b className="font-medium">nhân viên</b> của Ngân hàng A (mô phỏng). Kịch bản mẫu: chị Lan (nhân vật giả) chuyển cọc 12.500.000&nbsp;đ cho người bán hàng giả trên mạng. Mọi dữ liệu đều giả, không cần thông tin thật.</p>
+          <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {DEMO_STEPS.map((x, i) => (
+              <li key={x.t} className="rounded-[20px] bg-surface p-5">
+                <IconDot tone={i === 0 ? "solid" : "neutral"} size={32}><span className="text-sm font-medium">{i + 1}</span></IconDot>
+                <p className="mt-3 font-medium">{x.t}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-body">{x.d}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <ButtonLink href="/khai-bao?mau=1">Bắt đầu với dữ liệu mẫu</ButtonLink>
+            <ButtonLink href="/nhan-vien" variant="secondary">Xem trước vai nhân viên</ButtonLink>
+          </div>
+          <p className="mt-4 text-sm text-ink-muted">Bản demo không gửi email thật, không gọi điện và không kết nối ngân hàng nào. Mỗi trình duyệt có một ngân hàng mô phỏng riêng với vài hồ sơ mẫu, tự xoá sau 30 ngày không dùng tới.</p>
+        </div>
       </section>
 
       <section id="cach-hoat-dong" className="scroll-mt-4">
@@ -49,7 +77,7 @@ export default function Home() {
           </ol>
 
           <h3 className="mt-12 text-lg font-medium">Bạn sẽ thấy hồ sơ qua ba mốc</h3>
-          <p className="mt-1 text-sm text-ink-muted">Mốc chỉ đổi khi có người chịu trách nhiệm bấm xác nhận. Kịp không tự đoán.</p>
+          <p className="mt-1 text-sm text-ink-muted">Mốc chỉ đổi khi có người chịu trách nhiệm bấm xác nhận. Kịp không tự đoán. Trong bản demo, &ldquo;ngân hàng&rdquo; là Ngân hàng A (mô phỏng), không phải ngân hàng thật.</p>
           <dl className="mt-5 grid gap-3 sm:grid-cols-3">
             {STATUSES.map((x, i) => (
               <div key={x.s} className={`${card} p-6`}>
@@ -63,16 +91,7 @@ export default function Home() {
       </section>
 
       <section className="mx-auto max-w-5xl px-5 pb-14 text-sm leading-relaxed text-ink-body">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className={`${card} p-6`}>
-            <h2 className="text-base font-medium text-ink">Cách xem bản demo</h2>
-            <ol className="mt-2 list-decimal space-y-1 pl-5">
-              <li>Khai một hồ sơ ở vai khách. Dùng thông tin giả.</li>
-              <li>Lấy mã xác minh trong <Link href="/hop-thu" className="font-medium text-primary-ink underline">hộp thư mô phỏng</Link>.</li>
-              <li>Chuyển sang <Link href="/nhan-vien" className="font-medium text-primary-ink underline">vai nhân viên Ngân hàng A (mô phỏng)</Link> để tiếp nhận hồ sơ.</li>
-            </ol>
-            <p className="mt-3 text-ink-muted">Mỗi trình duyệt có một ngân hàng mô phỏng riêng với vài hồ sơ mẫu. Không ai khác thấy dữ liệu bạn nhập. Dữ liệu demo tự xoá sau 30 ngày không dùng tới.</p>
-          </div>
+        <div className="grid gap-3">
           <div className={`${card} p-6`}>
             <h2 className="text-base font-medium text-ink">Kịp không làm</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5">

@@ -89,7 +89,7 @@ export default function DanhSach() {
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label htmlFor="q" className="sr-only">Tìm hồ sơ</label>
         <input id="q" type="search" className={`${inputCls()} sm:max-w-sm`} value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm mã hồ sơ, số tài khoản, số điện thoại, link…" />
+          placeholder="Tìm mã hồ sơ, tài khoản, SĐT, link…" />
         <div className="flex gap-1" role="group" aria-label="Người xử lý">
           {(Object.keys(OWNER_LABEL) as Owner[]).map((o) => (
             <button key={o} aria-pressed={owner === o} onClick={() => setOwner(o)}
@@ -108,10 +108,11 @@ export default function DanhSach() {
       {shown.length === 0 ? <p className="py-10 text-center text-ink-muted">{q.trim() || owner !== "all" ? "Không có hồ sơ nào khớp. Thử bỏ bớt điều kiện tìm." : "Không có hồ sơ nào ở mục này."}</p> : (
         <>
           {/* Máy tính: bảng dày kiểu công cụ vận hành */}
-          <table className="mt-2 hidden w-full text-left text-[13px] md:table">
+          <div className="mt-2 hidden overflow-x-auto md:block">
+          <table className="w-full text-left text-[13px]">
             <thead className="text-[11px] uppercase tracking-wide text-ink-muted">
               <tr className="border-b border-line">
-                {["Hồ sơ", "Ưu tiên", "Gửi lên Kịp", "Giao dịch", "Bằng chứng", "Tình trạng", "Chờ", "Mẫu 01", "Việc tiếp theo"].map((h) => <th key={h} className="whitespace-nowrap px-2.5 py-2 font-semibold">{h}</th>)}
+                {["Hồ sơ", "Giao dịch", "Bằng chứng", "Tình trạng", "Chờ", "Mẫu 01", "Việc tiếp theo"].map((h) => <th key={h} className="whitespace-nowrap px-2.5 py-2 font-semibold">{h}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -124,31 +125,32 @@ export default function DanhSach() {
                   <tr key={c.id} className="border-b border-line bg-surface hover:bg-sunk">
                     <td className="whitespace-nowrap px-2.5 py-2.5 align-top">
                       <Link href={`/nhan-vien/${c.id}`} className="font-semibold text-primary-ink underline-offset-2 hover:underline">{c.code}</Link>
-                      <div className="mt-1 flex gap-1">
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {c.priority !== "normal" && <PrioBadge p={c.priority} />}
                         {c.filed_by === "on_behalf" && <Badge tone="neutral">Khai hộ</Badge>}
                         {!c.is_sample && <Badge tone="ok">Bạn vừa khai</Badge>}
                         {c.assigned_to === session.userId && <Badge tone="neutral">Bạn xử lý</Badge>}
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top"><PrioBadge p={c.priority} /></td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums text-ink-body">{r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</td>
                     <td className="px-2.5 py-2.5 align-top">
                       <div className="font-semibold tabular-nums">{formatVnd(total)}</div>
                       <div className="text-ink-muted">{txs.length} giao dịch · {txs[0]?.receiving_bank ?? "chưa rõ ngân hàng nhận"}</div>
                     </td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{r.evidence ? `${r.evidence} tệp` : <span className="text-ink-muted">Chưa có</span>}</td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 align-top"><StageBadge stage={st} /></td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} /></td>
+                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} />
+                      {r.submittedAt && <div className="mt-1 text-xs text-ink-muted">Gửi lên Kịp {formatDateTime(r.submittedAt)}</div>}</td>
                     <td className="px-2.5 py-2.5 align-top">
                       <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge>
                       {comp.detail.length > 0 && <div className="mt-1 text-xs text-ink-muted">{comp.detail.join(", ")}</div>}
                     </td>
-                    <td className="px-2.5 py-2.5 align-top font-medium">{nextAction(c, queue, r.events)}</td>
+                    <td className="min-w-40 px-2.5 py-2.5 align-top font-medium">{nextAction(c, queue, r.events)}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          </div>
 
           {/* Điện thoại: mỗi hồ sơ một dòng thẻ */}
           <ul className="mt-2 divide-y divide-line border-y border-line md:hidden">
