@@ -1,7 +1,9 @@
 "use client";
 /**
  * Nháp lưu trên thiết bị (localStorage), hết hạn sau 24 giờ không dùng (PRD: thiết bị chung).
- * Nháp chỉ giữ 4 số cuối tài khoản chuyển.
+ * Chỉ lưu phần cần để làm tiếp: giao dịch (4 số cuối tài khoản chuyển, không lưu số đầy đủ), tài khoản nhận
+ * và chuyện đã xảy ra. Không lưu tên, email, tên chủ tài khoản, quan hệ: các mục này nằm ở bước cuối, nhập lại nhanh.
+ * Chọn "Máy dùng chung" thì không lưu gì trên máy và xoá nháp đang có.
  */
 export type Unknownable = { value: string; unknown: boolean };
 
@@ -70,21 +72,71 @@ export const sampleDraft = (): DraftForm => ({
   sharedDevice: "no",
 });
 
+/** Các trường nhận diện cá nhân: không bao giờ ghi xuống máy. */
+const PERSONAL_FIELDS = ["contactName", "email", "ownerName", "relation", "commitment"] as const;
+/** Lệch đồng hồ tối đa chấp nhận cho mốc lưu ở tương lai. */
+const CLOCK_SKEW = 5 * 60 * 1000;
+
+/** Bản ghi xuống máy: bỏ trường cá nhân, gắn mốc lưu. */
+export function toStored(d: DraftForm, now: number): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...d, updatedAt: now };
+  for (const k of PERSONAL_FIELDS) delete out[k];
+  return out;
+}
+
+/**
+ * Đọc nháp đã lưu. Trả null (và báo cần xoá) khi: hỏng, sai cấu trúc, thiếu mốc lưu, mốc lưu ở tương lai, quá 24 giờ.
+ * Trước đây nháp thiếu hoặc sai updatedAt (NaN) không bao giờ hết hạn.
+ */
+export function parseStored(raw: string | null, now: number): { draft: DraftForm | null; discard: boolean } {
+  if (raw == null) return { draft: null, discard: false };
+  try {
+    const d = JSON.parse(raw) as Partial<DraftForm> | null;
+    const at = d?.updatedAt;
+    if (!d || typeof d !== "object" || !Array.isArray(d.txs) || d.txs.length === 0
+      || typeof at !== "number" || !Number.isFinite(at) || at > now + CLOCK_SKEW || now - at > TTL) {
+      return { draft: null, discard: true };
+    }
+    const base = emptyDraft();
+    return {
+      draft: {
+        ...base, ...d,
+        // Không nhận lại trường cá nhân dù bản cũ có lưu.
+        contactName: "", email: "", ownerName: "", relation: "", commitment: false,
+        indicators: Array.isArray(d.indicators) ? d.indicators : [],
+        txs: d.txs.map((t) => ({ ...emptyTx(), ...t, channel: t.channel ?? "bank_transfer" })),
+        updatedAt: at,
+      },
+      discard: false,
+    };
+  } catch {
+    return { draft: null, discard: true };
+  }
+}
+
 export function loadDraft(): DraftForm | null {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    const d = JSON.parse(raw) as DraftForm;
-    if (Date.now() - d.updatedAt > TTL) { localStorage.removeItem(KEY); return null; }
-    // Nháp lưu từ bản trước chưa có các trường mới.
-    return { ...d, indicators: d.indicators ?? [], txs: d.txs.map((t) => ({ ...t, channel: t.channel ?? "bank_transfer" })) };
+    const { draft, discard } = parseStored(localStorage.getItem(KEY), Date.now());
+    if (discard) localStorage.removeItem(KEY);
+    if (draft) localStorage.setItem(KEY, JSON.stringify(toStored(draft, draft.updatedAt))); // ghi lại bản đã lọc
+    return draft;
   } catch { return null; }
 }
 export function saveDraft(d: DraftForm) {
-  try { localStorage.setItem(KEY, JSON.stringify({ ...d, updatedAt: Date.now() })); } catch { /* bộ nhớ đầy hoặc bị chặn */ }
+  try {
+    if (d.sharedDevice === "yes") { localStorage.removeItem(KEY); return; }
+    localStorage.setItem(KEY, JSON.stringify(toStored(d, Date.now())));
+  } catch { /* bộ nhớ đầy hoặc bị chặn */ }
 }
 export function clearDraft() {
   try { localStorage.removeItem(KEY); } catch { /* bỏ qua */ }
+}
+/** Gọi khi mở bất kỳ trang nào: xoá nháp hỏng hoặc quá hạn, kể cả khi người dùng không quay lại form. */
+export function sweepExpiredDraft() {
+  try {
+    const { discard } = parseStored(localStorage.getItem(KEY), Date.now());
+    if (discard) localStorage.removeItem(KEY);
+  } catch { /* bỏ qua */ }
 }
 
 export const parseAmount = (s: string) => Number(s.replace(/\D/g, "")) || 0;

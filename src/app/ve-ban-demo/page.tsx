@@ -17,7 +17,7 @@ const DOESNT = [
 ];
 const DATA = [
   { t: "Bạn vào demo thế nào", d: "Mỗi trình duyệt nhận một phiên ẩn danh, không cần tài khoản. Phiên đó có một ngân hàng mô phỏng riêng, người xem khác không thấy hồ sơ của bạn." },
-  { t: "Lưu gì, lưu ở đâu", d: "Nội dung bạn gửi (hồ sơ, tin nhắn, tệp bằng chứng) lưu trên Supabase, máy chủ ở Singapore. Tệp chỉ nhận JPG, PNG, PDF, tối đa 10 MB, 5 tệp mỗi hồ sơ, để ở kho riêng tư; link xem tệp hết hạn sau 10 phút. Nháp chưa gửi chỉ nằm trên máy bạn và tự xoá sau 24 giờ không dùng." },
+  { t: "Lưu gì, lưu ở đâu", d: "Nội dung bạn gửi (hồ sơ, tin nhắn, tệp bằng chứng) lưu trên Supabase, máy chủ ở Singapore. Tệp chỉ nhận JPG, PNG, PDF, tối đa 10 MB, 5 tệp mỗi hồ sơ, để ở kho riêng tư; link xem tệp hết hạn sau 10 phút. Nháp chưa gửi chỉ nằm trên máy bạn, không gồm tên và email, tự xoá sau 24 giờ không dùng; chọn \u201cMáy dùng chung\u201d thì không lưu nháp." },
   { t: "Bao lâu thì xoá", d: "Dữ liệu demo tự xoá 30 ngày sau lần cuối phiên đó hoạt động. Bạn có thể đặt lại demo ngay bên dưới." },
   { t: "Bên thứ ba", d: "Trang chạy trên Vercel. Cloudflare Turnstile kiểm tra chống máy tự động khi mở phiên mới. Kịp không gửi nội dung hay tệp của bạn cho dịch vụ AI nào." },
   { t: "Email", d: "Email chỉ dùng để nhận mã trong hộp thư mô phỏng, không xác minh danh tính. Hãy dùng email giả kiểu ten@example.invalid." },

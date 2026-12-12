@@ -111,6 +111,13 @@ describe("ghi chú nội bộ, phụ trách, ưu tiên", () => {
 describe("bằng chứng", () => {
   const ins = "insert into public.evidence (case_id, storage_path, mime_type, size_bytes, uploaded_by, kind, review_status) values ($1, $2, 'image/png', 1000, $3, 'chat', $4) returning id";
 
+  it("server chặn tệp thứ 6 của một hồ sơ (trước đây chỉ trình duyệt chặn)", async () => {
+    const v = await visitor();
+    const id = await submitted(v);
+    for (let i = 0; i < 5; i++) await as(db, v.who, ins, [id, `${id}/${i}.png`, v.id, "unreviewed"]);
+    await expect(as(db, v.who, ins, [id, `${id}/6.png`, v.id, "unreviewed"])).rejects.toThrow(/evidence_limit/);
+  });
+
   it("khách không tự đánh dấu đã xem; xoá được khi chưa tiếp nhận và chưa ai xem", async () => {
     const v = await visitor();
     const id = await submitted(v);
