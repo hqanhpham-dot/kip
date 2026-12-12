@@ -1,42 +1,89 @@
 # Kịp
 
-**Báo kịp, giữ kịp.** Kịp giúp người vừa bị lừa chuyển tiền ghi lại vụ việc có cấu trúc để ngân hàng của chính họ tiếp nhận, và giúp nhân viên ngân hàng xử lý hồ sơ theo Sổ tay VNBA 71/QĐ-HHNH.
+**Báo sớm, kể đủ, theo dõi rõ.**
 
-> **Đây là bản demo cho portfolio.** Dữ liệu giả, ngân hàng hư cấu ("Ngân hàng A (mô phỏng)"). Không có ngân hàng thật nào tích hợp với Kịp. Kịp không phong toả được tài khoản, không giữ hay lấy lại tiền, và không bao giờ hỏi mật khẩu, PIN hay OTP.
+Kịp giúp người vừa chuyển tiền cho kẻ lừa đảo ghi lại sự việc, giữ bằng chứng, gửi hồ sơ và theo dõi ngân hàng của họ tiếp nhận, xử lý. Hướng sản phẩm là B2B2C: khách khai hồ sơ, nhân viên ngân hàng xử lý trên cùng một dữ liệu và một dòng thời gian.
 
-## Trạng thái
+> **Đây là bản demo portfolio.** Mọi ngân hàng trong app là mô phỏng, dữ liệu mẫu là giả, email chỉ vào hộp thư mô phỏng. Kịp không phong toả tài khoản, không giữ hay lấy lại tiền, không kết nối ngân hàng thật nào và chưa được đánh giá tuân thủ pháp lý.
 
-| Phase | Nội dung | Trạng thái |
-|---|---|---|
-| 5 | Nền tảng kỹ thuật: khung app, lược đồ dữ liệu + RLS, máy trạng thái, câu cấm, CI | Đang làm, chưa deploy |
-| 6 | Các luồng MVP theo hi-fi | Chưa bắt đầu |
-| 7 | Kiểm thử (E2E, a11y, Lighthouse, người dùng) | Chưa bắt đầu |
-| 8 | Deploy và case study | Chưa bắt đầu |
+Bản chạy: https://kip-navy.vercel.app (không cho máy tìm kiếm lập chỉ mục).
+
+## Hai hành trình chính
+
+**Khách**
+1. `/khan`: việc cần làm ngay. Gọi tổng đài chính thức của ngân hàng mình (app không hiện số, không tự gọi), lưu bằng chứng.
+2. `/khai-bao`: khai 5 bước (giao dịch → tài khoản nhận → chuyện đã xảy ra → xem lại → email và mã 6 số). Nháp lưu trên máy 24 giờ. Mục nào không biết thì để "Chưa biết". `?mau=1` điền sẵn dữ liệu mẫu.
+3. `/ho-so/[id]`: hai mốc trạng thái (Kịp / ngân hàng), thẻ "ai làm tiếp", dòng thời gian, bằng chứng, trao đổi, trả lời yêu cầu bổ sung.
+4. `/ho-so/[id]/tom-tat`: bản tóm tắt do khách tự lập, in ra PDF hoặc tải .txt. Ghi rõ không phải giấy tờ của ngân hàng.
+5. `/mo-lai`: mở hồ sơ trên máy khác bằng mã khôi phục. `/hop-thu`: hộp thư mô phỏng.
+
+**Nhân viên ngân hàng (mô phỏng)**
+1. `/nhan-vien`: hàng chờ theo "ai phải làm", tìm kiếm, lọc người phụ trách, ngưỡng chờ nội bộ.
+2. `/nhan-vien/[id]`: tổng quan → giao dịch (đủ trường Mẫu 01 chưa) → bằng chứng → hồ sơ liên quan cùng ngân hàng → trao đổi với khách → lịch sử → hành động. Nhận/trả hồ sơ, đổi ưu tiên kèm lý do, ghi chú nội bộ, chuyển trạng thái có hộp thoại xác nhận.
+3. `/nhan-vien/so-lieu`: số liệu tổng quan. `/nhan-vien/cai-dat`: vai (nhân viên, trưởng nhóm, quản trị) và ngưỡng chờ.
+
+Thử nhanh: trang chủ → "Thử bản demo trong 3 phút". Đổi vai bằng thanh dưới băng mô phỏng. Đặt lại demo ở `/ve-ban-demo`.
+
+## Kiến trúc
+
+- **Next.js 16 (App Router, `cacheComponents`)**, React 19, TypeScript, Tailwind 4. Giao diện khách theo hướng mobile-first, khung nhân viên dày thông tin, bo góc nhỏ.
+- **Supabase**: Postgres với RLS, đăng nhập ẩn danh, kho tệp riêng tư `evidence` (JPG/PNG/PDF, ≤10 MB, link ký 10 phút), Turnstile captcha khi mở phiên.
+- **Mỗi người xem một ngân hàng mô phỏng riêng** (`start_demo()`, 5 hồ sơ mẫu). RLS cô lập dữ liệu giữa người xem.
+- **Máy trạng thái 8 bước, 10 chuyển đổi** (`draft → submitted_to_kip → accepted_by_bank → info_requested / declined_by_bank → interbank_request_recorded → response_recorded → closed`), chỉ đổi qua hàm DB `transition_case`. `case_events` và `case_messages` chỉ được thêm, không sửa, không xoá. Bản TS ở `src/domain/case-state.ts`, có test so khớp với DB.
+- Câu chữ cấm ("đã phong toả", "đã giữ tiền"…) bị chặn cả ở TS và SQL.
+- **Xoá dữ liệu 30 ngày**: cron Vercel gọi `/api/cron/purge` (cần `CRON_SECRET`) lúc 20:00 UTC mỗi ngày.
+
+Mã nguồn: `src/app` (trang), `src/components`, `src/domain` (luật nghiệp vụ thuần), `src/lib` (Supabase, định dạng, tóm tắt), `supabase/migrations` (11 migration), `e2e/` (Playwright).
 
 ## Chạy trên máy
 
+Cần Node 22, Docker và Supabase CLI.
+
 ```bash
 npm ci
-cp .env.example .env.local   # điền khoá Supabase khi có dự án
+npx supabase start -x vector,imgproxy,logflare,supavisor,mailpit,edge-runtime,studio,postgres-meta
+npx supabase status -o env     # lấy URL và khoá cục bộ
+cp .env.example .env.local     # điền NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, CRON_SECRET
 npm run dev
 ```
+
+## Biến môi trường
+
+| Biến | Nơi đặt | Bắt buộc | Dùng cho |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | client + server | có | địa chỉ dự án Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | client + server | có | khoá công khai, mọi truy vấn chịu RLS |
+| `SUPABASE_SECRET_KEY` | chỉ server | có (cho job xoá) | job xoá dữ liệu 30 ngày |
+| `CRON_SECRET` | chỉ server | có (cho job xoá) | xác thực cron |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | client | không | bật captcha. Secret Key dán trong Supabase Auth, không đặt ở app |
+| `NEXT_PUBLIC_SITE_URL` | client | không | địa chỉ gốc cho ảnh chia sẻ |
+
+`npm run check:secrets` kiểm tra bản build không lộ khoá bí mật.
 
 ## Kiểm tra
 
 ```bash
 npm run lint && npm run typecheck
-npm test            # logic thuần: máy trạng thái, câu cấm, ngày làm việc, Mẫu 01
-npm run test:db     # cần Postgres 16, xem docs/testing.md
+npm test               # luật nghiệp vụ, câu chữ cấm, tóm tắt hồ sơ, việc tiếp theo
+npm run test:db        # RLS và máy trạng thái trên Postgres 16 (cổng 54329)
 npm run build && npm run check:secrets
+npx next start -p 3100 & KIP_E2E_URL=http://127.0.0.1:3100 npm run test:e2e   # cần Supabase cục bộ
 ```
 
-## Tài liệu
+E2E chạy trên màn 390px và 1280px: khai hồ sơ, mã 6 số, tải bằng chứng, tiếp nhận, hỏi thêm, trả lời, đóng hồ sơ, bản tóm tắt, trang khẩn cấp, đặt lại demo. CI (GitHub Actions) chạy toàn bộ ở mỗi PR.
 
-- [Kiến trúc](docs/architecture.md)
-- [Cách test](docs/testing.md)
-- [Quyết định kỹ thuật](docs/decisions/)
-- [Deploy](docs/deploy.md)
+## Triển khai
 
-## Ngăn xếp
+1. Tạo dự án Supabase, áp các file trong `supabase/migrations` theo thứ tự (`supabase db push`), bật **Anonymous sign-ins**.
+2. Tạo dự án Vercel từ repo, đặt các biến ở bảng trên cho Production. Vercel tự build nhánh `main`.
+3. Tuỳ chọn captcha: đặt `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, triển khai lại, **sau đó** bật Turnstile trong Supabase Auth → Attack Protection với Secret Key. Làm ngược thứ tự sẽ chặn mọi phiên mới.
+4. Kiểm tra: `/api/health` trả ok; `/api/cron/purge` không có khoá trả 401.
 
-Next.js 16 (App Router) + TypeScript, Tailwind CSS 4, Supabase (Postgres + RLS, Auth, Storage), Zod, Vitest, GitHub Actions, Vercel. Tất cả dùng gói miễn phí.
+## Giới hạn đã biết
+
+- Không có ngân hàng thật, không gửi email thật, không tích hợp NAPAS hay kênh liên ngân hàng nào.
+- Các mốc T+1/T+3 của quy trình ngân hàng chưa được xác nhận nghiệp vụ, nên app không đếm ngược hạn chính thức. Ngưỡng chờ nhân viên thấy là ngưỡng nội bộ của demo.
+- Hồ sơ liên quan chỉ khớp trong cùng một ngân hàng mô phỏng. Không có danh sách đen công khai, không gắn nhãn ai là kẻ lừa đảo.
+- 4 số cuối tài khoản người gửi vẫn bắt buộc (cột DB không cho trống).
+- Captcha chặn trình duyệt tự động, nên E2E trên bản chạy thật cần người bấm. E2E trong CI chạy trên Supabase cục bộ không bật captcha.
+- Chưa phỏng vấn người dùng thật; nhân vật và giả định trong tài liệu sản phẩm là giả thuyết.
