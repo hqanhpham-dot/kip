@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caseCompleteness, infoRequestCount, infoRequestHistory, isNoneAnswer, nextAction, overThreshold, queueOf, suggestInfoItems, waitingSince } from "./staff";
+import { caseCompleteness, infoRequestCount, infoRequestHistory, isNoneAnswer, nextAction, openEscalation, overThreshold, queueOf, suggestInfoItems, waitingSince } from "./staff";
 import type { CaseRow, EventRow, TxRow } from "./case-types";
 
 const tx = (p: Partial<TxRow> = {}): TxRow => ({
@@ -140,5 +140,24 @@ describe("lịch sử hỏi thêm và gợi ý mục cần hỏi", () => {
   it("không gợi ý lại mục khách đã nói không có", () => {
     const h = infoRequestHistory([req(1, ["Số tài khoản nhận tiền, hoặc ảnh biên lai giao dịch"])], [ans(10, 1, 0, "Tôi không có")]);
     expect(suggestInfoItems([tx({ receiving_account: null })], h)).toEqual([]);
+  });
+});
+
+describe("báo trưởng nhóm", () => {
+  const c = (state: CaseRow["state"]) => ({ state } as CaseRow);
+  const msg = (id: number): EventRow => ({ ...ev(id, "message.posted"), actor_kind: "customer", visible_to_customer: false });
+  it("đang mở khi sự kiện cuối là báo, kèm lý do", () => {
+    expect(openEscalation([ev(1, "case.accepted"), { ...ev(2, "case.escalated"), payload: { reason: "Số tiền lớn" } }])?.reason).toBe("Số tiền lớn");
+  });
+  it("đã xử lý thì đóng; báo lại thì mở lại", () => {
+    expect(openEscalation([ev(1, "case.escalated"), ev(2, "case.escalation_resolved")])).toBeNull();
+    expect(openEscalation([ev(1, "case.escalated"), ev(2, "case.escalation_resolved"), ev(3, "case.escalated")])?.event.id).toBe(3);
+    expect(openEscalation([ev(1, "case.accepted")])).toBeNull();
+  });
+  it("việc nội bộ (nhận hồ sơ, đổi ưu tiên, báo trưởng nhóm) không tính là đã trả lời khách", () => {
+    for (const e of ["case.assigned", "case.priority_set", "case.escalated", "case.link_set"]) {
+      const events = [ev(1, "case.accepted"), msg(2), ev(3, e)];
+      expect(nextAction(c("accepted_by_bank"), "act", events)).toBe("Trả lời tin nhắn của khách");
+    }
   });
 });

@@ -11,7 +11,7 @@ import { MessageThread } from "@/components/message-thread";
 import { RelatedCases } from "@/components/related-cases";
 import { useStaffMe } from "@/lib/staff-role";
 import { CHANNELS, EVENT_LABELS, INDICATOR_KINDS, OUTCOMES, PRIORITY_LABEL, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type IndicatorRow, type MessageRow, type NoteRow, type Priority, type TxRow } from "@/lib/case-types";
-import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow, infoRequestCount, infoRequestHistory, pendingCustomerAsk, suggestInfoItems } from "@/lib/staff";
+import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow, infoRequestCount, infoRequestHistory, openEscalation, pendingCustomerAsk, suggestInfoItems } from "@/lib/staff";
 import { applyTransition, statusPair, TRANSITIONS, type TransitionId } from "@/domain/case-state";
 import { findBannedPhrases } from "@/domain/banned-phrases";
 import { referenceMilestones, type DeadlineRule } from "@/domain/business-days";
@@ -69,6 +69,7 @@ export function View() {
   const [note, setNote] = useState("");
   const [prio, setPrio] = useState<{ p: Priority; reason: string } | null>(null);
   const [sideErr, setSideErr] = useState<string | null>(null);
+  const [esc, setEsc] = useState<{ mode: "raise" | "resolve"; text: string } | null>(null);
   const { me, members } = useStaffMe();
 
   const load = useCallback(async () => {
@@ -131,6 +132,10 @@ export function View() {
   const mine = !!session && c.assigned_to === session.userId;
   // Lý do ưu tiên chỉ có trong sự kiện ẩn mà khách không đọc được.
   const prioReason = [...events].reverse().find((e) => e.event === "case.priority_set")?.payload?.reason as string | undefined;
+  const escOpen = openEscalation(events);
+  const lastResolved = escOpen ? null : [...events].reverse().find((e) => e.event === "case.escalated" || e.event === "case.escalation_resolved");
+  const canEscalate = !["draft", "closed", "declined_by_bank"].includes(c.state);
+  const isLead = !!me && me.role !== "staff";
   const refundOutcome = f.outcome === "refunded_full" || f.outcome === "refunded_partial";
   const ask = ["closed", "declined_by_bank"].includes(c.state) ? null : pendingCustomerAsk(events);
   const history = infoRequestHistory(events, msgs);
@@ -189,6 +194,15 @@ export function View() {
     if (!prio || !c) return;
     if (prio.p !== "normal" && prio.reason.trim().length < 5) { setSideErr("Ghi lý do ưu tiên (ít nhất 5 ký tự)."); return; }
     if (await side("set_case_priority", { p_case: c.id, p_priority: prio.p, p_reason: prio.reason }, "Chưa lưu được mức ưu tiên")) setPrio(null);
+  }
+
+  async function saveEscalation() {
+    if (!esc || !c) return;
+    if (esc.text.trim().length < 5) { setSideErr(esc.mode === "raise" ? "Ghi lý do cần trưởng nhóm xem (ít nhất 5 ký tự)." : "Ghi trưởng nhóm đã quyết định gì (ít nhất 5 ký tự)."); return; }
+    const ok = esc.mode === "raise"
+      ? await side("escalate_case", { p_case: c.id, p_reason: esc.text }, "Chưa báo được trưởng nhóm")
+      : await side("resolve_escalation", { p_case: c.id, p_note: esc.text }, "Chưa ghi nhận được");
+    if (ok) setEsc(null);
   }
 
   async function addNote() {
@@ -270,6 +284,29 @@ export function View() {
                   </>
                 )}
                 <div className="mt-3 flex gap-2"><Button onClick={savePriority}>Lưu</Button><Button variant="secondary" onClick={() => setPrio(null)}>Huỷ</Button></div>
+              </div>
+            )}
+            {escOpen && (
+              <div role="note" className="mt-3 rounded-[6px] bg-danger-soft px-4 py-3 text-sm text-danger-ink ring-1 ring-line">
+                <p className="font-semibold">Đã báo trưởng nhóm lúc {formatDateTime(escOpen.event.created_at)}</p>
+                <p className="mt-1">Lý do (khách không thấy): {escOpen.reason}</p>
+                {isLead
+                  ? !esc && <Button variant="secondary" className="mt-2" onClick={() => setEsc({ mode: "resolve", text: "" })}>Ghi nhận đã xử lý…</Button>
+                  : <p className="mt-1">Chờ trưởng nhóm xem. Bạn vẫn xử lý hồ sơ như bình thường.</p>}
+              </div>
+            )}
+            {lastResolved?.event === "case.escalation_resolved" && typeof lastResolved.payload?.note === "string" && (
+              <p className="mt-2 text-sm text-ink-muted">Trưởng nhóm đã xử lý lúc {formatDateTime(lastResolved.created_at)}: {lastResolved.payload.note as string}</p>
+            )}
+            {!escOpen && canEscalate && !esc && (
+              <Button variant="secondary" className="mt-3" onClick={() => setEsc({ mode: "raise", text: "" })}>Báo trưởng nhóm…</Button>
+            )}
+            {esc && (
+              <div className="mt-3 rounded-[6px] bg-sunk px-4 py-3">
+                <label className="block text-sm font-semibold" htmlFor="esc-text">{esc.mode === "raise" ? "Vì sao cần trưởng nhóm xem (bắt buộc, chỉ nhân viên thấy)" : "Trưởng nhóm đã quyết định gì (chỉ nhân viên thấy)"}</label>
+                <input id="esc-text" maxLength={300} className={`${inputCls()} mt-2`} value={esc.text} onChange={(e) => setEsc({ ...esc, text: e.target.value })}
+                  placeholder={esc.mode === "raise" ? "ví dụ: khách khiếu nại lần hai, cần quyết định có gọi lại không" : "ví dụ: đã gọi lại khách, giữ ưu tiên cao"} />
+                <div className="mt-3 flex gap-2"><Button onClick={saveEscalation}>{esc.mode === "raise" ? "Báo trưởng nhóm" : "Lưu"}</Button><Button variant="secondary" onClick={() => setEsc(null)}>Huỷ</Button></div>
               </div>
             )}
             {sideErr && <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">{sideErr}</p>}
