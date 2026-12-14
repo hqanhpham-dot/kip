@@ -158,7 +158,7 @@ export const RELATIONS: Record<string, string> = {
 
 /** Tên sự kiện nhật ký, tiếng Việt, cho dòng thời gian. */
 export const EVENT_LABELS: Record<string, string> = {
-  "case.submitted": "Case sent to Kịp",
+  "case.submitted": "Case sent to Kip",
   "case.accepted": "Simulated bank accepted the case",
   "case.declined": "Simulated bank did not accept the case",
   "case.info_requested": "Bank asked for more information",

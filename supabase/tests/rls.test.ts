@@ -187,8 +187,8 @@ describe("chuyển trạng thái phía server", () => {
 describe("nhật ký không sửa được", () => {
   it("chặn update và delete kể cả với quyền quản trị", async () => {
     const id = await submitted();
-    await expect(db.query("update public.case_events set event = 'x' where case_id = $1", [id])).rejects.toThrow(/chỉ thêm/);
-    await expect(db.query("delete from public.case_events where case_id = $1", [id])).rejects.toThrow(/chỉ thêm/);
+    await expect(db.query("update public.case_events set event = 'x' where case_id = $1", [id])).rejects.toThrow(/append-only/);
+    await expect(db.query("delete from public.case_events where case_id = $1", [id])).rejects.toThrow(/append-only/);
   });
 });
 

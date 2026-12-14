@@ -224,7 +224,7 @@ export function View() {
       <Link href="/staff" className="text-sm font-medium text-primary-ink">← Case list</Link>
       <nav aria-label="Case sections" className="sticky top-0 z-10 -mx-4 mt-2 flex gap-1 overflow-x-auto border-b border-line bg-[#f6f8f8] px-4 lg:-mx-8 lg:px-8">
         {[["overview", "1. Overview"], ["check", "2. Check"], ["evidence", "3. Evidence"], ["act", "4. Act"]].map(([h, l]) => (
-          <a key={h} href={`#${h}`} className="flex min-h-11 items-center whitespace-nowrap px-2 text-sm font-medium text-ink-body hover:text-primary-ink">{l}</a>
+          <a key={h} href={`#${h}`} className="flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent px-3 text-sm font-medium text-ink-body transition-colors hover:border-line-strong hover:text-primary-ink">{l}</a>
         ))}
       </nav>
       <div className="mt-3 grid gap-8 xl:grid-cols-[1fr_300px]">
@@ -235,6 +235,11 @@ export function View() {
             <h1 className="mt-1 text-xl font-semibold leading-snug">
               {c.contact_name ?? "Customer"} sent {formatVnd(total)} after being scammed ({SCAM_TYPES[c.scam_type ?? "other"]?.toLowerCase()}).
             </h1>
+            {c.description && (
+              <blockquote className="mt-2 border-l-2 border-line-strong pl-3 text-sm leading-relaxed text-ink-body">
+                <span className="sr-only">In the customer’s words: </span>“{c.description}”
+              </blockquote>
+            )}
             <div className="mt-4 rounded-[6px] bg-primary-soft px-4 py-3 ring-1 ring-line">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary-ink">Next action</p>
               <p className="mt-0.5 font-semibold">{next}</p>
@@ -262,7 +267,7 @@ export function View() {
               <span>Owner: <b>{c.assigned_to ? (mine ? "You" : members.find((m) => m.user_id === c.assigned_to)?.display_name ?? "Another staff member") : "Unassigned"}</b></span>
               {me && me.role !== "staff" && members.length > 1 && (
                 <>
-                  <label htmlFor="assign-to" className="sr-only">Giao cho</label>
+                  <label htmlFor="assign-to" className="sr-only">Assign to</label>
                   <select id="assign-to" value={c.assigned_to ?? ""} onChange={(e) => side("assign_case", { p_case: c.id, p_user: e.target.value || null }, "Could not assign the case")}
                     className="min-h-11 rounded-[6px] bg-surface px-2 ring-1 ring-line-strong">
                     <option value="">Unassigned</option>
@@ -271,10 +276,10 @@ export function View() {
                 </>
               )}
               {c.state !== "draft" && (mine
-                ? <Button variant="secondary" onClick={() => side("assign_case", { p_case: c.id, p_user: null }, "Could not release the case")}>Release case</Button>
+                ? <Button variant="quiet" onClick={() => side("assign_case", { p_case: c.id, p_user: null }, "Could not release the case")}>Release case</Button>
                 : <Button variant="secondary" onClick={() => side("assign_case", { p_case: c.id, p_user: session?.userId }, "Could not take the case")}>Take case</Button>)}
               <span className="ml-auto">Priority: <Badge tone={c.priority === "normal" ? "neutral" : c.priority === "urgent" ? "danger" : "lookup"}>{PRIORITY_LABEL[c.priority]}</Badge></span>
-              {!prio && <Button variant="secondary" onClick={() => setPrio({ p: c.priority, reason: prioReason ?? "" })}>Change priority</Button>}
+              {!prio && <Button variant="quiet" aria-label="Change priority" onClick={() => setPrio({ p: c.priority, reason: prioReason ?? "" })}>Change</Button>}
             </div>
             {c.priority !== "normal" && prioReason && !prio && <p className="mt-2 text-sm text-ink-muted">Priority reason (hidden from customer): {prioReason}</p>}
             {prio && (
@@ -305,7 +310,7 @@ export function View() {
               <p className="mt-2 text-sm text-ink-muted">Team lead resolved at {formatDateTime(lastResolved.created_at)}: {lastResolved.payload.note as string}</p>
             )}
             {!escOpen && canEscalate && !esc && (
-              <Button variant="secondary" className="mt-3" onClick={() => setEsc({ mode: "raise", text: "" })}>Escalate to team lead…</Button>
+              <Button variant="quiet" className="mt-1 -ml-3" onClick={() => setEsc({ mode: "raise", text: "" })}>Escalate to team lead…</Button>
             )}
             {esc && (
               <div className="mt-3 rounded-[6px] bg-sunk px-4 py-3">
@@ -319,7 +324,6 @@ export function View() {
             {c.outcome_code && (
               <p className="mt-3 text-sm">Recorded outcome: <b>{OUTCOMES[c.outcome_code] ?? c.outcome_code}</b>{c.outcome_refunded_vnd ? ` · ${formatVnd(Number(c.outcome_refunded_vnd))}` : ""}</p>
             )}
-            <p className="mt-3 text-sm leading-relaxed text-ink-body">{c.description}</p>
           </section>
 
           {/* 2. Đối chiếu: trường Mẫu 01, dấu hiệu khách khai, hồ sơ liên quan */}
@@ -400,7 +404,7 @@ export function View() {
             </div>
             </section>
             <section aria-labelledby="xl-c" className="mt-3 rounded-[6px] bg-surface px-4 py-4 ring-1 ring-line">
-              <h3 id="xl-c" className="font-semibold">Message the customer</h3>
+              <h3 id="xl-c" className="font-semibold">Messages with the customer</h3>
               <p className="mt-1 text-xs text-ink-muted">Messages inside the case. The demo sends no email or SMS: the customer reads them on their case page.</p>
             <MessageThread caseId={c.id} viewer="staff" canPost={!["closed", "declined_by_bank"].includes(c.state)}
               accepted={c.state !== "submitted_to_kip"} onPosted={load}
@@ -451,7 +455,6 @@ export function View() {
             <textarea id="note" rows={2} maxLength={2000} className={`${inputCls()} mt-2 py-2`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note…" />
             <Button variant="secondary" className="mt-2" disabled={!note.trim()} onClick={addNote}>Save note</Button>
           </div>
-          <a href="#act" className="block text-sm font-medium text-primary-ink">Go to Act ↓</a>
         </aside>
       </div>
 
@@ -512,7 +515,7 @@ export function View() {
                 <input id="dayt" type="date" className={`${inputCls()} mt-2`} value={f.day_t ?? ""} onChange={(e) => setF({ ...f, day_t: e.target.value })} />
                 <label className="mt-4 block text-sm font-semibold" htmlFor="rbank">Receiving bank</label>
                 <input id="rbank" className={`${inputCls()} mt-2`} value={f.bank ?? ""} onChange={(e) => setF({ ...f, bank: e.target.value })} />
-                <p className="mt-2 text-xs text-ink-muted">Channel: simulated. Kịp sends nothing; this is a manual record.</p>
+                <p className="mt-2 text-xs text-ink-muted">Channel: simulated. Kip sends nothing; this is a manual record.</p>
               </>
             )}
             {dialog === "T9" && (

@@ -7,7 +7,7 @@ import { formatDateTime, formatVnd, groupAccount } from "./format";
  * Không phải văn bản của ngân hàng, không xác nhận giữ hay hoàn tiền.
  */
 export const SUMMARY_DISCLAIMER =
-  "You created this summary yourself from what you entered on Kịp (demo, fake data). " +
+  "You created this summary yourself from what you entered on Kip (demo, fake data). " +
   "It is not a bank document or confirmation, and it does not confirm any hold or refund of money. " +
   "The bank milestones below were recorded by the simulated bank.";
 
@@ -31,7 +31,7 @@ export function txTime(t: TxRow) {
 }
 
 export function eventActor(e: EventRow, bankName: string) {
-  return e.actor_kind === "bank_staff" ? `${bankName}${e.manual_record ? " (manual record)" : ""}` : e.actor_kind === "customer" ? "You" : "Kịp";
+  return e.actor_kind === "bank_staff" ? `${bankName}${e.manual_record ? " (manual record)" : ""}` : e.actor_kind === "customer" ? "You" : "Kip";
 }
 
 export function buildSummary(d: SummaryData): SummarySection[] {
@@ -40,7 +40,7 @@ export function buildSummary(d: SummaryData): SummarySection[] {
   s.push({ title: "Case", rows: [
     ["Case code", c.code],
     ["Handling bank", d.bankName],
-    ["Sent to Kịp", c.submitted_at ? formatDateTime(c.submitted_at) : "Not sent"],
+    ["Sent to Kip", c.submitted_at ? formatDateTime(c.submitted_at) : "Not sent"],
     ...(c.outcome_code ? [["Outcome recorded by the bank", `${OUTCOMES[c.outcome_code] ?? c.outcome_code}${c.outcome_refunded_vnd ? `: ${formatVnd(Number(c.outcome_refunded_vnd))}` : ""}`] as [string, string]] : []),
   ] });
   d.txs.forEach((t, i) => s.push({ title: d.txs.length > 1 ? `Transaction ${i + 1}` : "Transaction", rows: [
@@ -76,6 +76,6 @@ export function summaryText(d: SummaryData): string {
     for (const l of sec.lines ?? []) out.push(l);
     out.push("");
   }
-  out.push("Kịp and banks never ask for your password, PIN or OTP.");
+  out.push("Kip and banks never ask for your password, PIN or OTP.");
   return out.join("\n");
 }

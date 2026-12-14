@@ -32,13 +32,13 @@ describe("câu cấm", () => {
   });
 
   it.each([
-    "Hồ sơ đã được gửi lên Kịp. Ngân hàng chưa xác nhận tiếp nhận.",
+    "Hồ sơ đã được gửi lên Kip. Ngân hàng chưa xác nhận tiếp nhận.",
     "Ngân hàng mô phỏng đã tiếp nhận lúc 15:10.",
-    "Kịp không phong toả được tài khoản.",
+    "Kip không phong toả được tài khoản.",
     "Đừng chuyển thêm tiền cho ai hứa lấy lại tiền.",
-    "Your case has been sent to Kịp. The bank has not confirmed it yet.",
+    "Your case has been sent to Kip. The bank has not confirmed it yet.",
     "We will get back to you within one working day.",
-    "Kịp cannot freeze accounts.",
+    "Kip cannot freeze accounts.",
     "Do not send more money to anyone who promises to get it back.",
   ])("không chặn câu đúng: %s", (text) => {
     expect(findBannedPhrases(text, { accepted: false })).toEqual([]);

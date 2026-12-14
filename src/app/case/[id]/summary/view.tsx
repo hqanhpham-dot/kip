@@ -61,7 +61,7 @@ export function View() {
       </div>
 
       <article className="mt-6 print:mt-0">
-        <p className="text-sm text-ink-muted">Kịp · demo · created {formatDateTime(data.generatedAt.toISOString())}</p>
+        <p className="text-sm text-ink-muted">Kip · demo · created {formatDateTime(data.generatedAt.toISOString())}</p>
         <h1 className="mt-1 text-[26px] font-medium tracking-tight">Case summary {data.c.code}</h1>
         <p className="mt-3 rounded-2xl bg-caution-soft px-4 py-3 text-sm leading-relaxed text-caution-ink print:border print:border-black print:bg-transparent print:text-black">{SUMMARY_DISCLAIMER}</p>
         {buildSummary(data).map((sec) => (
@@ -79,7 +79,7 @@ export function View() {
             {sec.lines?.map((l) => <p key={l} className="mt-2 text-[15px] leading-relaxed">{l}</p>)}
           </section>
         ))}
-        <p className="mt-8 text-sm text-ink-muted">Kịp and banks never ask for your password, PIN or OTP.</p>
+        <p className="mt-8 text-sm text-ink-muted">Kip and banks never ask for your password, PIN or OTP.</p>
       </article>
     </main>
   );

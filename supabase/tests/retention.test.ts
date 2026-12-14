@@ -65,14 +65,14 @@ describe("xoá dữ liệu demo sau 30 ngày", () => {
     const v = await visitor(0);
     await expect(as(db, v.who, "select public.demo_purge($1, 30)", [[v.id]])).rejects.toThrow(/permission denied/);
     await expect(as(db, v.who, "select * from public.demo_purge_candidates(30)")).rejects.toThrow(/permission denied/);
-    await expect(db.query("delete from public.case_events where case_id = $1", [v.caseId])).rejects.toThrow(/chỉ thêm/);
+    await expect(db.query("delete from public.case_events where case_id = $1", [v.caseId])).rejects.toThrow(/append-only/);
     // Sau khi job chạy, trigger chặn xoá vẫn bật.
     await db.query("select public.demo_purge($1, 30)", [[randomUUID()]]);
     const old = await visitor(31);
     await db.query("select public.demo_purge($1, 30)", [[old.id]]);
     const on = await db.query("select tgenabled from pg_trigger where tgname in ('case_events_no_update', 'case_messages_no_update')");
     expect(on.rows.map((r) => r.tgenabled)).toEqual(["O", "O"]);
-    await expect(db.query("delete from public.case_events where case_id = $1", [v.caseId])).rejects.toThrow(/chỉ thêm/);
+    await expect(db.query("delete from public.case_events where case_id = $1", [v.caseId])).rejects.toThrow(/append-only/);
     await as(db, v.who, "delete from public.cases where id = $1", [v.caseId]).catch(() => undefined);
     expect(await count("select count(*) n from public.cases where id = $1", [v.caseId])).toBe(1);
   });

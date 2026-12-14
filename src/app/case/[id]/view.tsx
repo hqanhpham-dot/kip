@@ -127,13 +127,13 @@ export function View() {
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-5 pb-20 pt-6">
       {isNew && c.state === "submitted_to_kip" && (
-        <div className="mb-5 rounded-[20px] bg-primary-soft px-5 py-4 text-primary-ink">
+        <div className="fade-in mb-5 rounded-2xl bg-primary-soft px-5 py-4 text-primary-ink">
           <p className="font-medium">{TRANSITIONS.T1.customerText.split(". ")[0]}.</p>
           <p className="mt-1 text-sm">The bank has not confirmed it yet. The next step is the bank’s.</p>
         </div>
       )}
       <p className="px-1"><span className="inline-flex rounded-full bg-container px-3 py-1 text-sm text-ink-muted">Case <span className="ml-1 font-medium text-ink tabular-nums">{c.code}</span></span></p>
-      <h1 className="mt-3 px-1 text-[26px] font-medium leading-[1.25] tracking-tight text-balance">{c.state === "info_requested" ? (infoAnswered ? "Information sent, waiting for the bank to review" : "The bank needs more from you") : c.state === "closed" ? "Case closed" : c.state === "declined_by_bank" ? `${bankName} did not accept the case` : processing ? `${bankName} is handling your case` : accepted ? `${bankName} accepted your case` : "Sent to Kịp, waiting for the bank to accept"}</h1>
+      <h1 className="mt-3 px-1 text-[26px] font-medium leading-[1.25] tracking-tight text-balance">{c.state === "info_requested" ? (infoAnswered ? "Information sent, waiting for the bank to review" : "The bank needs more from you") : c.state === "closed" ? "Case closed" : c.state === "declined_by_bank" ? `${bankName} did not accept the case` : processing ? `${bankName} is handling your case` : accepted ? `${bankName} accepted your case` : "Sent to Kip, waiting for the bank to accept"}</h1>
       <section aria-labelledby="moc" className={`${card} mt-5 p-5`}>
         <h2 id="moc" className="text-sm font-medium text-ink-muted">Recorded milestones</h2>
         <div className="mt-3"><CaseMilestones state={c.state} events={events} bankName={bankName} /></div>
@@ -149,7 +149,7 @@ export function View() {
         });
         const tone = n.who === "customer" ? "bg-caution-soft text-caution-ink" : "bg-primary-soft text-primary-ink";
         return (
-          <section aria-labelledby="next" className={`mt-4 rounded-[20px] px-5 py-4 ${n.who === "none" ? "bg-container" : tone}`}>
+          <section aria-labelledby="next" className={`mt-4 rounded-2xl px-5 py-4 ${n.who === "none" ? "bg-container" : tone}`}>
             <p className="text-xs font-medium uppercase tracking-wide opacity-80">{n.who === "customer" ? "Your turn" : n.who === "bank" ? "Next step" : "Now"}</p>
             <h2 id="next" className="mt-1 font-medium text-ink">{n.title}</h2>
             <p className="mt-1 text-sm leading-relaxed text-ink-body">{n.body}</p>
@@ -158,7 +158,7 @@ export function View() {
       })()}
 
       {infoReq && !infoAnswered && (
-        <section aria-labelledby="todo" className="mt-4 rounded-[28px] bg-caution-soft p-5">
+        <section aria-labelledby="todo" className="mt-4 rounded-2xl bg-caution-soft p-5">
           <h2 id="todo" className="text-lg font-medium">Your to-do</h2>
           <p className="mt-1 text-[15px] leading-relaxed">{infoReq.customer_text}</p>
           {due && <p className="mt-1 text-sm text-ink-body">Deadline set by the bank: {due}</p>}
@@ -204,9 +204,9 @@ export function View() {
         <li className="flex items-center gap-4 px-5 py-5"><IconDot size={40}><PhoneIcon size={20} /></IconDot><span>Call your bank’s hotline and read out case code <b className="font-medium">{c.code}</b>.</span></li>
         <li className="flex items-center gap-4 border-t border-surface px-5 py-5"><IconDot size={40}><ImageIcon size={20} /></IconDot><span>Keep messages and transaction screenshots. Add them to the case below.</span></li>
       </ul>
-      <div className="mt-5 flex gap-3 rounded-[20px] bg-caution-soft px-5 py-4 text-sm leading-relaxed text-caution-ink">
+      <div className="mt-5 flex gap-3 rounded-2xl bg-caution-soft px-5 py-4 text-sm leading-relaxed text-caution-ink">
         <span className="mt-0.5"><ShieldIcon /></span>
-        <p>No one from Kịp or your bank will ask for your password or OTP, or tell you to send more money to &ldquo;get your money back&rdquo;.</p>
+        <p>No one from Kip or your bank will ask for your password or OTP, or tell you to send more money to &ldquo;get your money back&rdquo;.</p>
       </div>
 
       <SectionTitle>Timeline</SectionTitle>
@@ -217,7 +217,7 @@ export function View() {
             {i < events.length - 1 && <span aria-hidden="true" className="absolute left-[5px] top-4 h-full w-0.5 rounded-full bg-container-high" />}
             <span aria-hidden="true" className={`absolute left-0 top-1.5 size-3 rounded-full ${i === events.length - 1 ? "bg-primary ring-4 ring-primary-soft" : "bg-primary-ink"}`} />
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
-              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${e.actor_kind === "bank_staff" ? "bg-surface text-primary-ink" : e.actor_kind === "customer" ? "bg-caution-soft text-caution-ink" : "bg-container-high text-ink-body"}`}>{e.actor_kind === "bank_staff" ? bankName : e.actor_kind === "customer" ? "You" : "Kịp"}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${e.actor_kind === "bank_staff" ? "bg-primary-soft text-primary-ink" : e.actor_kind === "customer" ? "bg-caution-soft text-caution-ink" : "bg-container-high text-ink-body"}`}>{e.actor_kind === "bank_staff" ? bankName : e.actor_kind === "customer" ? "You" : "Kip"}</span>
               <span>{formatDateTime(e.created_at)}</span>
               <span className="text-xs">· {e.transition_id ? "Status change" : e.event === "message.posted" ? "Message" : "Record"}{e.actor_kind === "bank_staff" && e.manual_record ? ", entered by staff" : ""}</span>
             </p>
@@ -226,7 +226,7 @@ export function View() {
         ))}
       </ol>
 
-      <Link href={`/case/${c.id}/summary`} className={`${card} mt-4 flex items-center gap-4 px-5 py-4 hover:bg-container-high`}>
+      <Link href={`/case/${c.id}/summary`} className={`${card} mt-4 flex items-center gap-4 px-5 py-4 transition-colors hover:bg-container`}>
         <IconDot size={40}><DocIcon size={20} /></IconDot>
         <span className="flex-1"><span className="block font-medium">Download case summary</span><span className="block text-sm text-ink-muted">Transactions, what you reported, evidence and timeline. Save as PDF or print.</span></span>
         <span aria-hidden="true" className="text-primary-ink">›</span>
@@ -267,11 +267,11 @@ export function View() {
           <h2 id="rec" className="flex items-center gap-3 text-lg font-medium"><IconDot size={36} tone="neutral"><KeyIcon size={18} /></IconDot>Open this case on another device</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-body">The demo keeps your case in this browser. Create a recovery code to open it in another browser or device. Each code works once.</p>
           {recovery ? (
-            <div className="mt-3 rounded-[20px] bg-surface px-4 py-4">
+            <div className="mt-3 rounded-xl bg-container px-4 py-4">
               <p className="text-sm text-ink-muted">Case code <b className="text-ink">{c.code}</b>, recovery code:</p>
               <p className="mt-1 select-all font-mono text-2xl font-medium tracking-wider">{recovery}</p>
               <button type="button" className="mt-2 min-h-11 text-sm font-medium text-primary-ink" onClick={() => navigator.clipboard?.writeText(`${c.code} ${recovery}`)}>Copy</button>
-              <p className="mt-2 text-sm text-ink-body">Write it down now; Kịp will not show this code again. Do not give it to anyone, even someone who says they work for a bank. Reopen the case on the <Link href="/reopen" className="font-medium text-primary-ink underline">Reopen a case</Link> page.</p>
+              <p className="mt-2 text-sm text-ink-body">Write it down now; Kip will not show this code again. Do not give it to anyone, even someone who says they work for a bank. Reopen the case on the <Link href="/reopen" className="font-medium text-primary-ink underline">Reopen a case</Link> page.</p>
             </div>
           ) : (
             <Button variant="secondary" className="mt-3" onClick={makeRecovery}>Create recovery code</Button>
