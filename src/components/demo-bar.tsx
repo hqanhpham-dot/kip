@@ -22,7 +22,7 @@ export function DemoBar() {
       </span>
       <span className="flex flex-none items-center gap-4">
         <Link href="/#try-demo" className="inline-flex min-h-9 items-center font-medium text-primary-ink">Guide</Link>
-        <Link href={staff ? "/" : "/staff"} aria-label={staff ? "Switch to customer" : "Switch to bank staff"} className="inline-flex min-h-9 items-center font-medium text-primary-ink">{staff ? <>Switch<span className="hidden min-[400px]:inline"> to customer</span></> : <>Switch<span className="hidden min-[400px]:inline"> to bank staff</span></>}</Link>
+        <Link href={staff ? "/" : "/staff"} aria-label={staff ? "Switch to customer" : "Switch to bank staff"} className="inline-flex min-h-9 items-center font-medium text-primary-ink"><span>Switch<span className="hidden min-[400px]:inline">{staff ? " to customer" : " to bank staff"}</span></span></Link>
       </span>
     </nav>
   );
