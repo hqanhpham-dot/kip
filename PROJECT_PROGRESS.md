@@ -7,6 +7,7 @@
 - Kiểm tra: lint, typecheck, 77 unit, build, check:secrets, E2E 8/8 (390px và 1280px), không lỗi console trên 5 trang chính.
 
 - PM review vòng 2 (2026-12-14, `docs/pm-review-2026-12-14.md`): yêu cầu rút và đính chính của khách vào hàng chờ; T9 mở từ S6, S7; hộp thoại hỏi thêm có lịch sử và gợi ý từ Mẫu 01; thẻ "nói gì khi gọi" và mã tiếp nhận cuộc gọi; nút "Tôi không có"; việc tiếp theo theo ngữ cảnh; sửa KPI đủ ngay lần đầu và thêm cột "đang ở bước này"; migration 015.
+- Báo trưởng nhóm (2026-12-14, migration 016): nhân viên báo kèm lý do, hàng chờ có bộ lọc và xếp trước, chỉ trưởng nhóm ghi nhận đã xử lý; việc nội bộ (nhận hồ sơ, đổi ưu tiên, báo trưởng nhóm) không còn xoá cờ "khách đang chờ trả lời".
 
 ## Quyết định
 - Đặt lại demo = thoát phiên ẩn danh và xoá nháp trên máy. Không cần migration. Dữ liệu phiên cũ bị xoá theo lịch 30 ngày.
