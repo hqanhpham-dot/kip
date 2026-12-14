@@ -13,7 +13,7 @@ const ev = (id: number, event: string): EventRow => ({ id, case_id: "c", event, 
 describe("độ đầy đủ hồ sơ cho nhân viên", () => {
   it("đủ khi có tài khoản, ngân hàng, mã giao dịch", () => expect(caseCompleteness([tx()]).status).toBe("complete"));
   it("thiếu mã giao dịch là 'cần tra cứu nội bộ', không phải 'thiếu'", () => {
-    expect(caseCompleteness([tx({ trace_code: null })])).toEqual({ status: "bank_lookup", detail: ["Mã giao dịch"] });
+    expect(caseCompleteness([tx({ trace_code: null })])).toEqual({ status: "bank_lookup", detail: ["Transaction reference"] });
   });
   it("không có tài khoản nhận nhưng có biên lai: tra cứu nội bộ", () => {
     expect(caseCompleteness([tx({ receiving_account: null, has_receipt_image: true })]).status).toBe("bank_lookup");
@@ -42,11 +42,11 @@ describe("tin nhắn của khách trên hàng đợi", () => {
   it("khách nhắn sau bước cuối của nhân viên: về lại nhân viên, việc tiếp theo là trả lời", () => {
     const events = [ev(1, "case.interbank_request_recorded"), msg(2, "customer")];
     expect(queueOf(c("interbank_request_recorded"), events)).toBe("act");
-    expect(nextAction(c("interbank_request_recorded"), "act", events)).toBe("Trả lời tin nhắn của khách");
+    expect(nextAction(c("interbank_request_recorded"), "act", events)).toBe("Reply to the customer's message");
   });
   it("khách nhắn kèm tệp (tin rồi đến sự kiện tải tệp): vẫn là tin cần trả lời", () => {
     const events = [ev(1, "case.accepted"), msg(2, "customer"), { ...ev(3, "evidence.uploaded"), actor_kind: "customer" as const }];
-    expect(nextAction(c("accepted_by_bank"), "act", events)).toBe("Trả lời tin nhắn của khách");
+    expect(nextAction(c("accepted_by_bank"), "act", events)).toBe("Reply to the customer's message");
   });
   it("nhân viên đã trả lời: về hàng đợi theo trạng thái", () => {
     expect(queueOf(c("interbank_request_recorded"), [ev(1, "case.interbank_request_recorded"), msg(2, "customer"), msg(3, "bank_staff")])).toBe("await_interbank");
@@ -54,7 +54,7 @@ describe("tin nhắn của khách trên hàng đợi", () => {
   it("khách trả lời từng mục rồi gửi bổ sung: là phần bổ sung, không phải tin cần trả lời", () => {
     const events = [ev(1, "case.info_requested"), msg(2, "customer"), { ...ev(3, "case.info_submitted"), actor_kind: "customer" as const }];
     expect(queueOf(c("info_requested"), events)).toBe("act");
-    expect(nextAction(c("info_requested"), "act", events)).toBe("Xem phần bổ sung của khách");
+    expect(nextAction(c("info_requested"), "act", events)).toBe("Review the customer's answers");
   });
   it("hồ sơ đã đóng không quay lại hàng đợi", () => expect(queueOf(c("closed"), [msg(1, "customer")])).toBe("done"));
 });
@@ -103,12 +103,12 @@ describe("yêu cầu của khách sau khi đã tiếp nhận (PM review 2)", () 
   it("yêu cầu rút hồ sơ khi đang chờ liên ngân hàng: về lại nhân viên, việc tiếp theo là xử lý yêu cầu rút", () => {
     const events = [ev(1, "case.interbank_request_recorded"), cust(2, "case.withdraw_requested")];
     expect(queueOf(c("interbank_request_recorded"), events)).toBe("act");
-    expect(nextAction(c("interbank_request_recorded"), "act", events)).toBe("Xử lý yêu cầu rút hồ sơ");
+    expect(nextAction(c("interbank_request_recorded"), "act", events)).toBe("Handle the withdrawal request");
     expect(waitingSince(c("interbank_request_recorded"), events)).toBe("2026-12-09T07:00:00Z");
   });
   it("đính chính của khách: nhân viên cần xem", () => {
     const events = [ev(1, "case.accepted"), cust(2, "case.correction")];
-    expect(nextAction(c("accepted_by_bank"), "act", events)).toBe("Xem đính chính của khách");
+    expect(nextAction(c("accepted_by_bank"), "act", events)).toBe("Review the customer's correction");
   });
   it("yêu cầu rút đã có nhân viên phản hồi sau đó: không còn treo", () => {
     const events = [ev(1, "case.interbank_request_recorded"), cust(2, "case.withdraw_requested"), ev(3, "message.posted")];
@@ -133,12 +133,17 @@ describe("lịch sử hỏi thêm và gợi ý mục cần hỏi", () => {
   });
   it("mục chưa trả lời: answer null", () => expect(infoRequestHistory([req(1, ["A"])], [])[0].items[0]).toEqual({ label: "A", answer: null, none: false }));
   it("'không có' viết thường cũng tính", () => expect(isNoneAnswer("không có ảnh")).toBe(true));
+  it("câu tiếng Anh 'I don't have this' cũng tính", () => {
+    expect(isNoneAnswer("I don't have this")).toBe(true);
+    expect(isNoneAnswer("i don’t have it.")).toBe(true);
+    expect(isNoneAnswer("Here it is")).toBe(false);
+  });
   it("gợi ý tài khoản nhận khi thiếu cả tài khoản lẫn biên lai; không gợi ý mục ngân hàng tự tra", () => {
-    expect(suggestInfoItems([tx({ receiving_account: null, trace_code: null })], [])).toEqual(["Số tài khoản nhận tiền, hoặc ảnh biên lai giao dịch"]);
+    expect(suggestInfoItems([tx({ receiving_account: null, trace_code: null })], [])).toEqual(["Receiving account number, or a photo of the transfer receipt"]);
     expect(suggestInfoItems([tx({ trace_code: null })], [])).toEqual([]);
   });
   it("không gợi ý lại mục khách đã nói không có", () => {
-    const h = infoRequestHistory([req(1, ["Số tài khoản nhận tiền, hoặc ảnh biên lai giao dịch"])], [ans(10, 1, 0, "Tôi không có")]);
+    const h = infoRequestHistory([req(1, ["Receiving account number, or a photo of the transfer receipt"])], [ans(10, 1, 0, "Tôi không có")]);
     expect(suggestInfoItems([tx({ receiving_account: null })], h)).toEqual([]);
   });
 });
@@ -157,7 +162,7 @@ describe("báo trưởng nhóm", () => {
   it("việc nội bộ (nhận hồ sơ, đổi ưu tiên, báo trưởng nhóm) không tính là đã trả lời khách", () => {
     for (const e of ["case.assigned", "case.priority_set", "case.escalated", "case.link_set"]) {
       const events = [ev(1, "case.accepted"), msg(2), ev(3, e)];
-      expect(nextAction(c("accepted_by_bank"), "act", events)).toBe("Trả lời tin nhắn của khách");
+      expect(nextAction(c("accepted_by_bank"), "act", events)).toBe("Reply to the customer's message");
     }
   });
 });

@@ -105,85 +105,85 @@ export interface NoteRow {
 export type Priority = "normal" | "high" | "urgent";
 export type ReviewStatus = "unreviewed" | "usable" | "unclear" | "not_relevant";
 
-export const PRIORITY_LABEL: Record<Priority, string> = { normal: "Thường", high: "Cao", urgent: "Khẩn" };
+export const PRIORITY_LABEL: Record<Priority, string> = { normal: "Normal", high: "High", urgent: "Urgent" };
 
 export const CHANNELS: Record<string, string> = {
-  bank_transfer: "Chuyển khoản", ewallet: "Ví điện tử", card: "Thẻ", other: "Khác",
+  bank_transfer: "Bank transfer", ewallet: "E-wallet", card: "Card", other: "Other",
 };
 
 export const INDICATOR_KINDS: Record<string, { label: string; placeholder: string }> = {
-  phone: { label: "Điện thoại", placeholder: "Số đã gọi hoặc nhắn cho bạn" },
-  social: { label: "Zalo, Facebook, Telegram", placeholder: "Tên tài khoản hoặc đường dẫn trang cá nhân" },
-  url: { label: "Đường link", placeholder: "Link họ gửi cho bạn" },
-  ewallet: { label: "Ví điện tử", placeholder: "Số ví hoặc tên ví" },
-  other: { label: "Khác", placeholder: "Ghi ngắn gọn" },
+  phone: { label: "Phone", placeholder: "Number that called or texted you" },
+  social: { label: "Zalo, Facebook, Telegram", placeholder: "Account name or profile link" },
+  url: { label: "Link", placeholder: "Link they sent you" },
+  ewallet: { label: "E-wallet", placeholder: "Wallet number or name" },
+  other: { label: "Other", placeholder: "Keep it short" },
 };
 
 export const EVIDENCE_KINDS: Record<string, string> = {
-  transaction_screenshot: "Ảnh chụp giao dịch",
-  receipt: "Biên lai chuyển tiền",
-  statement: "Sao kê tài khoản",
-  chat: "Tin nhắn, cuộc trò chuyện",
-  other: "Khác",
+  transaction_screenshot: "Transaction screenshot",
+  receipt: "Transfer receipt",
+  statement: "Account statement",
+  chat: "Messages or chat",
+  other: "Other",
 };
 
 /** Nhân viên thấy đủ 4 mức; khách chỉ thấy đã xem hay chưa. */
 export const REVIEW_LABEL: Record<ReviewStatus, string> = {
-  unreviewed: "Chưa xem", usable: "Đã xem, dùng được", unclear: "Cần bản rõ hơn", not_relevant: "Không liên quan",
+  unreviewed: "Not reviewed", usable: "Reviewed, usable", unclear: "Needs a clearer copy", not_relevant: "Not relevant",
 };
 
 export const OUTCOMES: Record<string, string> = {
-  refunded_full: "Ngân hàng ghi nhận đã hoàn đủ",
-  refunded_partial: "Ngân hàng ghi nhận đã hoàn một phần",
-  not_refunded: "Không hoàn được",
-  withdrawn: "Khách rút hồ sơ",
-  duplicate: "Trùng hồ sơ khác",
-  out_of_scope: "Không thuộc phạm vi xử lý",
-  referred_police: "Chuyển cơ quan công an",
+  refunded_full: "Bank recorded a full refund",
+  refunded_partial: "Bank recorded a partial refund",
+  not_refunded: "Not refunded",
+  withdrawn: "Customer withdrew the case",
+  duplicate: "Duplicate of another case",
+  out_of_scope: "Out of scope",
+  referred_police: "Referred to the police",
 };
 
 export const SCAM_TYPES: Record<string, string> = {
-  impersonation_authority: "Giả danh công an, cơ quan nhà nước",
-  investment: "Đầu tư, hứa lãi cao",
-  online_job: "Việc làm online, làm nhiệm vụ",
-  shopping: "Mua bán, đặt cọc trên mạng",
-  romance: "Làm quen, tình cảm",
-  loan: "Vay tiền online",
-  other: "Khác",
+  impersonation_authority: "Posing as police or a government agency",
+  investment: "Investment with promised high returns",
+  online_job: "Online job or paid tasks",
+  shopping: "Online purchase or deposit",
+  romance: "Romance or new acquaintance",
+  loan: "Online loan",
+  other: "Other",
 };
 
 export const RELATIONS: Record<string, string> = {
-  child: "Con", spouse: "Vợ hoặc chồng", parent: "Cha hoặc mẹ", sibling: "Anh chị em", other: "Khác",
+  child: "Child", spouse: "Spouse", parent: "Parent", sibling: "Sibling", other: "Other",
 };
 
 /** Tên sự kiện nhật ký, tiếng Việt, cho dòng thời gian. */
 export const EVENT_LABELS: Record<string, string> = {
-  "case.submitted": "Hồ sơ đã được gửi lên Kịp",
-  "case.accepted": "Ngân hàng mô phỏng đã tiếp nhận",
-  "case.declined": "Ngân hàng mô phỏng chưa tiếp nhận",
-  "case.info_requested": "Ngân hàng cần bổ sung thông tin",
-  "case.info_confirmed": "Ngân hàng đã nhận phần bổ sung",
-  "case.interbank_request_recorded": "Nhân viên đã ghi nhận bước gửi yêu cầu hỗ trợ",
-  "case.response_recorded": "Nhân viên đã ghi nhận phản hồi từ ngân hàng nhận tiền",
-  "case.closed": "Hồ sơ đã đóng",
-  "case.closed_early": "Hồ sơ đã đóng",
-  "case.withdrawn": "Khách đã rút hồ sơ",
-  "case.withdraw_requested": "Khách yêu cầu rút hồ sơ",
-  "case.info_submitted": "Khách đã gửi phần bổ sung",
-  "message.posted": "Tin nhắn mới trong hồ sơ",
-  "case.link_set": "Nhân viên đánh dấu liên quan giữa hai hồ sơ",
-  "case.correction": "Khách gửi đính chính",
-  "owner.verified": "Ngân hàng đã xác minh chủ tài khoản",
-  "owner.contacted": "Nhân viên đã liên hệ chủ tài khoản",
-  "police_doc.received": "Đã nhận giấy tờ công an",
-  "case.opened_by_staff": "Nhân viên mở hồ sơ",
-  "case.assigned": "Đổi người phụ trách",
-  "case.priority_set": "Đổi mức ưu tiên",
-  "case.escalated": "Nhân viên báo trưởng nhóm",
-  "case.escalation_resolved": "Trưởng nhóm đã xử lý báo cáo",
-  "evidence.reviewed": "Nhân viên đã xem bằng chứng",
-  "evidence.uploaded": "Khách đã tải lên một tệp bằng chứng",
-  "evidence.deleted_by_customer": "Khách đã xoá một tệp bằng chứng",
-  "case.recovery_code_issued": "Khách tạo mã khôi phục",
-  "case.access_recovered": "Hồ sơ được mở lại trên trình duyệt khác",
+  "case.submitted": "Case sent to Kịp",
+  "case.accepted": "Simulated bank accepted the case",
+  "case.declined": "Simulated bank did not accept the case",
+  "case.info_requested": "Bank asked for more information",
+  "case.info_confirmed": "Bank received the extra information",
+  "case.interbank_request_recorded": "Staff recorded the request sent for support",
+  "case.response_recorded": "Staff recorded the receiving bank's response",
+  "case.closed": "Case closed",
+  "case.closed_early": "Case closed",
+  "case.withdrawn": "Customer withdrew the case",
+  "case.withdraw_requested": "Customer asked to withdraw the case",
+  "case.info_submitted": "Customer sent the extra information",
+  "message.posted": "New message on the case",
+  "case.link_set": "Staff linked two related cases",
+  "case.correction": "Customer sent a correction",
+  "owner.verified": "Bank verified the account holder",
+  "owner.contacted": "Staff contacted the account holder",
+  "police_doc.received": "Police document received",
+  "case.opened_by_staff": "Staff opened the case",
+  "case.assigned": "Owner changed",
+  "case.priority_set": "Priority changed",
+  "case.escalated": "Staff escalated to team lead",
+  "case.escalation_resolved": "Team lead resolved the escalation",
+  "evidence.reviewed": "Staff reviewed evidence",
+  "evidence.uploaded": "Customer uploaded an evidence file",
+  "evidence.deleted_by_customer": "Customer deleted an evidence file",
+  "case.recovery_code_issued": "Customer created a recovery code",
+  "case.access_recovered": "Case reopened in another browser",
 };

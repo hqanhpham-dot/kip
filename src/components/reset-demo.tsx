@@ -25,19 +25,19 @@ export function ResetDemo() {
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/");
     } catch {
-      setErr("Chưa đặt lại được. Kiểm tra mạng rồi thử lại.");
+      setErr("Could not reset. Check your connection and try again.");
       setBusy(false);
     }
   }
 
-  if (!ask) return <Button variant="secondary" onClick={() => setAsk(true)}>Đặt lại bản demo</Button>;
+  if (!ask) return <Button variant="secondary" onClick={() => setAsk(true)}>Reset the demo</Button>;
   return (
     <div role="group" aria-labelledby="reset-q" className="rounded-2xl bg-surface p-5 ring-1 ring-line-strong">
-      <p id="reset-q" className="font-medium">Bắt đầu lại từ đầu?</p>
-      <p className="mt-1 text-sm text-ink-body">Các hồ sơ bạn đã tạo trong demo sẽ không mở lại được từ máy này. Bạn sẽ có một ngân hàng mô phỏng mới với 5 hồ sơ mẫu.</p>
+      <p id="reset-q" className="font-medium">Start over from scratch?</p>
+      <p className="mt-1 text-sm text-ink-body">Cases you created in the demo will no longer open from this device. You will get a new simulated bank with 5 sample cases.</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button onClick={reset} disabled={busy}>{busy ? "Đang đặt lại…" : "Đặt lại"}</Button>
-        <Button variant="secondary" onClick={() => setAsk(false)} disabled={busy}>Thôi</Button>
+        <Button onClick={reset} disabled={busy}>{busy ? "Resetting…" : "Reset"}</Button>
+        <Button variant="secondary" onClick={() => setAsk(false)} disabled={busy}>Cancel</Button>
       </div>
       {err && <p role="alert" className="mt-3 text-sm font-medium text-danger-ink">{err}</p>}
     </div>

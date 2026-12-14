@@ -37,6 +37,6 @@ describe("ngày làm việc", () => {
   it("mốc khi chưa xác nhận luôn ghi rõ là tham khảo", () => {
     const ms = referenceMilestones("2026-12-07", DEADLINE_RULES_V1, []);
     expect(ms.map((m) => m.date)).toEqual(["2026-12-08", "2026-12-10"]);
-    for (const m of ms) expect(m.caveat).toMatch(/tham khảo.*chưa được xác nhận/);
+    for (const m of ms) expect(m.caveat).toMatch(/Reference.*not yet confirmed/);
   });
 });

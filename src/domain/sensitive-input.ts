@@ -5,7 +5,7 @@
  */
 
 /** Chuỗi 4–8 chữ số đứng riêng, có từ khoá OTP/mã/PIN/mật khẩu ở gần. */
-const KEYWORD = /(otp|mã\s*(xác\s*(nhận|thực)|otp)?|pin|mật\s*khẩu|password|pass)/iu;
+const KEYWORD = /(otp|code|verification|mã\s*(xác\s*(nhận|thực)|otp)?|pin|mật\s*khẩu|password|pass)/iu;
 const STANDALONE_DIGITS = /(?<![\d.,])\d{4,8}(?![\d.,])/gu;
 
 export interface SensitiveHit { kind: "otp_like"; value: string; index: number }
