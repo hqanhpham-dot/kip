@@ -19,10 +19,10 @@ Bản chạy: https://kip-navy.vercel.app (không cho máy tìm kiếm lập ch�
 
 **Nhân viên ngân hàng (mô phỏng)**
 1. `/nhan-vien`: hàng chờ theo "ai phải làm", tìm kiếm, lọc người phụ trách, ngưỡng chờ nội bộ.
-2. `/nhan-vien/[id]`: tổng quan → giao dịch (đủ trường Mẫu 01 chưa) → bằng chứng → hồ sơ liên quan cùng ngân hàng → trao đổi với khách → lịch sử → hành động. Nhận/trả hồ sơ, đổi ưu tiên kèm lý do, ghi chú nội bộ, chuyển trạng thái có hộp thoại xác nhận.
+2. `/nhan-vien/[id]`: tổng quan → giao dịch (đủ trường Mẫu 01 chưa) → bằng chứng → hồ sơ liên quan cùng ngân hàng → trao đổi với khách → lịch sử → hành động. Nhận/trả hồ sơ, đổi ưu tiên kèm lý do, báo trưởng nhóm kèm lý do, ghi chú nội bộ, chuyển trạng thái có hộp thoại xác nhận.
 3. `/nhan-vien/so-lieu`: số liệu tổng quan. `/nhan-vien/cai-dat`: vai (nhân viên, trưởng nhóm, quản trị) và ngưỡng chờ.
 
-Thử nhanh: trang chủ → "Thử bản demo trong 3 phút". Đổi vai bằng thanh dưới băng mô phỏng. Đặt lại demo ở `/ve-ban-demo`.
+Thử nhanh: trang chủ → "Thử bản demo trong 3 phút". Đổi vai ở cột trái (máy tính) hoặc thanh trên cùng (điện thoại) của màn nhân viên. Đặt lại demo ở `/ve-ban-demo`.
 
 ## Kiến trúc
 
@@ -33,7 +33,7 @@ Thử nhanh: trang chủ → "Thử bản demo trong 3 phút". Đổi vai bằng
 - Câu chữ cấm ("đã phong toả", "đã giữ tiền"…) bị chặn cả ở TS và SQL.
 - **Xoá dữ liệu 30 ngày**: cron Vercel gọi `/api/cron/purge` (cần `CRON_SECRET`) lúc 20:00 UTC mỗi ngày.
 
-Mã nguồn: `src/app` (trang), `src/components`, `src/domain` (luật nghiệp vụ thuần), `src/lib` (Supabase, định dạng, tóm tắt), `supabase/migrations` (13 migration), `e2e/` (Playwright).
+Mã nguồn: `src/app` (trang), `src/components`, `src/domain` (luật nghiệp vụ thuần), `src/lib` (Supabase, định dạng, tóm tắt), `supabase/migrations` (16 migration), `e2e/` (Playwright).
 
 ## Chạy trên máy
 
