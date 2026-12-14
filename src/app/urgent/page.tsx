@@ -152,7 +152,7 @@ export default function Khan() {
       <p className="mt-1 px-1 text-sm text-ink-muted">Less urgent than the call. Do it when you are ready.</p>
       <ol className={`${card} mt-3 overflow-hidden`}>
         {AFTER.map((s, i) => (
-          <li key={s.n} className={`flex gap-4 px-5 py-5 ${i > 0 ? "border-t border-surface" : ""}`}>
+          <li key={s.n} className={`flex gap-4 px-5 py-5 ${i > 0 ? "border-t border-line" : ""}`}>
             <IconDot size={40}><span className="text-base font-medium tabular-nums">{s.n}</span></IconDot>
             <div className="min-w-0">
               <h3 className="font-medium">{s.title}</h3>
@@ -170,7 +170,7 @@ export default function Khan() {
         <p className="mt-1 px-1 text-sm text-ink-muted">Tick items to remember what you have saved. Ticks stay on this device only.</p>
         <ul className={`${card} mt-3 overflow-hidden`}>
           {EVIDENCE.map((e, i) => (
-            <li key={e} className={i > 0 ? "border-t border-surface" : ""}>
+            <li key={e} className={i > 0 ? "border-t border-line" : ""}>
               <label className="flex min-h-14 cursor-pointer items-center gap-4 px-5 py-4 text-[15px] leading-snug">
                 <input type="checkbox" checked={checked[i]} onChange={() => toggle(i)} className="peer sr-only" />
                 <span className={`flex size-6 flex-none items-center justify-center rounded-full ring-2 transition peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-ink ${checked[i] ? "bg-primary-ink text-white ring-primary-ink" : "bg-surface ring-line-strong"}`}>
