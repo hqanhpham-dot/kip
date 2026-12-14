@@ -187,7 +187,7 @@ export default function KhaiBao() {
     } finally { setBusy(false); }
   }
 
-  if (!loaded) return <main className="mx-auto w-full max-w-md flex-1 px-5 pt-6" aria-busy="true"><div className="h-6 w-40 animate-pulse rounded bg-sunk" /><div className="mt-6 h-8 w-64 animate-pulse rounded bg-sunk" /><div className="mt-6 h-12 animate-pulse rounded bg-sunk" /><div className="mt-4 h-12 animate-pulse rounded bg-sunk" /></main>;
+  if (!loaded) return <main className="mx-auto min-h-[100svh] w-full max-w-md flex-1 px-5 pt-6" aria-busy="true"><div className="h-6 w-40 animate-pulse rounded bg-sunk" /><div className="mt-6 h-8 w-64 animate-pulse rounded bg-sunk" /><div className="mt-6 h-12 animate-pulse rounded bg-sunk" /><div className="mt-4 h-12 animate-pulse rounded bg-sunk" /></main>;
 
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-5 pb-16 pt-4">
