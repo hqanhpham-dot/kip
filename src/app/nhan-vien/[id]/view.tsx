@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useDemoSession } from "@/lib/demo-session";
 import { Button, ErrorBox, Loading, inputCls } from "@/components/ui";
 import { Badge, StaffShell } from "@/components/staff-shell";
-import { StatusTrack } from "@/components/status-pair";
+import { CaseMilestones } from "@/components/status-pair";
 import { EvidenceReview } from "@/components/evidence-upload";
 import { MessageThread } from "@/components/message-thread";
 import { RelatedCases } from "@/components/related-cases";
 import { useStaffMe } from "@/lib/staff-role";
 import { CHANNELS, EVENT_LABELS, INDICATOR_KINDS, OUTCOMES, PRIORITY_LABEL, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type IndicatorRow, type MessageRow, type NoteRow, type Priority, type TxRow } from "@/lib/case-types";
-import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow, infoRequestCount, infoRequestHistory, openEscalation, pendingCustomerAsk, suggestInfoItems } from "@/lib/staff";
-import { applyTransition, statusPair, TRANSITIONS, type TransitionId } from "@/domain/case-state";
+import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow, infoRequestCount, infoRequestHistory, nextAction, openEscalation, pendingCustomerAsk, queueOf, suggestInfoItems } from "@/lib/staff";
+import { applyTransition, TRANSITIONS, type TransitionId } from "@/domain/case-state";
 import { findBannedPhrases } from "@/domain/banned-phrases";
 import { referenceMilestones, type DeadlineRule } from "@/domain/business-days";
 import { formatDateTime, formatTime, formatVnd, groupAccount } from "@/lib/format";
@@ -121,7 +121,7 @@ export function View() {
 
   const comp = caseCompleteness(txs);
   const total = txs.reduce((s, t) => s + Number(t.amount_vnd), 0);
-  const pair = statusPair(c.state);
+  const next = nextAction(c, queueOf(c, events), events);
   const lastCustomerText = [...events].reverse().find((e) => e.visible_to_customer && e.customer_text)?.customer_text;
   const interbank = [...events].reverse().find((e) => e.event === "case.interbank_request_recorded");
   const dayT = interbank?.payload?.day_t as string | undefined;
@@ -222,19 +222,25 @@ export function View() {
   return (
     <StaffShell>
       <Link href="/nhan-vien" className="text-sm font-medium text-primary-ink">← Danh sách hồ sơ</Link>
+      <nav aria-label="Các phần của hồ sơ" className="sticky top-0 z-10 -mx-4 mt-2 flex gap-1 overflow-x-auto border-b border-line bg-[#f6f8f8] px-4 lg:-mx-8 lg:px-8">
+        {[["tong-quan", "1. Tổng quan"], ["doi-chieu", "2. Đối chiếu"], ["chung-cu", "3. Chứng cứ"], ["xu-ly", "4. Xử lý"]].map(([h, l]) => (
+          <a key={h} href={`#${h}`} className="flex min-h-11 items-center whitespace-nowrap px-2 text-sm font-medium text-ink-body hover:text-primary-ink">{l}</a>
+        ))}
+      </nav>
       <div className="mt-3 grid gap-8 xl:grid-cols-[1fr_300px]">
         <div className="min-w-0">
-          {/* 1. Tổng quan */}
-          <section>
+          {/* 1. Tổng quan: ai, bao nhiêu, đang ở đâu, việc tiếp theo */}
+          <section id="tong-quan" className="scroll-mt-14">
             <p className="text-sm text-ink-muted">{c.code} {c.is_sample ? "· hồ sơ mẫu" : "· hồ sơ bạn vừa khai"}</p>
             <h1 className="mt-1 text-xl font-semibold leading-snug">
               {c.contact_name ?? "Khách"} chuyển {formatVnd(total)} sau khi bị lừa ({SCAM_TYPES[c.scam_type ?? "other"]?.toLowerCase()}).
             </h1>
-            <StatusTrack compact state={c.state} everAccepted={events.some((e) => e.event === "case.accepted")} everProcessing={events.some((e) => e.event === "case.interbank_request_recorded")} />
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-[6px] bg-surface px-4 py-3 ring-1 ring-line"><p className="text-xs text-ink-muted">Kịp</p><p className="font-semibold">{pair.kip}</p></div>
-              <div className="rounded-[6px] bg-surface px-4 py-3 ring-1 ring-line"><p className="text-xs text-ink-muted">Ngân hàng A (mô phỏng)</p><p className="font-semibold">{pair.bank}</p></div>
+            <div className="mt-4 rounded-[6px] bg-primary-soft px-4 py-3 ring-1 ring-line">
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary-ink">Việc tiếp theo</p>
+              <p className="mt-0.5 font-semibold">{next}</p>
+              {next !== "—" && <a href="#xu-ly" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline underline-offset-2">Đến phần Xử lý</a>}
             </div>
+            <CaseMilestones compact state={c.state} events={events} bankName="Ngân hàng A" />
             {ask && ask.kind !== "message" && (
               <div role="note" className="mt-4 rounded-[6px] bg-caution-soft px-4 py-3 text-sm text-caution-ink ring-1 ring-line">
                 <p className="font-semibold">{ask.kind === "withdraw" ? "Khách yêu cầu rút hồ sơ" : "Khách gửi đính chính"} lúc {formatDateTime(ask.event.created_at)}</p>
@@ -316,9 +322,11 @@ export function View() {
             <p className="mt-3 text-sm leading-relaxed text-ink-body">{c.description}</p>
           </section>
 
-          {/* 2. Thông tin giao dịch */}
-          <section className="mt-8">
-            <h2 className="flex items-center gap-2 font-semibold">Thông tin giao dịch (trường Mẫu 01) <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge></h2>
+          {/* 2. Đối chiếu: trường Mẫu 01, dấu hiệu khách khai, hồ sơ liên quan */}
+          <div id="doi-chieu" className="mt-10 scroll-mt-14">
+          <h2 className="border-b border-line pb-2 text-lg font-semibold">2. Đối chiếu</h2>
+          <section className="mt-4">
+            <h3 className="flex items-center gap-2 font-semibold">Thông tin giao dịch (trường Mẫu 01) <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge></h3>
             {txs.map((t, i) => {
               const st = Object.fromEntries(form01ForRow(t).map((x) => [x.field, x.status]));
               const tag = (s: string) => <Badge tone={s === "complete" ? "ok" : s === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[s as keyof typeof COMPLETENESS_LABEL]}</Badge>;
@@ -344,7 +352,7 @@ export function View() {
 
           {/* Dấu hiệu khách khai */}
           <section className="mt-8">
-            <h2 className="font-semibold">Kẻ lừa đảo liên hệ qua</h2>
+            <h3 className="font-semibold">Kẻ lừa đảo liên hệ qua</h3>
             <p className="mt-1 text-xs text-ink-muted">Do khách tự khai, chưa được xác minh. Không dùng để kết luận một người hay tài khoản là lừa đảo.</p>
             {inds.length === 0 ? <p className="mt-2 text-sm text-ink-muted">Khách không khai.</p> : (
               <table className="mt-2 w-full text-left text-sm"><tbody>{inds.map((x) => (
@@ -355,45 +363,25 @@ export function View() {
 
           {/* Hồ sơ có thể liên quan */}
           <section className="mt-8">
-            <h2 className="font-semibold">Hồ sơ có thể liên quan trong ngân hàng này</h2>
+            <h3 className="font-semibold">Hồ sơ có thể liên quan trong ngân hàng này</h3>
             <RelatedCases caseId={c.id} />
           </section>
+          </div>
 
-          {/* 3. Bằng chứng */}
-          <section className="mt-8"><h2 className="font-semibold">Bằng chứng</h2><EvidenceReview caseId={c.id} /></section>
-
-          {/* Trao đổi với khách */}
-          <section className="mt-8">
-            <h2 className="font-semibold">Trao đổi với khách</h2>
-            <MessageThread caseId={c.id} viewer="staff" canPost={!["closed", "declined_by_bank"].includes(c.state)}
-              accepted={c.state !== "submitted_to_kip"} onPosted={load}
-              itemLabel={(reqId, i) => {
-                const p = events.find((e) => e.id === reqId)?.payload;
-                return Array.isArray(p?.item_list) ? (p.item_list as string[])[i] : typeof p?.items === "string" ? p.items : undefined;
-              }} />
+          {/* 3. Chứng cứ */}
+          <section id="chung-cu" className="mt-10 scroll-mt-14">
+            <h2 className="border-b border-line pb-2 text-lg font-semibold">3. Chứng cứ</h2>
+            <p className="mt-2 text-xs text-ink-muted">Tệp khách tải lên. Đánh dấu đã xem để khách biết ngân hàng đã nhận.</p>
+            <EvidenceReview caseId={c.id} />
           </section>
 
-          {/* 4. Lịch sử xử lý */}
-          <section className="mt-8">
-            <h2 className="font-semibold">Lịch sử xử lý</h2>
-            <table className="mt-2 w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-ink-muted"><tr className="border-b border-line"><th className="py-2 pr-3">Lúc</th><th className="py-2 pr-3">Sự kiện</th><th className="py-2 pr-3">Ai</th><th className="py-2">Loại</th></tr></thead>
-              <tbody>{events.map((e) => (
-                <tr key={e.id} className="border-b border-line align-top">
-                  <td className="whitespace-nowrap py-2 pr-3 tabular-nums">{formatDateTime(e.created_at)}</td>
-                  <td className="py-2 pr-3">{e.event === "message.posted" ? (e.payload?.author_kind === "customer" ? "Khách nhắn tin" : "Nhân viên nhắn khách") : (EVENT_LABELS[e.event] ?? e.event)}{e.customer_text && <div className="text-xs text-ink-muted">Khách đọc: {e.customer_text}</div>}</td>
-                  <td className="py-2 pr-3">{e.actor_kind === "bank_staff" ? "Nhân viên" : e.actor_kind === "customer" ? "Khách" : "Hệ thống"}</td>
-                  <td className="py-2">{e.transition_id ? <Badge tone="neutral">Đổi trạng thái {e.transition_id}</Badge> : <Badge tone="lookup">Chỉ ghi nhận</Badge>}{e.manual_record && <div className="mt-1 text-xs text-ink-muted">ghi nhận thủ công</div>}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-            <p className="mt-2 text-xs text-ink-muted">Nhật ký không sửa, không xoá được.</p>
-          </section>
-
-          {/* 5. Hành động tiếp theo */}
-          <section id="xu-ly" className="mt-8 rounded-[6px] bg-sunk px-4 py-4">
-            <h2 className="font-semibold">Hành động tiếp theo</h2>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">Đổi trạng thái hồ sơ</p>
+          {/* 4. Xử lý: ba loại thao tác tách bạch */}
+          <div id="xu-ly" className="mt-10 scroll-mt-14">
+            <h2 className="border-b border-line pb-2 text-lg font-semibold">4. Xử lý</h2>
+            <p className="mt-2 text-sm text-ink-body">Ba loại thao tác, khách thấy khác nhau. Việc nội bộ (nhận hồ sơ, ưu tiên, báo trưởng nhóm, ghi chú) khách không thấy.</p>
+            <section aria-labelledby="xl-a" className="mt-4 rounded-[6px] bg-sunk px-4 py-4">
+              <h3 id="xl-a" className="font-semibold">Cập nhật trạng thái</h3>
+              <p className="mt-1 text-xs text-ink-muted">Chuyển hồ sơ sang bước khác. Khách thấy trạng thái mới và câu bạn duyệt trong dòng thời gian.</p>
             {allowed.length === 0 ? <p className="mt-1 text-sm text-ink-muted">Không còn bước nào. Hồ sơ đã kết thúc.</p> : (
               <div className="mt-2 flex flex-wrap gap-2">
                 {allowed.map((t) => (
@@ -402,12 +390,44 @@ export function View() {
                 ))}
               </div>
             )}
-            <p className="mt-5 text-xs font-semibold uppercase tracking-wide text-ink-muted">Chỉ ghi nhận, không đổi trạng thái</p>
+            </section>
+            <section aria-labelledby="xl-b" className="mt-3 rounded-[6px] bg-sunk px-4 py-4">
+              <h3 id="xl-b" className="font-semibold">Ghi nhận sự kiện</h3>
+              <p className="mt-1 text-xs text-ink-muted">Không đổi trạng thái. Khách thấy một dòng ghi nhận trong dòng thời gian.</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {needsOwner && <Button variant="secondary" onClick={() => record("owner.contacted")}>Đã liên hệ chủ tài khoản</Button>}
               {RECORD_ONLY.map((r) => <Button key={r.event} variant="secondary" disabled={!["accepted_by_bank", "interbank_request_recorded", "response_recorded", "info_requested", "submitted_to_kip"].includes(c.state)} onClick={() => record(r.event)}>{r.label}</Button>)}
             </div>
+            </section>
+            <section aria-labelledby="xl-c" className="mt-3 rounded-[6px] bg-surface px-4 py-4 ring-1 ring-line">
+              <h3 id="xl-c" className="font-semibold">Nhắn khách</h3>
+              <p className="mt-1 text-xs text-ink-muted">Tin nhắn trong hồ sơ. Bản demo không gửi email hay SMS: khách đọc khi mở trang hồ sơ.</p>
+            <MessageThread caseId={c.id} viewer="staff" canPost={!["closed", "declined_by_bank"].includes(c.state)}
+              accepted={c.state !== "submitted_to_kip"} onPosted={load}
+              itemLabel={(reqId, i) => {
+                const p = events.find((e) => e.id === reqId)?.payload;
+                return Array.isArray(p?.item_list) ? (p.item_list as string[])[i] : typeof p?.items === "string" ? p.items : undefined;
+              }} />
+            </section>
+          <section className="mt-6">
+            <h3 className="font-semibold">Nhật ký hồ sơ</h3>
+            <div className="mt-2 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-ink-muted"><tr className="border-b border-line"><th className="py-2 pr-3">Lúc</th><th className="py-2 pr-3">Sự kiện</th><th className="py-2 pr-3">Ai</th><th className="py-2">Loại</th></tr></thead>
+              <tbody>{events.map((e) => (
+                <tr key={e.id} className="border-b border-line align-top">
+                  <td className="whitespace-nowrap py-2 pr-3 tabular-nums">{formatDateTime(e.created_at)}</td>
+                  <td className="py-2 pr-3">{e.event === "message.posted" ? (e.payload?.author_kind === "customer" ? "Khách nhắn tin" : "Nhân viên nhắn khách") : (EVENT_LABELS[e.event] ?? e.event)}{e.customer_text && <div className="text-xs text-ink-muted">Khách đọc: {e.customer_text}</div>}</td>
+                  <td className="py-2 pr-3">{e.actor_kind === "bank_staff" ? "Nhân viên" : e.actor_kind === "customer" ? "Khách" : "Hệ thống"}</td>
+                  <td className="py-2">{e.transition_id ? <Badge tone="neutral">Trạng thái {e.transition_id}</Badge> : e.event === "message.posted" ? <Badge tone="ok">Tin nhắn</Badge> : e.visible_to_customer ? <Badge tone="lookup">Ghi nhận</Badge> : <Badge tone="neutral">Nội bộ</Badge>}{e.manual_record && <div className="mt-1 text-xs text-ink-muted">ghi nhận thủ công</div>}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+            </div>
+            <p className="mt-2 text-xs text-ink-muted">Nhật ký không sửa, không xoá được. Trạng thái: hồ sơ sang bước mới. Ghi nhận: khách thấy một dòng, trạng thái không đổi. Tin nhắn: trao đổi trong hồ sơ. Nội bộ: khách không thấy.</p>
           </section>
+
+          </div>
         </div>
 
         <aside className="space-y-5 xl:sticky xl:top-4 xl:self-start">
@@ -524,8 +544,9 @@ export function View() {
               </>
             )}
             <div className="mt-5 rounded-[6px] bg-sunk px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Khách sẽ đọc</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Khách sẽ thấy trong trang hồ sơ</p>
               <p className="mt-1 text-sm">{preview || "—"}</p>
+              <p className="mt-1 text-xs text-ink-muted">Đây là cập nhật trạng thái kèm một dòng trong dòng thời gian của khách. Bản demo không gửi email hay SMS.</p>
               {banned.length > 0 && <p className="mt-2 text-sm font-medium text-danger-ink">Có cụm từ không được dùng: &ldquo;{banned[0].match}&rdquo;</p>}
             </div>
             {dlgErr && <p role="alert" className="mt-3 text-sm font-medium text-danger-ink">{dlgErr}</p>}

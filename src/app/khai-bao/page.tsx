@@ -9,9 +9,9 @@ import { TRANSITIONS } from "@/domain/case-state";
 import { CHANNELS, INDICATOR_KINDS, SCAM_TYPES, RELATIONS } from "@/lib/case-types";
 import { formatVnd, groupAccount } from "@/lib/format";
 import { getDemoSession } from "@/lib/demo-session";
-import { clearDraft, emptyDraft, emptyTx, loadDraft, parseAmount, sampleDraft, saveDraft, type DraftForm, type TxForm } from "./draft";
+import { CALLED_KEY, clearDraft, emptyDraft, emptyTx, loadDraft, parseAmount, sampleDraft, saveDraft, type DraftForm, type TxForm } from "./draft";
 
-type Step = 1 | 2 | 3 | 4 | 5 | 6;
+type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 const PLACEHOLDER = { txs: [], indicators: [], description: "", email: "", updatedAt: 0 } as unknown as DraftForm;
 type Errors = Record<string, string>;
 
@@ -53,6 +53,8 @@ export default function KhaiBao() {
   const [code, setCode] = useState("");
   const [codeState, setCodeState] = useState<"typing" | "wrong" | "expired" | "locked">("typing");
   const [isSample, setIsSample] = useState(false);
+  // Giờ mã được gửi thật (lấy lúc máy chủ trả về thành công), để ghi rõ hạn 10 phút.
+  const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
 
   useEffect(() => {
     // Đọc nháp đã lưu trên thiết bị sau khi mount (localStorage và giờ hiện tại không có lúc dựng sẵn trang).
@@ -62,7 +64,9 @@ export default function KhaiBao() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDraft(sampleDraft()); setIsSample(true);
     } else {
-      setDraft(existing ?? emptyDraft());
+      const fresh = emptyDraft();
+      try { if (localStorage.getItem(CALLED_KEY)) fresh.bankCalled = "yes"; } catch { /* bỏ qua */ }
+      setDraft(existing ?? fresh);
     }
   }, []);
   useEffect(() => { if (loaded) saveDraft(d); }, [d, loaded]);
@@ -86,13 +90,18 @@ export default function KhaiBao() {
     const e: Errors = {};
     if (!d.scamType) e.scam = "Chọn một nhóm gần nhất. Không chắc thì chọn “Khác”.";
     if (d.description.trim().length < 10) e.desc = "Kể ngắn gọn chuyện gì đã xảy ra (ít nhất 10 ký tự).";
+    setErrors(e);
+    if (Object.keys(e).length === 0) go(4);
+  }
+  function nextWho() {
+    const e: Errors = {};
     if (d.filedBy === "on_behalf") {
       if (d.ownerName.trim().length < 2) e.owner = "Nhập tên chủ tài khoản.";
       if (!d.relation) e.relation = "Chọn quan hệ của bạn với chủ tài khoản.";
     }
     if (d.bankCalled === "yes" && d.callRef.trim() && !callRefOk(d.callRef)) e.callref = "Mã chỉ gồm chữ, số, dấu chấm, gạch, tối đa 40 ký tự.";
     setErrors(e);
-    if (Object.keys(e).length === 0) go(4);
+    if (Object.keys(e).length === 0) go(5);
   }
 
   async function sendCode() {
@@ -143,8 +152,8 @@ export default function KhaiBao() {
       const { error: codeErr } = await sb.rpc("request_email_code", { p_email: d.email.trim() });
       if (codeErr) throw codeErr;
       up({ caseId, submitKey: d.submitKey ?? crypto.randomUUID() });
-      setCode(""); setCodeState("typing");
-      go(6);
+      setCode(""); setCodeState("typing"); setCodeSentAt(Date.now());
+      go(7);
     } catch (err) {
       const msg = (err as { message?: string }).message ?? "";
       setServerError(msg.includes("too_many_requests")
@@ -180,7 +189,7 @@ export default function KhaiBao() {
       const { sb } = await getDemoSession();
       const { error } = await sb.rpc("request_email_code", { p_email: d.email.trim() });
       if (error) throw error;
-      setCode(""); setCodeState("typing");
+      setCode(""); setCodeState("typing"); setCodeSentAt(Date.now());
     } catch (err) {
       setServerError(((err as { message?: string }).message ?? "").includes("too_many_requests")
         ? "Bạn đã xin mã quá 5 lần trong một giờ. Hãy thử lại sau." : "Chưa gửi lại được mã. Thử lại sau.");
@@ -194,7 +203,7 @@ export default function KhaiBao() {
       {step === 1 && (
         <section aria-labelledby="h1">
           <Back href="/khan">Hướng dẫn khẩn</Back>
-          <div className="mt-2"><Steps at={1} total={5} /></div>
+          <div className="mt-2"><Steps at={1} total={6} /></div>
           <h1 id="h1" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Bạn đã chuyển tiền thế nào?</h1>
           <p className="mt-2 text-ink-body">Mở lịch sử giao dịch trong app ngân hàng để chép cho đúng. Không nhớ mục nào thì chọn &ldquo;Chưa biết&rdquo;.</p>
           {isSample
@@ -262,7 +271,7 @@ export default function KhaiBao() {
       {step === 2 && (
         <section aria-labelledby="h2r">
           <button type="button" onClick={() => go(1)} className="min-h-11 text-sm font-medium text-primary-ink">← Giao dịch</button>
-          <div className="mt-2"><Steps at={2} total={5} /></div>
+          <div className="mt-2"><Steps at={2} total={6} /></div>
           <h1 id="h2r" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Tiền đã chuyển tới đâu?</h1>
           <p className="mt-2 text-ink-body">Đây là thông tin quan trọng nhất với ngân hàng. Có ảnh biên lai thì tài khoản nhận có thể để &ldquo;Chưa biết&rdquo;.</p>
           {d.txs.map((t, i) => (
@@ -301,7 +310,7 @@ export default function KhaiBao() {
       {step === 3 && (
         <section aria-labelledby="h2">
           <button type="button" onClick={() => go(2)} className="min-h-11 text-sm font-medium text-primary-ink">← Tài khoản nhận tiền</button>
-          <div className="mt-2"><Steps at={3} total={5} /></div>
+          <div className="mt-2"><Steps at={3} total={6} /></div>
           <h1 id="h2" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Chuyện gì đã xảy ra?</h1>
           <Field id="scam" label="Gần nhất với" hint="Giúp nhân viên hiểu nhanh loại vụ việc. Không chắc thì chọn “Khác”." error={errors.scam}>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Nhóm thủ đoạn">
@@ -344,6 +353,16 @@ export default function KhaiBao() {
                 onClick={() => up({ indicators: [...d.indicators, { kind: d.indicators[d.indicators.length - 1].kind, value: "" }] })}>+ Thêm một dòng nữa</button>
             )}
           </Field>
+          <Button className="mt-8 w-full" onClick={next2}>Tiếp: bạn và ngân hàng</Button>
+        </section>
+      )}
+
+      {step === 4 && (
+        <section aria-labelledby="h2b">
+          <button type="button" onClick={() => go(3)} className="min-h-11 text-sm font-medium text-primary-ink">← Chuyện gì đã xảy ra</button>
+          <div className="mt-2"><Steps at={4} total={6} /></div>
+          <h1 id="h2b" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Bạn và ngân hàng</h1>
+          <p className="mt-2 text-ink-body">Ba câu ngắn để nhân viên biết bạn đã báo những đâu.</p>
           <Field id="filed" label="Bạn khai cho ai?" hint="Nếu khai hộ, ngân hàng sẽ cần liên hệ chủ tài khoản.">
             <div className="flex flex-wrap gap-2">
               <Chip on={d.filedBy === "self"} onClick={() => up({ filedBy: "self" })}>Cho chính tôi</Chip>
@@ -379,14 +398,14 @@ export default function KhaiBao() {
               {([["yes", "Rồi"], ["no", "Chưa"], ["unknown", "Không chắc"]] as const).map(([k, v]) => <Chip key={k} on={d.reportedToPolice === k} onClick={() => up({ reportedToPolice: k })}>{v}</Chip>)}
             </div>
           </Field>
-          <Button className="mt-8 w-full" onClick={next2}>Xem lại thông tin</Button>
+          <Button className="mt-8 w-full" onClick={nextWho}>Xem lại thông tin</Button>
         </section>
       )}
 
-      {step === 4 && (
+      {step === 5 && (
         <section aria-labelledby="h3">
-          <button type="button" onClick={() => go(3)} className="min-h-11 text-sm font-medium text-primary-ink">← Chuyện gì đã xảy ra</button>
-          <div className="mt-2"><Steps at={4} total={5} /></div>
+          <button type="button" onClick={() => go(4)} className="min-h-11 text-sm font-medium text-primary-ink">← Bạn và ngân hàng</button>
+          <div className="mt-2"><Steps at={5} total={6} /></div>
           <h1 id="h3" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Thông tin đã đủ để gọi</h1>
           <p className="mt-2 text-ink-body">Đọc thẻ này khi gọi tổng đài ngân hàng.</p>
           <div className="relative mt-5 rounded-[28px] bg-container px-5 py-5">
@@ -412,16 +431,17 @@ export default function KhaiBao() {
             )}
           </div>
           <p className="mt-4 text-sm text-ink-muted">Thẻ này chưa được gửi đi đâu cho tới khi bạn bấm gửi.</p>
-          <Button className="mt-6 w-full" onClick={() => go(5)}>Gửi lên Kịp cho ngân hàng xem</Button>
+          <Button className="mt-6 w-full" onClick={() => go(6)}>Gửi lên Kịp cho ngân hàng xem</Button>
           <Link href="/khan" className="mt-3 flex min-h-12 items-center justify-center text-sm font-medium text-primary-ink">Chỉ dùng thẻ này, chưa gửi</Link>
         </section>
       )}
 
-      {step === 5 && (
+      {step === 6 && (
         <section aria-labelledby="h4">
-          <button type="button" onClick={() => go(4)} className="min-h-11 text-sm font-medium text-primary-ink">← Thẻ tóm tắt</button>
-          <div className="mt-2"><Steps at={5} total={5} /></div>
-          <h1 id="h4" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Email để nhận cập nhật</h1>
+          <button type="button" onClick={() => go(5)} className="min-h-11 text-sm font-medium text-primary-ink">← Thẻ tóm tắt</button>
+          <div className="mt-2"><Steps at={6} total={6} /></div>
+          <h1 id="h4" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Xác minh email rồi gửi hồ sơ</h1>
+          <SendSteps at={1} />
           <Field id="name" label="Tên của bạn" hint="Để nhân viên biết gọi bạn thế nào khi liên hệ." error={errors.name}>
             <input id="name" autoComplete="name" className={inputCls(errors.name ? "error" : "default")} value={d.contactName} onChange={(e) => up({ contactName: e.target.value })} />
           </Field>
@@ -452,11 +472,13 @@ export default function KhaiBao() {
         </section>
       )}
 
-      {step === 6 && (
+      {step === 7 && (
         <section aria-labelledby="h5">
-          <button type="button" onClick={() => go(5)} className="min-h-11 text-sm font-medium text-primary-ink">← Đổi email</button>
+          <button type="button" onClick={() => go(6)} className="min-h-11 text-sm font-medium text-primary-ink">← Đổi email</button>
+          <div className="mt-2"><Steps at={6} total={6} /></div>
           <h1 id="h5" className="mt-4 text-[26px] font-medium leading-[1.25] tracking-tight">Nhập mã 6 số</h1>
-          <p className="mt-2 text-ink-body">Mã đã gửi tới <b>{d.email}</b>. Bản demo: mở <Link href="/hop-thu" target="_blank" className="font-medium text-primary-ink underline">hộp thư mô phỏng</Link> để xem mã.</p>
+          <SendSteps at={2} sentAt={codeSentAt} />
+          <p className="mt-4 text-ink-body">Mã đã gửi tới <b>{d.email}</b>. Bản demo: mở <Link href="/hop-thu" target="_blank" className="font-medium text-primary-ink underline">hộp thư mô phỏng</Link> để xem mã.</p>
           <label htmlFor="code" className="sr-only">Mã 6 số</label>
           <input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
             onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setCodeState("typing"); }}
@@ -471,5 +493,30 @@ export default function KhaiBao() {
         </section>
       )}
     </main>
+  );
+}
+
+const hhmm = (t: number) => new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" }).format(new Date(t));
+
+/** Ba việc thật khi gửi hồ sơ, theo đúng thứ tự máy chủ làm. Mốc chỉ đánh dấu xong khi việc đó đã xảy ra. */
+function SendSteps({ at, sentAt }: { at: 1 | 2; sentAt?: number | null }) {
+  const rows = [
+    { label: "Kịp gửi mã 6 số tới email của bạn", note: at === 2 && sentAt ? `Đã gửi lúc ${hhmm(sentAt)}, dùng được tới ${hhmm(sentAt + 10 * 60_000)}` : "Mã dùng được trong 10 phút" },
+    { label: "Bạn nhập mã để xác minh email", note: "Chỉ xác nhận bạn dùng được email này, không phải xác minh danh tính" },
+    { label: "Hồ sơ được gửi lên Kịp, ngân hàng thấy hồ sơ", note: "Trước bước này, hồ sơ chưa được gửi đi đâu" },
+  ];
+  return (
+    <ol aria-label="Các bước gửi hồ sơ" className="mt-4 space-y-2 rounded-[20px] bg-container px-4 py-3">
+      {rows.map((r, i) => {
+        const done = i < at - 1;
+        const current = i === at - 1;
+        return (
+          <li key={r.label} aria-current={current ? "step" : undefined} className="flex gap-3">
+            <span aria-hidden="true" className={`mt-0.5 flex size-6 flex-none items-center justify-center rounded-full text-xs font-medium ${done ? "bg-primary-ink text-white" : current ? "bg-primary text-on-primary" : "bg-surface text-ink-muted ring-1 ring-line-strong"}`}>{done ? "✓" : i + 1}</span>
+            <span className="min-w-0 text-sm"><span className={`block ${current ? "font-medium text-ink" : done ? "text-ink" : "text-ink-muted"}`}>{r.label}</span><span className="block text-ink-muted">{r.note}</span></span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

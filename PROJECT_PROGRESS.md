@@ -8,6 +8,7 @@
 
 - PM review vòng 2 (2026-12-14, `docs/pm-review-2026-12-14.md`): yêu cầu rút và đính chính của khách vào hàng chờ; T9 mở từ S6, S7; hộp thoại hỏi thêm có lịch sử và gợi ý từ Mẫu 01; thẻ "nói gì khi gọi" và mã tiếp nhận cuộc gọi; nút "Tôi không có"; việc tiếp theo theo ngữ cảnh; sửa KPI đủ ngay lần đầu và thêm cột "đang ở bước này"; migration 015.
 - Báo trưởng nhóm (2026-12-14, migration 016): nhân viên báo kèm lý do, hàng chờ có bộ lọc và xếp trước, chỉ trưởng nhóm ghi nhận đã xử lý; việc nội bộ (nhận hồ sơ, đổi ưu tiên, báo trưởng nhóm) không còn xoá cờ "khách đang chờ trả lời".
+- Rà soát UX vai BA/PO (2026-12-14): trang khẩn cấp có thứ tự 3 việc và nút "Tôi đã gọi xong" (lưu trên máy, điền sẵn vào form); form khai báo tách thành 6 bước nhỏ ("Bạn và ngân hàng" riêng); bước xác minh email ghi rõ 3 việc thật kèm giờ gửi mã và hạn 10 phút; trang hồ sơ thay thanh tiến độ bằng các mốc có giờ lấy từ nhật ký; màn nhân viên: việc tiếp theo ngay sau mã hồ sơ, chi tiết chia Tổng quan, Đối chiếu, Chứng cứ, Xử lý; phần Xử lý tách Cập nhật trạng thái, Ghi nhận sự kiện, Nhắn khách; nhật ký ghi loại Trạng thái, Ghi nhận, Tin nhắn, Nội bộ.
 
 ## Quyết định
 - Đặt lại demo = thoát phiên ẩn danh và xoá nháp trên máy. Không cần migration. Dữ liệu phiên cũ bị xoá theo lịch 30 ngày.
@@ -21,7 +22,7 @@
 - SEO của Lighthouse thấp có chủ ý: trang chặn lập chỉ mục.
 
 ## Kiểm tra gần nhất (2026-12-14)
-- Unit 124, DB 75, E2E 12 (390px và 1280px), axe 0 lỗi trên 10 trang.
+- Unit 128, DB 75, E2E 14 (390px và 1280px), axe 0 lỗi trên 10 trang.
 - Lighthouse cục bộ (mô phỏng điện thoại): accessibility 100 trên mọi trang đo; performance 79 đến 94.
 - Màn nhân viên trên điện thoại có ô đổi vai; trang khai báo giữ chỗ khi tải để chân trang không nhảy.
 
