@@ -14,15 +14,25 @@ export function validateEvidence(file: { type: string; size: number }, count: nu
   return null;
 }
 
+/** Đầu tệp phải khớp loại khai báo (JPEG FF D8 FF, PNG 89 50 4E 47, PDF %PDF). Không thay kiểm tra ở server. */
+export function magicMatches(type: string, head: Uint8Array): boolean {
+  const starts = (sig: number[]) => sig.every((b, i) => head[i] === b);
+  if (type === "image/jpeg") return starts([0xff, 0xd8, 0xff]);
+  if (type === "image/png") return starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (type === "application/pdf") return starts([0x25, 0x50, 0x44, 0x46]);
+  return false;
+}
+
 /** Tải một tệp lên kho riêng và ghi dòng bằng chứng. Trả về câu lỗi cho khách, hoặc null khi xong. */
 export async function uploadEvidence(caseId: string, file: File, kind: string, messageId: number | null = null): Promise<string | null> {
   const { sb, userId } = await getDemoSession();
   const { count } = await sb.from("evidence").select("id", { count: "exact", head: true }).eq("case_id", caseId);
   const v = validateEvidence(file, count ?? 0);
   if (v) return v;
+  if (!magicMatches(file.type, new Uint8Array(await file.slice(0, 8).arrayBuffer()))) return "Tệp không đúng định dạng ảnh JPG, PNG hoặc PDF.";
   const path = `${caseId}/${crypto.randomUUID()}.${TYPES[file.type]}`;
   const up = await sb.storage.from("evidence").upload(path, file, { contentType: file.type, upsert: false });
-  if (up.error) return "Chưa tải được tệp. Thử lại sau.";
+  if (up.error) return /row-level security|403|Unauthorized/i.test(up.error.message) ? "Hồ sơ đã đủ 5 tệp hoặc chưa tải thêm được." : "Chưa tải được tệp. Thử lại sau.";
   const ins = await sb.from("evidence").insert({ case_id: caseId, storage_path: path, mime_type: file.type, size_bytes: file.size, uploaded_by: userId, kind, message_id: messageId });
   if (ins.error) { await sb.storage.from("evidence").remove([path]); return "Chưa tải được tệp. Thử lại sau."; }
   return null;

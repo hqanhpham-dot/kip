@@ -251,7 +251,7 @@ export default function KhaiBao() {
             <button type="button" className="mt-4 min-h-11 text-sm font-medium text-primary-ink" onClick={() => up({ txs: [...d.txs, emptyTx()] })}>+ Thêm giao dịch khác</button>
           )}
           <Button className="mt-6 w-full" onClick={next1}>Tiếp: tiền đã chuyển tới đâu</Button>
-          <p className="mt-4 text-center text-sm text-ink-muted">Nháp tự lưu trên máy này 24 giờ. <button type="button" className={"inline-flex min-h-11 items-center font-medium text-primary-ink underline"} onClick={() => { clearDraft(); setD(emptyDraft()); }}>Xoá nháp</button></p>
+          <p className="mt-4 text-center text-sm text-ink-muted">Nháp tự lưu trên máy này 24 giờ, không gồm tên và email. <button type="button" className={"inline-flex min-h-11 items-center font-medium text-primary-ink underline"} onClick={() => { clearDraft(); setD(emptyDraft()); }}>Xoá nháp</button></p>
         </section>
       )}
 
@@ -424,7 +424,7 @@ export default function KhaiBao() {
               <Chip on={d.sharedDevice === "yes"} onClick={() => up({ sharedDevice: "yes" })}>Máy dùng chung</Chip>
             </div>
           </Field>
-          {d.sharedDevice === "yes" && <Note tone="info">Sau khi gửi, nháp trên máy này sẽ được xoá.</Note>}
+          {d.sharedDevice === "yes" && <Note tone="info">Trên máy dùng chung, Kịp không lưu nháp xuống máy và đã xoá nháp cũ. Nếu tải lại trang, bạn sẽ phải nhập lại.</Note>}
           <label className="mt-6 flex items-start gap-3 text-[15px] leading-relaxed">
             <input type="checkbox" className="mt-1 size-5 accent-[var(--primary-ink)]" checked={d.commitment} onChange={(e) => up({ commitment: e.target.checked })} />
             <span>Tôi cam kết thông tin trên là đúng theo hiểu biết của tôi.</span>

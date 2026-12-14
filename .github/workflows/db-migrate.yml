@@ -1,19 +1,31 @@
 name: Database migrate
 
-# Chạy tay: Actions → Database migrate → Run workflow.
-# Cần secret SUPABASE_DB_URL (Supabase → Connect → Session pooler), đặt trong
-# Settings → Secrets and variables → Actions. Secret không bao giờ nằm trong code.
+# Chạy tay: Actions → Database migrate → Run workflow (chọn nhánh main).
+# Secret SUPABASE_DB_URL (Supabase → Connect → Session pooler) nên đặt trong
+# Settings → Environments → production → Environment secrets (không đặt ở mức repo),
+# và bật "Required reviewers" + "Deployment branches: main" cho environment đó.
+# Như vậy chỉ job này, chạy từ main và được người duyệt, mới đọc được chuỗi kết nối.
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
 jobs:
   migrate:
+    # Không chạy từ nhánh khác main, kể cả khi ai đó bấm Run workflow trên nhánh của họ.
+    if: github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
       - name: Áp migration
         env:

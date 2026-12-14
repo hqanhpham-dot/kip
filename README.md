@@ -33,7 +33,7 @@ Thử nhanh: trang chủ → "Thử bản demo trong 3 phút". Đổi vai bằng
 - Câu chữ cấm ("đã phong toả", "đã giữ tiền"…) bị chặn cả ở TS và SQL.
 - **Xoá dữ liệu 30 ngày**: cron Vercel gọi `/api/cron/purge` (cần `CRON_SECRET`) lúc 20:00 UTC mỗi ngày.
 
-Mã nguồn: `src/app` (trang), `src/components`, `src/domain` (luật nghiệp vụ thuần), `src/lib` (Supabase, định dạng, tóm tắt), `supabase/migrations` (11 migration), `e2e/` (Playwright).
+Mã nguồn: `src/app` (trang), `src/components`, `src/domain` (luật nghiệp vụ thuần), `src/lib` (Supabase, định dạng, tóm tắt), `supabase/migrations` (13 migration), `e2e/` (Playwright).
 
 ## Chạy trên máy
 
@@ -78,6 +78,15 @@ E2E chạy trên màn 390px và 1280px: khai hồ sơ, mã 6 số, tải bằng 
 2. Tạo dự án Vercel từ repo, đặt các biến ở bảng trên cho Production. Vercel tự build nhánh `main`.
 3. Tuỳ chọn captcha: đặt `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, triển khai lại, **sau đó** bật Turnstile trong Supabase Auth → Attack Protection với Secret Key. Làm ngược thứ tự sẽ chặn mọi phiên mới.
 4. Kiểm tra: `/api/health` trả ok; `/api/cron/purge` không có khoá trả 401.
+
+## Bảo mật
+
+- RLS bật trên mọi bảng; anon (chưa đăng nhập) chỉ đọc bảng tra cứu `transition_defs`. Không cấp TRUNCATE/REFERENCES/TRIGGER cho anon, authenticated (migration 012, có test `supabase/tests/privileges.test.ts`).
+- Hàm SECURITY DEFINER đều cố định `search_path` với `pg_temp` đứng cuối và không cho anon gọi.
+- Tệp bằng chứng: JPG/PNG/PDF, ≤10 MB (giới hạn của bucket), tối đa 5 tệp mỗi hồ sơ ở cả bảng `evidence` lẫn kho tệp (migration 012, 013); trình duyệt kiểm thêm đầu tệp.
+- CSP chỉ mở Supabase của dự án và Cloudflare Turnstile (`src/lib/csp.ts`). `script-src` còn `'unsafe-inline'` vì Next.js chèn script khởi động; bỏ được cần nonce và dựng trang động.
+- Nháp trên máy không chứa tên, email; chọn "Máy dùng chung" thì không lưu nháp; nháp hỏng hoặc quá 24 giờ bị xoá khi mở bất kỳ trang nào.
+- CI ghim Actions theo commit SHA. Workflow `Database migrate` chỉ chạy từ `main` trong environment `production`: đặt secret `SUPABASE_DB_URL` ở environment đó và bật người duyệt.
 
 ## Giới hạn đã biết
 
