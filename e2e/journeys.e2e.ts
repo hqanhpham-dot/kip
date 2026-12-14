@@ -19,7 +19,7 @@ async function noHorizontalScroll(page: Page) {
   expect(over, "trang không được tràn ngang").toBeLessThanOrEqual(1);
 }
 
-async function fileCase(page: Page, account: string): Promise<string> {
+async function fileCase(page: Page, account: string, callRef?: string): Promise<string> {
   await page.goto("/khai-bao");
   await page.getByLabel("Số tiền").fill("7000000");
   await page.getByRole("button", { name: "Ví điện tử" }).click();
@@ -34,6 +34,10 @@ async function fileCase(page: Page, account: string): Promise<string> {
   await page.locator("#desc").fill("Một nhóm trên mạng mời đầu tư, hứa lãi cao rồi chặn liên lạc khi tôi muốn rút tiền.");
   await page.getByRole("button", { name: "Điện thoại" }).click();
   await page.locator("#ind0").fill("0999 000 111");
+  if (callRef) {
+    await page.getByRole("button", { name: "Rồi", exact: true }).first().click();
+    await page.locator("#callref").fill(callRef);
+  }
   await noHorizontalScroll(page);
   await page.getByRole("button", { name: "Xem lại thông tin" }).click();
   await expect(page.getByRole("heading", { name: "Thông tin đã đủ để gọi" })).toBeVisible();
@@ -202,4 +206,52 @@ test("trang về demo có quyền riêng tư; đặt lại demo cho phiên mới
   // Phiên mới vẫn có ngân hàng mô phỏng với hồ sơ mẫu.
   await page.goto("/nhan-vien");
   await expect(page.locator("a:visible", { hasText: /KIP-DEMO-/ }).first()).toBeVisible();
+});
+
+test("khách đã gọi tổng đài và ghi mã; yêu cầu rút sau bước liên ngân hàng hiện ở hàng chờ, nhân viên đóng sớm theo yêu cầu", async ({ page }) => {
+  // Trang khẩn cấp có thẻ "nói gì khi gọi".
+  await page.goto("/khan");
+  await expect(page.getByRole("heading", { name: "Khi tổng đài nghe máy, nói rõ" })).toBeVisible();
+  await noHorizontalScroll(page);
+
+  const account = String(1_000_000_000 + Math.floor(Math.random() * 8_000_000_000));
+  const caseId = await fileCase(page, account, "HT-0042");
+  const code = (await page.locator("p", { hasText: "Hồ sơ" }).locator("span").first().textContent())!.trim();
+
+  // Nhân viên thấy khách đã gọi kèm mã, tiếp nhận rồi ghi nhận bước liên ngân hàng.
+  await page.goto(`/nhan-vien/${caseId}`);
+  await expect(page.getByText("mã tiếp nhận cuộc gọi")).toBeVisible();
+  await expect(page.getByText("HT-0042")).toBeVisible();
+  await page.getByRole("button", { name: "Tiếp nhận hồ sơ…" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Tiếp nhận hồ sơ" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("button", { name: "Ghi nhận bước gửi yêu cầu hỗ trợ…" }).click();
+  await page.locator("#dayt").fill("2026-12-09");
+  await page.getByRole("dialog").getByRole("button", { name: "Ghi nhận bước gửi yêu cầu hỗ trợ" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  // Khách yêu cầu rút: trang hồ sơ nói rõ việc tiếp theo là của ngân hàng.
+  await page.goto(`/ho-so/${caseId}`);
+  await page.getByRole("button", { name: "Yêu cầu rút" }).click();
+  await page.getByRole("button", { name: "Gửi yêu cầu rút" }).click();
+  await expect(page.getByText(/xem yêu cầu rút hồ sơ của bạn/)).toBeVisible();
+
+  // Hàng chờ: hồ sơ về "Cần bạn xử lý" với việc tiếp theo đúng.
+  await page.goto("/nhan-vien");
+  await page.getByLabel("Tìm hồ sơ").fill(code);
+  await expect(page.getByText("Xử lý yêu cầu rút hồ sơ").filter({ visible: true }).first()).toBeVisible();
+  await noHorizontalScroll(page);
+
+  // Hồ sơ: thông báo yêu cầu rút, đóng sớm ngay từ bước liên ngân hàng.
+  await page.goto(`/nhan-vien/${caseId}`);
+  await expect(page.getByText(/^Khách yêu cầu rút hồ sơ lúc/)).toBeVisible();
+  await page.getByRole("button", { name: "Đóng sớm theo yêu cầu của khách…" }).click();
+  await expect(page.locator("#reason9")).toHaveValue("customer_withdrew");
+  await page.locator("#text").fill("Ngân hàng mô phỏng đã đóng hồ sơ theo yêu cầu của bạn.");
+  await page.getByRole("dialog").getByRole("button", { name: "Đóng sớm" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.goto(`/ho-so/${caseId}`);
+  await expect(page.getByRole("heading", { name: "Hồ sơ đã đóng" })).toBeVisible();
+  await expect(page.getByText("Khách rút hồ sơ").first()).toBeVisible();
 });

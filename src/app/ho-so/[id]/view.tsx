@@ -13,11 +13,14 @@ import { EVENT_LABELS, EVIDENCE_KINDS, OUTCOMES, type CaseRow, type EventRow } f
 import { formatDateTime, formatTime, formatVnd } from "@/lib/format";
 import { TRANSITIONS } from "@/domain/case-state";
 import { nextStepFor } from "@/domain/next-step";
+import { NONE_ANSWER, pendingCustomerAsk } from "@/lib/staff";
 
 export function View() {
   const { id } = useParams<{ id: string }>();
   const isNew = useSearchParams().get("moi") === "1";
   const { session, error } = useDemoSession();
+  // Ngày hôm nay theo giờ Việt Nam, lấy một lần khi mở trang (so với hạn bổ sung YYYY-MM-DD).
+  const [todayVn] = useState(() => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10));
   const [c, setC] = useState<CaseRow | null>(null);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [bankName, setBankName] = useState("Ngân hàng A (mô phỏng)");
@@ -137,7 +140,13 @@ export function View() {
       <StatusPair state={c.state} bankName={bankName} kipWhen={submitted ? formatTime(submitted.created_at) : null} bankWhen={accepted ? formatTime(accepted.created_at) : null} />
       </div>
       {(() => {
-        const n = nextStepFor(c.state, { bankName, infoAnswered });
+        const dueIso = typeof infoReq?.payload?.due === "string" ? (infoReq.payload.due as string) : null;
+        const declineReason = [...events].reverse().find((e) => e.event === "case.declined")?.payload?.reason as string | undefined;
+        const n = nextStepFor(c.state, {
+          bankName, infoAnswered, declineReason,
+          withdrawPending: pendingCustomerAsk(events)?.kind === "withdraw",
+          infoOverdue: !!dueIso && dueIso < todayVn,
+        });
         const tone = n.who === "customer" ? "bg-caution-soft text-caution-ink" : "bg-primary-soft text-primary-ink";
         return (
           <section aria-labelledby="next" className={`mt-4 rounded-[20px] px-5 py-4 ${n.who === "none" ? "bg-container" : tone}`}>
@@ -153,6 +162,7 @@ export function View() {
           <h2 id="todo" className="text-lg font-medium">Việc của bạn</h2>
           <p className="mt-1 text-[15px] leading-relaxed">{infoReq.customer_text}</p>
           {due && <p className="mt-1 text-sm text-ink-body">Hạn do ngân hàng đặt: {due}</p>}
+          <p className="mt-1 text-sm text-ink-body">Mục nào bạn không có, bấm &ldquo;{NONE_ANSWER}&rdquo;. Gửi những gì bạn có vẫn tốt hơn chờ cho đủ.</p>
           <ol className="mt-4 space-y-5">
             {reqItems.map((it, i) => {
               const a = answers[i] ?? { text: "", file: null, kind: "other" };
@@ -162,6 +172,8 @@ export function View() {
                   <label htmlFor={`ans-${i}`} className="block font-medium"><span className="tabular-nums">{i + 1}.</span> {it}</label>
                   <textarea id={`ans-${i}`} rows={2} maxLength={2000} className={`${inputCls()} mt-2 py-2`} value={a.text} onChange={(e) => set({ text: e.target.value })} />
                   <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button type="button" aria-pressed={a.text === NONE_ANSWER} onClick={() => set({ text: a.text === NONE_ANSWER ? "" : NONE_ANSWER })}
+                      className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium ring-1 ${a.text === NONE_ANSWER ? "bg-primary-ink text-white ring-primary-ink" : "bg-surface text-primary-ink ring-line-strong"}`}>{NONE_ANSWER}</button>
                     <label htmlFor={`ansk-${i}`} className="sr-only">Loại tệp cho mục {i + 1}</label>
                     <select id={`ansk-${i}`} value={a.kind} onChange={(e) => set({ kind: e.target.value })} className="min-h-11 rounded-full bg-surface px-4 text-sm ring-1 ring-line-strong">
                       {Object.entries(EVIDENCE_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

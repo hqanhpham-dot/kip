@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caseCompleteness, infoRequestCount, nextAction, overThreshold, queueOf, waitingSince } from "./staff";
+import { caseCompleteness, infoRequestCount, infoRequestHistory, isNoneAnswer, nextAction, overThreshold, queueOf, suggestInfoItems, waitingSince } from "./staff";
 import type { CaseRow, EventRow, TxRow } from "./case-types";
 
 const tx = (p: Partial<TxRow> = {}): TxRow => ({
@@ -94,5 +94,51 @@ describe("đồng hồ chờ không bị đặt lại bởi việc không đổi
   });
   it("đếm số lần hỏi thêm", () => {
     expect(infoRequestCount([sub, ev(2, "case.info_requested"), ev(3, "case.info_confirmed"), ev(4, "case.info_requested")])).toBe(2);
+  });
+});
+
+describe("yêu cầu của khách sau khi đã tiếp nhận (PM review 2)", () => {
+  const c = (state: CaseRow["state"]) => ({ state, created_at: "2026-12-08T00:00:00Z" } as CaseRow);
+  const cust = (id: number, event: string, at = "2026-12-09T07:00:00Z"): EventRow => ({ ...ev(id, event), actor_kind: "customer", created_at: at });
+  it("yêu cầu rút hồ sơ khi đang chờ liên ngân hàng: về lại nhân viên, việc tiếp theo là xử lý yêu cầu rút", () => {
+    const events = [ev(1, "case.interbank_request_recorded"), cust(2, "case.withdraw_requested")];
+    expect(queueOf(c("interbank_request_recorded"), events)).toBe("act");
+    expect(nextAction(c("interbank_request_recorded"), "act", events)).toBe("Xử lý yêu cầu rút hồ sơ");
+    expect(waitingSince(c("interbank_request_recorded"), events)).toBe("2026-12-09T07:00:00Z");
+  });
+  it("đính chính của khách: nhân viên cần xem", () => {
+    const events = [ev(1, "case.accepted"), cust(2, "case.correction")];
+    expect(nextAction(c("accepted_by_bank"), "act", events)).toBe("Xem đính chính của khách");
+  });
+  it("yêu cầu rút đã có nhân viên phản hồi sau đó: không còn treo", () => {
+    const events = [ev(1, "case.interbank_request_recorded"), cust(2, "case.withdraw_requested"), ev(3, "message.posted")];
+    expect(queueOf(c("interbank_request_recorded"), events)).toBe("await_interbank");
+  });
+  it("nhân viên chỉ mở xem không tính là đã phản hồi", () => {
+    const events = [ev(1, "case.accepted"), cust(2, "case.withdraw_requested"), ev(3, "case.opened_by_staff")];
+    expect(queueOf(c("accepted_by_bank"), events)).toBe("act");
+    expect(overThreshold(c("accepted_by_bank"), events, { reply: 4 }, new Date("2026-12-09T12:00:00Z").getTime())?.kind).toBe("reply");
+  });
+});
+
+describe("lịch sử hỏi thêm và gợi ý mục cần hỏi", () => {
+  const req = (id: number, items: string[]): EventRow => ({ ...ev(id, "case.info_requested"), payload: { item_list: items } });
+  const ans = (id: number, reqId: number, i: number, body: string) => ({ id, case_id: "c", author_kind: "customer" as const, author_user_id: "u", body, request_event_id: reqId, item_index: i, created_at: "2026-12-09T00:00:00Z" });
+  it("ghép câu trả lời gần nhất của khách vào từng mục, nhận ra 'Tôi không có'", () => {
+    const h = infoRequestHistory([req(1, ["Ảnh biên lai", "Ảnh đoạn chat"])], [ans(10, 1, 0, "Đây ạ"), ans(11, 1, 1, "Tôi không có"), ans(12, 1, 0, "Gửi lại bản rõ hơn")]);
+    expect(h).toEqual([{ eventId: 1, at: "2026-12-08T07:00:00Z", items: [
+      { label: "Ảnh biên lai", answer: "Gửi lại bản rõ hơn", none: false },
+      { label: "Ảnh đoạn chat", answer: "Tôi không có", none: true },
+    ] }]);
+  });
+  it("mục chưa trả lời: answer null", () => expect(infoRequestHistory([req(1, ["A"])], [])[0].items[0]).toEqual({ label: "A", answer: null, none: false }));
+  it("'không có' viết thường cũng tính", () => expect(isNoneAnswer("không có ảnh")).toBe(true));
+  it("gợi ý tài khoản nhận khi thiếu cả tài khoản lẫn biên lai; không gợi ý mục ngân hàng tự tra", () => {
+    expect(suggestInfoItems([tx({ receiving_account: null, trace_code: null })], [])).toEqual(["Số tài khoản nhận tiền, hoặc ảnh biên lai giao dịch"]);
+    expect(suggestInfoItems([tx({ trace_code: null })], [])).toEqual([]);
+  });
+  it("không gợi ý lại mục khách đã nói không có", () => {
+    const h = infoRequestHistory([req(1, ["Số tài khoản nhận tiền, hoặc ảnh biên lai giao dịch"])], [ans(10, 1, 0, "Tôi không có")]);
+    expect(suggestInfoItems([tx({ receiving_account: null })], h)).toEqual([]);
   });
 });
