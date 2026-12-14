@@ -114,7 +114,7 @@ export function View() {
   if (notFound) return (
     <StaffShell>
       <ErrorBox>This case was not found in your simulated bank. The link may be wrong, or the case belongs to another demo session.</ErrorBox>
-      <Link href="/nhan-vien" className="mt-4 inline-block text-sm font-medium text-primary-ink">← Back to case list</Link>
+      <Link href="/staff" className="mt-4 inline-block text-sm font-medium text-primary-ink">← Back to case list</Link>
     </StaffShell>
   );
   if (!c) return <Loading />;
@@ -221,16 +221,16 @@ export function View() {
 
   return (
     <StaffShell>
-      <Link href="/nhan-vien" className="text-sm font-medium text-primary-ink">← Case list</Link>
+      <Link href="/staff" className="text-sm font-medium text-primary-ink">← Case list</Link>
       <nav aria-label="Case sections" className="sticky top-0 z-10 -mx-4 mt-2 flex gap-1 overflow-x-auto border-b border-line bg-[#f6f8f8] px-4 lg:-mx-8 lg:px-8">
-        {[["tong-quan", "1. Overview"], ["doi-chieu", "2. Check"], ["chung-cu", "3. Evidence"], ["xu-ly", "4. Act"]].map(([h, l]) => (
+        {[["overview", "1. Overview"], ["check", "2. Check"], ["evidence", "3. Evidence"], ["act", "4. Act"]].map(([h, l]) => (
           <a key={h} href={`#${h}`} className="flex min-h-11 items-center whitespace-nowrap px-2 text-sm font-medium text-ink-body hover:text-primary-ink">{l}</a>
         ))}
       </nav>
       <div className="mt-3 grid gap-8 xl:grid-cols-[1fr_300px]">
         <div className="min-w-0">
           {/* 1. Tổng quan: ai, bao nhiêu, đang ở đâu, việc tiếp theo */}
-          <section id="tong-quan" className="scroll-mt-14">
+          <section id="overview" className="scroll-mt-14">
             <p className="text-sm text-ink-muted">{c.code} {c.is_sample ? "· sample case" : "· case you filed"}</p>
             <h1 className="mt-1 text-xl font-semibold leading-snug">
               {c.contact_name ?? "Customer"} sent {formatVnd(total)} after being scammed ({SCAM_TYPES[c.scam_type ?? "other"]?.toLowerCase()}).
@@ -238,7 +238,7 @@ export function View() {
             <div className="mt-4 rounded-[6px] bg-primary-soft px-4 py-3 ring-1 ring-line">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary-ink">Next action</p>
               <p className="mt-0.5 font-semibold">{next}</p>
-              {next !== "—" && <a href="#xu-ly" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline underline-offset-2">Go to Act</a>}
+              {next !== "—" && <a href="#act" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary-ink underline underline-offset-2">Go to Act</a>}
             </div>
             <CaseMilestones compact state={c.state} events={events} bankName="Bank A" />
             {ask && ask.kind !== "message" && (
@@ -323,7 +323,7 @@ export function View() {
           </section>
 
           {/* 2. Đối chiếu: trường Mẫu 01, dấu hiệu khách khai, hồ sơ liên quan */}
-          <div id="doi-chieu" className="mt-10 scroll-mt-14">
+          <div id="check" className="mt-10 scroll-mt-14">
           <h2 className="border-b border-line pb-2 text-lg font-semibold">2. Check</h2>
           <section className="mt-4">
             <h3 className="flex items-center gap-2 font-semibold">Transaction details (Form 01 fields) <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge></h3>
@@ -369,14 +369,14 @@ export function View() {
           </div>
 
           {/* 3. Chứng cứ */}
-          <section id="chung-cu" className="mt-10 scroll-mt-14">
+          <section id="evidence" className="mt-10 scroll-mt-14">
             <h2 className="border-b border-line pb-2 text-lg font-semibold">3. Evidence</h2>
             <p className="mt-2 text-xs text-ink-muted">Files the customer uploaded. Mark them reviewed so the customer knows the bank has them.</p>
             <EvidenceReview caseId={c.id} />
           </section>
 
           {/* 4. Xử lý: ba loại thao tác tách bạch */}
-          <div id="xu-ly" className="mt-10 scroll-mt-14">
+          <div id="act" className="mt-10 scroll-mt-14">
             <h2 className="border-b border-line pb-2 text-lg font-semibold">4. Act</h2>
             <p className="mt-2 text-sm text-ink-body">Three kinds of action, each shown differently to the customer. Internal work (taking the case, priority, escalation, notes) is hidden from the customer.</p>
             <section aria-labelledby="xl-a" className="mt-4 rounded-[6px] bg-sunk px-4 py-4">
@@ -451,7 +451,7 @@ export function View() {
             <textarea id="note" rows={2} maxLength={2000} className={`${inputCls()} mt-2 py-2`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note…" />
             <Button variant="secondary" className="mt-2" disabled={!note.trim()} onClick={addNote}>Save note</Button>
           </div>
-          <a href="#xu-ly" className="block text-sm font-medium text-primary-ink">Go to Act ↓</a>
+          <a href="#act" className="block text-sm font-medium text-primary-ink">Go to Act ↓</a>
         </aside>
       </div>
 

@@ -39,7 +39,7 @@ export function View() {
     if (!session) return;
     const { sb } = session;
     const { data, error: e } = await sb.from("cases").select("*").eq("id", id).maybeSingle();
-    if (e || !data || data.customer_user_id !== session.userId) { setLoadErr("This case was not found in your browser. If you created a recovery code, reopen the case at /mo-lai."); return; }
+    if (e || !data || data.customer_user_id !== session.userId) { setLoadErr("This case was not found in your browser. If you created a recovery code, reopen the case at /reopen."); return; }
     setC(data as CaseRow);
     const ev = await sb.from("case_events").select("*").eq("case_id", id).eq("visible_to_customer", true).order("id");
     setEvents((ev.data as EventRow[]) ?? []);
@@ -226,7 +226,7 @@ export function View() {
         ))}
       </ol>
 
-      <Link href={`/ho-so/${c.id}/tom-tat`} className={`${card} mt-4 flex items-center gap-4 px-5 py-4 hover:bg-container-high`}>
+      <Link href={`/case/${c.id}/summary`} className={`${card} mt-4 flex items-center gap-4 px-5 py-4 hover:bg-container-high`}>
         <IconDot size={40}><DocIcon size={20} /></IconDot>
         <span className="flex-1"><span className="block font-medium">Download case summary</span><span className="block text-sm text-ink-muted">Transactions, what you reported, evidence and timeline. Save as PDF or print.</span></span>
         <span aria-hidden="true" className="text-primary-ink">›</span>
@@ -271,7 +271,7 @@ export function View() {
               <p className="text-sm text-ink-muted">Case code <b className="text-ink">{c.code}</b>, recovery code:</p>
               <p className="mt-1 select-all font-mono text-2xl font-medium tracking-wider">{recovery}</p>
               <button type="button" className="mt-2 min-h-11 text-sm font-medium text-primary-ink" onClick={() => navigator.clipboard?.writeText(`${c.code} ${recovery}`)}>Copy</button>
-              <p className="mt-2 text-sm text-ink-body">Write it down now; Kịp will not show this code again. Do not give it to anyone, even someone who says they work for a bank. Reopen the case on the <Link href="/mo-lai" className="font-medium text-primary-ink underline">Reopen a case</Link> page.</p>
+              <p className="mt-2 text-sm text-ink-body">Write it down now; Kịp will not show this code again. Do not give it to anyone, even someone who says they work for a bank. Reopen the case on the <Link href="/reopen" className="font-medium text-primary-ink underline">Reopen a case</Link> page.</p>
             </div>
           ) : (
             <Button variant="secondary" className="mt-3" onClick={makeRecovery}>Create recovery code</Button>
@@ -279,7 +279,7 @@ export function View() {
           {recoveryErr && <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">{recoveryErr}</p>}
         </section>
       )}
-      <p className="mt-10 text-center text-sm"><Link href="/nhan-vien" className="font-medium text-primary-ink underline">Switch to the Bank A (simulated) staff view</Link></p>
+      <p className="mt-10 text-center text-sm"><Link href="/staff" className="font-medium text-primary-ink underline">Switch to the Bank A (simulated) staff view</Link></p>
     </main>
   );
 }

@@ -33,13 +33,13 @@ export default function Home() {
           Kịp helps you describe what happened in the way your bank needs it, and shows you which step your case is at. Kịp is not a bank or the police, and it never asks for your password or OTP.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href="/khan" className="min-h-14 px-7 text-lg">I just sent money to a scammer</ButtonLink>
-          <ButtonLink href="#cach-hoat-dong" variant="secondary" className="min-h-14 px-6">See how Kịp works</ButtonLink>
+          <ButtonLink href="/urgent" className="min-h-14 px-7 text-lg">I just sent money to a scammer</ButtonLink>
+          <ButtonLink href="#how-it-works" variant="secondary" className="min-h-14 px-6">See how Kịp works</ButtonLink>
         </div>
         <div className="max-w-md"><MyCases /></div>
       </section>
 
-      <section id="thu-demo" className="mx-auto max-w-5xl scroll-mt-4 px-5">
+      <section id="try-demo" className="mx-auto max-w-5xl scroll-mt-4 px-5">
         <div className={`${card} p-6 sm:p-8`}>
           <h2 className="text-2xl font-medium tracking-tight">Try the demo in 3 minutes</h2>
           <p className="mt-2 max-w-2xl text-ink-body">You play both roles: the <b className="font-medium">customer</b> who was just scammed, and a <b className="font-medium">staff member</b> at Bank A (simulated). Sample story: Lan (a made-up persona) paid a 12,500,000&nbsp;VND deposit to a fake online seller. All data is fake, so no real details are needed.</p>
@@ -53,14 +53,14 @@ export default function Home() {
             ))}
           </ol>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink href="/khai-bao?mau=1">Start with sample data</ButtonLink>
-            <ButtonLink href="/nhan-vien" variant="secondary">Preview the bank staff view</ButtonLink>
+            <ButtonLink href="/report?sample=1">Start with sample data</ButtonLink>
+            <ButtonLink href="/staff" variant="secondary">Preview the bank staff view</ButtonLink>
           </div>
           <p className="mt-4 text-sm text-ink-muted">The demo sends no real email, makes no calls and connects to no bank. Each browser gets its own simulated bank with a few sample cases, deleted after 30 days without use.</p>
         </div>
       </section>
 
-      <section id="cach-hoat-dong" className="scroll-mt-4">
+      <section id="how-it-works" className="scroll-mt-4">
         <div className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
           <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">Three parties, one job each</h2>
           <p className="mt-2 max-w-xl text-ink-body">Kịp sits in the middle so the information is passed on once, correctly. The bank makes the decisions.</p>

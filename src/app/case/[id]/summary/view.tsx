@@ -52,7 +52,7 @@ export function View() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-6 print:max-w-none print:p-0">
       <div className="print:hidden">
-        <Link href={`/ho-so/${data.c.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink">← Back to case</Link>
+        <Link href={`/case/${data.c.id}`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink">← Back to case</Link>
         <div className="mt-2 flex flex-wrap gap-3">
           <Button onClick={() => window.print()}>Save as PDF or print</Button>
           <Button variant="secondary" onClick={download}>Download .txt</Button>

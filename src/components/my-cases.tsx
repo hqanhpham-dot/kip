@@ -24,7 +24,7 @@ export function MyCases() {
       <h2 className="px-1 text-lg font-medium">Your cases</h2>
       <ul className="mt-3 divide-y divide-surface overflow-hidden rounded-[28px] bg-container">
         {rows.map((r) => (
-          <li key={r.id}><Link href={`/ho-so/${r.id}`} className="flex min-h-14 items-center justify-between gap-3 px-5 py-3 hover:bg-container-high">
+          <li key={r.id}><Link href={`/case/${r.id}`} className="flex min-h-14 items-center justify-between gap-3 px-5 py-3 hover:bg-container-high">
             <span className="font-medium tabular-nums">{r.code}</span><span className="text-sm text-ink-muted">Simulated bank: {statusPair(r.state).bank.toLowerCase()}</span>
           </Link></li>
         ))}

@@ -32,8 +32,8 @@ export default function VeBanDemo() {
         <b className="font-medium text-ink"> Do not enter real information.</b> If you really were just scammed, call your bank’s official hotline now.
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
-        <ButtonLink href="/khan" variant="secondary">How to find the official hotline</ButtonLink>
-        <ButtonLink href="/#thu-demo" variant="secondary">See the demo guide</ButtonLink>
+        <ButtonLink href="/urgent" variant="secondary">How to find the official hotline</ButtonLink>
+        <ButtonLink href="/#try-demo" variant="secondary">See the demo guide</ButtonLink>
       </div>
 
       <section aria-labelledby="lam" className={`${card} mt-8 p-6`}>
@@ -43,8 +43,8 @@ export default function VeBanDemo() {
         <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-ink-body">{DOESNT.map((x) => <li key={x}>{x}</li>)}</ul>
       </section>
 
-      <section aria-labelledby="rieng-tu" className="mt-10">
-        <h2 id="rieng-tu" className="text-2xl font-medium tracking-tight">Privacy</h2>
+      <section aria-labelledby="privacy" className="mt-10">
+        <h2 id="privacy" className="text-2xl font-medium tracking-tight">Privacy</h2>
         <dl className="mt-4 divide-y divide-line">
           {DATA.map((x) => (
             <div key={x.t} className="py-4">
@@ -55,8 +55,8 @@ export default function VeBanDemo() {
         </dl>
       </section>
 
-      <section aria-labelledby="gioi-han" className="mt-8">
-        <h2 id="gioi-han" className="text-2xl font-medium tracking-tight">Limits of the demo</h2>
+      <section aria-labelledby="limits" className="mt-8">
+        <h2 id="limits" className="text-2xl font-medium tracking-tight">Limits of the demo</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-ink-body">
           <li>The bank’s steps are the ones you click in the staff role. No real person handles the case.</li>
           <li>Kịp does not compute any official handling deadline. The times staff see are the demo’s internal thresholds.</li>
@@ -65,8 +65,8 @@ export default function VeBanDemo() {
         </ul>
       </section>
 
-      <section aria-labelledby="dat-lai" className={`${card} mt-10 p-6`}>
-        <h2 id="dat-lai" className="text-lg font-medium">Reset the demo</h2>
+      <section aria-labelledby="reset" className={`${card} mt-10 p-6`}>
+        <h2 id="reset" className="text-lg font-medium">Reset the demo</h2>
         <p className="mt-2 mb-4 leading-relaxed text-ink-body">Want to start over, or let someone else use this device? Reset to get a new session.</p>
         <ResetDemo />
       </section>
