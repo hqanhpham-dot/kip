@@ -53,18 +53,18 @@ export function Back({ href, children }: { href: string; children: ReactNode }) 
 
 export function Steps({ at, total }: { at: number; total: number }) {
   return (
-    <div className="flex items-center gap-3" aria-label={`Bước ${at} trên ${total}`}>
+    <div className="flex items-center gap-3" aria-label={`Step ${at} of ${total}`}>
       <div className="flex flex-1 gap-1.5">
         {Array.from({ length: total }, (_, i) => (
           <span key={i} className={`h-1.5 flex-1 rounded-full ${i < at ? "bg-primary" : "bg-container-high"}`} />
         ))}
       </div>
-      <span className="text-sm text-ink-muted">Bước {at}/{total}</span>
+      <span className="text-sm text-ink-muted">Step {at}/{total}</span>
     </div>
   );
 }
 
-export function Loading({ label = "Đang tải…" }: { label?: string }) {
+export function Loading({ label = "Loading…" }: { label?: string }) {
   return <p className="min-h-[100svh] px-5 py-10 text-center text-ink-muted" role="status">{label}</p>;
 }
 export function ErrorBox({ children }: { children: ReactNode }) {

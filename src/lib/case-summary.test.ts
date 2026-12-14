@@ -16,7 +16,7 @@ const data: SummaryData = { c, bankName: "Ngân hàng A (mô phỏng)", txs: [tx
 
 describe("bản tóm tắt hồ sơ", () => {
   it("có đủ giao dịch, thông tin đã khai, bằng chứng, dòng thời gian", () => {
-    expect(buildSummary(data).map((s) => s.title)).toEqual(["Hồ sơ", "Giao dịch", "Thông tin đã khai", "Bằng chứng đã tải lên", "Dòng thời gian"]);
+    expect(buildSummary(data).map((s) => s.title)).toEqual(["Case", "Transaction", "What you reported", "Evidence uploaded", "Timeline"]);
   });
   it("nói rõ không phải văn bản ngân hàng, không lộ email, không có câu hứa giữ hay lấy lại tiền", () => {
     const t = summaryText(data);

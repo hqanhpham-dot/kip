@@ -2,49 +2,49 @@ import type { Metadata } from "next";
 import { ButtonLink, card } from "@/components/ui";
 import { ResetDemo } from "@/components/reset-demo";
 
-export const metadata: Metadata = { title: "Về bản demo và quyền riêng tư" };
+export const metadata: Metadata = { title: "About the demo and privacy" };
 
 const DOES = [
-  "Hướng dẫn việc cần làm ngay khi vừa chuyển tiền cho kẻ lừa đảo.",
-  "Giúp bạn ghi lại giao dịch, tài khoản nhận tiền, chuyện đã xảy ra và bằng chứng theo đúng các mục ngân hàng hay hỏi.",
-  "Cho ngân hàng (ở đây là ngân hàng mô phỏng) xem hồ sơ, hỏi thêm và ghi lại từng bước. Bạn thấy lại các bước đó trên trang hồ sơ.",
+  "Tells you what to do right after sending money to a scammer.",
+  "Helps you record the transaction, the receiving account, what happened and your evidence, in the fields banks usually ask for.",
+  "Lets the bank (here, a simulated bank) review the case, ask for more and record each step. You see those steps on your case page.",
 ];
 const DOESNT = [
-  "Không phong toả tài khoản, không giữ tiền, không hứa lấy lại tiền. Chỉ ngân hàng mới làm được các việc đó.",
-  "Không kết nối với ngân hàng thật nào. Ngân hàng A, Ngân hàng B trong demo đều là giả.",
-  "Không gửi email thật. Mã 6 số và thư báo nằm trong hộp thư mô phỏng.",
-  "Không hỏi mật khẩu, mã PIN, OTP hay số thẻ đầy đủ.",
+  "Does not freeze accounts, hold money or promise to get money back. Only banks can do those things.",
+  "Does not connect to any real bank. Bank A and Bank B in the demo are made up.",
+  "Does not send real email. The 6-digit code and notices go to the simulated inbox.",
+  "Does not ask for passwords, PINs, OTPs or full card numbers.",
 ];
 const DATA = [
-  { t: "Bạn vào demo thế nào", d: "Mỗi trình duyệt nhận một phiên ẩn danh, không cần tài khoản. Phiên đó có một ngân hàng mô phỏng riêng, người xem khác không thấy hồ sơ của bạn." },
-  { t: "Lưu gì, lưu ở đâu", d: "Nội dung bạn gửi (hồ sơ, tin nhắn, tệp bằng chứng) lưu trên Supabase, máy chủ ở Singapore. Tệp chỉ nhận JPG, PNG, PDF, tối đa 10 MB, 5 tệp mỗi hồ sơ, để ở kho riêng tư; link xem tệp hết hạn sau 10 phút. Nháp chưa gửi chỉ nằm trên máy bạn, không gồm tên và email, tự xoá sau 24 giờ không dùng; chọn \u201cMáy dùng chung\u201d thì không lưu nháp." },
-  { t: "Bao lâu thì xoá", d: "Dữ liệu demo tự xoá 30 ngày sau lần cuối phiên đó hoạt động. Bạn có thể đặt lại demo ngay bên dưới." },
-  { t: "Bên thứ ba", d: "Trang chạy trên Vercel. Cloudflare Turnstile kiểm tra chống máy tự động khi mở phiên mới. Kịp không gửi nội dung hay tệp của bạn cho dịch vụ AI nào." },
-  { t: "Email", d: "Email chỉ dùng để nhận mã trong hộp thư mô phỏng, không xác minh danh tính. Hãy dùng email giả kiểu ten@example.invalid." },
+  { t: "How you enter the demo", d: "Each browser gets an anonymous session, with no account needed. That session has its own simulated bank, so other visitors cannot see your cases." },
+  { t: "What is stored, and where", d: "What you send (cases, messages, evidence files) is stored on Supabase, with servers in Singapore. Files must be JPG, PNG or PDF, up to 10 MB, 5 per case, kept in private storage; file links expire after 10 minutes. Unsent drafts stay only on your device, without your name or email, and are deleted after 24 hours without use; choose \u201cShared device\u201d to save no draft." },
+  { t: "When it is deleted", d: "Demo data is deleted 30 days after the session was last active. You can reset the demo below." },
+  { t: "Third parties", d: "The site runs on Vercel. Cloudflare Turnstile checks for bots when a new session opens. Kịp does not send your content or files to any AI service." },
+  { t: "Email", d: "Your email is only used to receive the code in the simulated inbox. It does not verify your identity. Use a fake address such as name@example.invalid." },
 ];
 
 export default function VeBanDemo() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-16 pt-8">
-      <h1 className="text-3xl font-medium tracking-tight">Về bản demo</h1>
+      <h1 className="text-3xl font-medium tracking-tight">About the demo</h1>
       <p className="mt-3 leading-relaxed text-ink-body">
-        Kịp là sản phẩm portfolio, mô phỏng cách một người vừa bị lừa chuyển tiền báo cho ngân hàng và theo dõi hồ sơ.
-        <b className="font-medium text-ink"> Đừng nhập thông tin thật.</b> Nếu bạn thật sự vừa bị lừa, hãy gọi ngay tổng đài chính thức của ngân hàng bạn.
+        Kịp is a portfolio project. It simulates how someone who just sent money to a scammer reports it to their bank and follows the case.
+        <b className="font-medium text-ink"> Do not enter real information.</b> If you really were just scammed, call your bank’s official hotline now.
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
-        <ButtonLink href="/khan" variant="secondary">Cách tìm số tổng đài chính thức</ButtonLink>
-        <ButtonLink href="/#thu-demo" variant="secondary">Xem hướng dẫn thử demo</ButtonLink>
+        <ButtonLink href="/khan" variant="secondary">How to find the official hotline</ButtonLink>
+        <ButtonLink href="/#thu-demo" variant="secondary">See the demo guide</ButtonLink>
       </div>
 
       <section aria-labelledby="lam" className={`${card} mt-8 p-6`}>
-        <h2 id="lam" className="text-lg font-medium">Kịp làm gì</h2>
+        <h2 id="lam" className="text-lg font-medium">What Kịp does</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-ink-body">{DOES.map((x) => <li key={x}>{x}</li>)}</ul>
-        <h2 className="mt-6 text-lg font-medium">Kịp không làm</h2>
+        <h2 className="mt-6 text-lg font-medium">What Kịp does not do</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-ink-body">{DOESNT.map((x) => <li key={x}>{x}</li>)}</ul>
       </section>
 
       <section aria-labelledby="rieng-tu" className="mt-10">
-        <h2 id="rieng-tu" className="text-2xl font-medium tracking-tight">Quyền riêng tư</h2>
+        <h2 id="rieng-tu" className="text-2xl font-medium tracking-tight">Privacy</h2>
         <dl className="mt-4 divide-y divide-line">
           {DATA.map((x) => (
             <div key={x.t} className="py-4">
@@ -56,18 +56,18 @@ export default function VeBanDemo() {
       </section>
 
       <section aria-labelledby="gioi-han" className="mt-8">
-        <h2 id="gioi-han" className="text-2xl font-medium tracking-tight">Giới hạn của bản demo</h2>
+        <h2 id="gioi-han" className="text-2xl font-medium tracking-tight">Limits of the demo</h2>
         <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-ink-body">
-          <li>Các bước của ngân hàng do chính bạn bấm ở vai nhân viên. Không có ai thật xử lý hồ sơ.</li>
-          <li>Kịp không tính hạn xử lý chính thức nào. Mốc thời gian nhân viên thấy là ngưỡng nội bộ của demo.</li>
-          <li>Hồ sơ chỉ khớp với hồ sơ khác trong cùng ngân hàng mô phỏng, không tra cứu dữ liệu bên ngoài.</li>
-          <li>Kịp chưa được đánh giá về tuân thủ pháp lý và chưa có ngân hàng nào đồng ý tích hợp.</li>
+          <li>The bank’s steps are the ones you click in the staff role. No real person handles the case.</li>
+          <li>Kịp does not compute any official handling deadline. The times staff see are the demo’s internal thresholds.</li>
+          <li>Cases are only matched with other cases in the same simulated bank. No outside data is checked.</li>
+          <li>Kịp has not had a legal compliance review, and no bank has agreed to integrate it.</li>
         </ul>
       </section>
 
       <section aria-labelledby="dat-lai" className={`${card} mt-10 p-6`}>
-        <h2 id="dat-lai" className="text-lg font-medium">Đặt lại demo</h2>
-        <p className="mt-2 mb-4 leading-relaxed text-ink-body">Muốn thử lại từ đầu, hoặc cho người khác dùng máy này? Đặt lại để có phiên mới.</p>
+        <h2 id="dat-lai" className="text-lg font-medium">Reset the demo</h2>
+        <p className="mt-2 mb-4 leading-relaxed text-ink-body">Want to start over, or let someone else use this device? Reset to get a new session.</p>
         <ResetDemo />
       </section>
     </main>

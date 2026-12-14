@@ -24,7 +24,7 @@ function DemoRoleSwitch({ role, id = "demo-role" }: { role: Role; id?: string })
   }
   return (
     <div>
-      <label htmlFor={id} className="text-xs text-ink-muted">Đổi vai để xem (chỉ có trong bản demo)</label>
+      <label htmlFor={id} className="text-xs text-ink-muted">Switch role to preview (demo only)</label>
       <select id={id} disabled={busy} value={role} onChange={(e) => change(e.target.value as Role)}
         className="mt-1 min-h-11 w-full rounded-[6px] bg-surface px-2 text-sm ring-1 ring-line-strong">
         {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
@@ -37,13 +37,13 @@ function DemoRoleSwitch({ role, id = "demo-role" }: { role: Role; id?: string })
 export function StaffShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { me } = useStaffMe();
-  const nav = [{ href: "/nhan-vien", label: "Hồ sơ" }, { href: "/nhan-vien/so-lieu", label: "Số liệu" }, { href: "/nhan-vien/cai-dat", label: "Ngưỡng chờ và thành viên" }];
+  const nav = [{ href: "/nhan-vien", label: "Cases" }, { href: "/nhan-vien/so-lieu", label: "Metrics" }, { href: "/nhan-vien/cai-dat", label: "Wait thresholds and team" }];
   const active = (h: string) => h === "/nhan-vien" ? path === h || (path.startsWith("/nhan-vien/") && !path.startsWith("/nhan-vien/cai-dat") && !path.startsWith("/nhan-vien/so-lieu")) : path.startsWith(h);
   return (
     <div className="staff flex flex-1 flex-col bg-[#f6f8f8] lg:flex-row">
       <aside className="hidden w-56 flex-none border-r border-line bg-surface px-4 py-5 lg:block">
         <p className="flex items-center gap-2 font-semibold"><LogoMark size={24} />Kịp</p>
-        <p className="text-sm text-ink-muted">Ngân hàng A (mô phỏng)</p>
+        <p className="text-sm text-ink-muted">Bank A (simulated)</p>
         <nav className="mt-6 space-y-1 text-sm">
           {nav.map((n) => (
             <Link key={n.href} href={n.href} className={`block rounded-md px-3 py-2 font-medium ${active(n.href) ? "bg-primary-soft text-primary-ink" : "text-ink-body hover:bg-sunk"}`}>{n.label}</Link>
@@ -55,7 +55,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
             <p className="text-ink-muted">{me ? ROLE_LABEL[me.role] : ""}</p>
           </div>
           {me && <DemoRoleSwitch role={me.role} />}
-          <Link href="/" className="block text-primary-ink underline">Về vai khách</Link>
+          <Link href="/" className="block text-primary-ink underline">Back to customer view</Link>
         </div>
       </aside>
       {/* Màn hẹp: thanh trên thay cho cột trái */}

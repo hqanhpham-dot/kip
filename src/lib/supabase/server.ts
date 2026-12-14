@@ -29,6 +29,6 @@ export async function supabaseServer() {
  */
 export function supabaseAdmin() {
   const key = process.env.SUPABASE_SECRET_KEY;
-  if (!key) throw new Error("Thiếu SUPABASE_SECRET_KEY (chỉ đặt ở server)");
+  if (!key) throw new Error("Missing SUPABASE_SECRET_KEY (server only)");
   return createClient(publicEnv().NEXT_PUBLIC_SUPABASE_URL, key, { auth: { persistSession: false } });
 }

@@ -24,30 +24,30 @@ export interface NextStepContext {
 export function nextStepFor(state: CaseState, opts: NextStepContext): NextStep {
   const bank = opts.bankName;
   if (opts.withdrawPending && state !== "closed" && state !== "declined_by_bank" && state !== "draft") {
-    return { who: "bank", title: `${bank}: xem yêu cầu rút hồ sơ của bạn`, body: "Ngân hàng quyết định đóng hồ sơ hay cần trao đổi thêm. Bạn sẽ thấy cập nhật ở đây. Nếu đổi ý, hãy nhắn ở phần trao đổi." };
+    return { who: "bank", title: `${bank}: review your request to withdraw`, body: "The bank decides whether to close the case or talk to you first. You will see the update here. If you change your mind, send a message below." };
   }
   switch (state) {
     case "draft":
-      return { who: "customer", title: "Bạn: gửi hồ sơ", body: "Hồ sơ còn là nháp, chưa ai thấy. Hoàn tất các bước khai báo để gửi lên Kịp." };
+      return { who: "customer", title: "You: send the case", body: "This case is still a draft and nobody can see it. Finish the steps to send it to Kịp." };
     case "submitted_to_kip":
-      return { who: "bank", title: `${bank}: xem và quyết định có tiếp nhận không`, body: "Bạn không cần làm gì thêm trên Kịp lúc này. Nếu chưa gọi ngân hàng, hãy gọi và đọc mã hồ sơ." };
+      return { who: "bank", title: `${bank}: review and decide whether to accept`, body: "You don't need to do anything on Kịp right now. If you haven't called your bank yet, call them and read out your case code." };
     case "info_requested":
       return opts.infoAnswered
-        ? { who: "bank", title: `${bank}: xem phần bổ sung của bạn`, body: "Bạn đã trả lời. Ngân hàng sẽ cập nhật ở đây khi xem xong." }
+        ? { who: "bank", title: `${bank}: review the information you sent`, body: "You have answered. The bank will update this page once they have reviewed it." }
         : opts.infoOverdue
-          ? { who: "customer", title: "Bạn: trả lời phần ngân hàng cần bổ sung", body: "Hạn ngân hàng đặt đã qua, nhưng bạn vẫn gửi được trên Kịp. Gửi những gì bạn có, rồi gọi ngân hàng để báo đã gửi." }
-          : { who: "customer", title: "Bạn: trả lời phần ngân hàng cần bổ sung", body: "Xem mục “Việc của bạn” ngay bên dưới. Mục nào không có, bấm “Tôi không có”." };
+          ? { who: "customer", title: "You: answer the bank's questions", body: "The bank's deadline has passed, but you can still send on Kịp. Send what you have, then call the bank to say you have sent it." }
+          : { who: "customer", title: "You: answer the bank's questions", body: "See “Your to-do” just below. For anything you don't have, press “I don't have this”." };
     case "accepted_by_bank":
-      return { who: "bank", title: `${bank}: quyết định bước tiếp theo`, body: "Ví dụ gửi yêu cầu hỗ trợ sang ngân hàng nhận tiền, hoặc hỏi bạn thêm. Bạn không cần làm gì cho tới khi có cập nhật." };
+      return { who: "bank", title: `${bank}: decide the next step`, body: "For example, ask the receiving bank for support, or ask you for more. You don't need to do anything until there is an update." };
     case "interbank_request_recorded":
     case "response_recorded":
-      return { who: "bank", title: `${bank}: theo dõi phản hồi từ ngân hàng nhận tiền`, body: "Kết quả do ngân hàng nhận tiền quyết định. Kịp không biết trước và không hứa lấy lại được tiền." };
+      return { who: "bank", title: `${bank}: follow up with the receiving bank`, body: "The receiving bank decides the outcome. Kịp cannot know it in advance and does not promise your money back." };
     case "declined_by_bank":
       // Theo Quyết định 71/QĐ-HHNH, ngân hàng của nạn nhân (nơi mở tài khoản đã chuyển tiền) là nơi tiếp nhận.
       return opts.declineReason === "not_customer"
-        ? { who: "customer", title: "Bạn: báo ngân hàng nơi bạn mở tài khoản đã chuyển tiền", body: `${bank} cho biết bạn không phải khách hàng của họ. Hãy gọi tổng đài chính thức của ngân hàng giữ tài khoản bạn đã dùng để chuyển tiền.` }
-        : { who: "none", title: "Hồ sơ chưa được tiếp nhận", body: "Lý do ở dòng thời gian bên dưới. Bạn có thể gọi ngân hàng để hỏi thêm." };
+        ? { who: "customer", title: "You: report to the bank that holds the account you paid from", body: `${bank} says you are not their customer. Call the official hotline of the bank that holds the account you sent the money from.` }
+        : { who: "none", title: "The case was not accepted", body: "The reason is in the timeline below. You can call the bank to ask more." };
     case "closed":
-      return { who: "none", title: "Không còn việc nào trên Kịp", body: "Hồ sơ đã đóng. Bạn vẫn xem lại và tải bản tóm tắt được." };
+      return { who: "none", title: "Nothing left to do on Kịp", body: "The case is closed. You can still view it and download the summary." };
   }
 }

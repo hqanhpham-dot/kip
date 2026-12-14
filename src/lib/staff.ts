@@ -24,11 +24,11 @@ export function caseCompleteness(txs: TxRow[]): { status: FieldStatus; detail: s
   return { status: "complete", detail: [] };
 }
 
-export const COMPLETENESS_LABEL: Record<FieldStatus, string> = { complete: "Đủ", bank_lookup: "Cần tra cứu nội bộ", missing: "Thiếu" };
+export const COMPLETENESS_LABEL: Record<FieldStatus, string> = { complete: "Complete", bank_lookup: "Internal lookup", missing: "Missing" };
 
 export type Queue = "act" | "await_customer" | "await_interbank" | "done";
 export const QUEUE_LABEL: Record<Queue, string> = {
-  act: "Cần bạn xử lý", await_customer: "Chờ khách bổ sung", await_interbank: "Chờ phản hồi liên ngân hàng", done: "Đã đóng hoặc từ chối",
+  act: "Needs you", await_customer: "Waiting for customer", await_interbank: "Waiting for receiving bank", done: "Closed or declined",
 };
 
 /** Việc của khách cần nhân viên phản hồi: tin nhắn, yêu cầu rút hồ sơ, đính chính. */
@@ -77,18 +77,18 @@ export function queueOf(c: CaseRow, events: EventRow[]): Queue {
 }
 
 const ASK_ACTION: Record<CustomerAsk, string> = {
-  message: "Trả lời tin nhắn của khách", withdraw: "Xử lý yêu cầu rút hồ sơ", correction: "Xem đính chính của khách",
+  message: "Reply to the customer's message", withdraw: "Handle the withdrawal request", correction: "Review the customer's correction",
 };
 
 export function nextAction(c: CaseRow, q: Queue, events: EventRow[] = []): string {
   if (q === "done") return "—";
   const ask = pendingCustomerAsk(events);
   if (ask) return ASK_ACTION[ask.kind];
-  if (c.state === "submitted_to_kip") return c.filed_by === "on_behalf" && !c.owner_contacted ? "Liên hệ chủ tài khoản, rồi tiếp nhận" : "Xem và tiếp nhận";
-  if (c.state === "accepted_by_bank") return "Ghi nhận bước gửi yêu cầu hỗ trợ";
-  if (c.state === "info_requested") return q === "act" ? "Xem phần bổ sung của khách" : "Chờ khách";
-  if (c.state === "interbank_request_recorded") return "Ghi nhận khi ngân hàng nhận phản hồi";
-  if (c.state === "response_recorded") return "Đóng hồ sơ với kết quả";
+  if (c.state === "submitted_to_kip") return c.filed_by === "on_behalf" && !c.owner_contacted ? "Contact the account holder, then accept" : "Review and accept";
+  if (c.state === "accepted_by_bank") return "Record the support request sent";
+  if (c.state === "info_requested") return q === "act" ? "Review the customer's answers" : "Wait for customer";
+  if (c.state === "interbank_request_recorded") return "Record the receiving bank's response";
+  if (c.state === "response_recorded") return "Close the case with an outcome";
   return "—";
 }
 
@@ -125,7 +125,7 @@ export function infoRequestCount(events: EventRow[]): number {
 /** Ngưỡng chờ nội bộ do ngân hàng đặt (giờ đồng hồ). Không phải hạn theo luật. */
 export type ThresholdKind = "accept" | "reply" | "next_step";
 export const THRESHOLD_LABEL: Record<ThresholdKind, string> = {
-  accept: "Chờ tiếp nhận", reply: "Khách đã trả lời, nhắn hoặc yêu cầu, chờ nhân viên", next_step: "Đã tiếp nhận hoặc có phản hồi, chờ bước tiếp theo",
+  accept: "Waiting to be accepted", reply: "Customer answered, messaged or asked; waiting for staff", next_step: "Accepted or response in; waiting for next step",
 };
 
 /** Hồ sơ đang chờ nhân viên ở loại ngưỡng nào (null: không chờ nhân viên). */
@@ -148,9 +148,9 @@ export function overThreshold(c: CaseRow, events: EventRow[], thresholds: Partia
 }
 
 /** Khách trả lời một mục bằng "không có" (gõ tay hoặc bấm nút "Tôi không có"). */
-export const NONE_ANSWER = "Tôi không có";
+export const NONE_ANSWER = "I don't have this";
 export function isNoneAnswer(body: string): boolean {
-  return /^\s*(tôi\s+)?không\s+có(?=$|[\s.,!])/iu.test(body);
+  return /^\s*((tôi\s+)?không\s+có|(i\s+)?(don['’]t|do\s+not)\s+have(\s+(this|it|that))?|none|n\/a)(?=$|[\s.,!])/iu.test(body);
 }
 
 export interface RequestHistoryItem { label: string; answer: string | null; none: boolean }
@@ -178,7 +178,7 @@ export function infoRequestHistory(events: EventRow[], messages: MessageRow[]): 
  */
 export function suggestInfoItems(txs: TxRow[], history: RequestHistory[]): string[] {
   const SUGGEST: Record<string, string> = {
-    receiving_account: "Số tài khoản nhận tiền, hoặc ảnh biên lai giao dịch",
+    receiving_account: "Receiving account number, or a photo of the transfer receipt",
   };
   const said = new Set(history.flatMap((h) => h.items.filter((it) => it.none).map((it) => it.label.trim().toLowerCase())));
   const out = txs.flatMap(form01ForRow).filter((c) => c.status === "missing" && SUGGEST[c.field]).map((c) => SUGGEST[c.field]);

@@ -24,11 +24,11 @@ export function getDemoSession(): Promise<DemoSession> {
     if (!user) {
       const captchaToken = TURNSTILE_SITE_KEY
         ? await getCaptchaToken().catch(() => {
-            throw new Error("Chưa qua được bước kiểm tra chống máy tự động. Tải lại trang để thử lại.");
+            throw new Error("The anti-bot check did not pass. Reload the page to try again.");
           })
         : undefined;
       const { data, error } = await sb.auth.signInAnonymously(captchaToken ? { options: { captchaToken } } : undefined);
-      if (error || !data.user) throw new Error(error?.message ?? "Không tạo được phiên demo");
+      if (error || !data.user) throw new Error(error?.message ?? "Could not create a demo session");
       user = data.user;
     }
     const { data: bankId, error } = await sb.rpc("start_demo");
