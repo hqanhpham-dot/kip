@@ -13,6 +13,8 @@ export interface TxForm {
   time: string;
   timeUnknown: boolean;
   senderLast4: string;
+  /** Khách không nhớ 4 số cuối. */
+  senderUnknown?: boolean;
   receivingAccount: Unknownable;
   receivingBank: Unknownable;
   traceCode: Unknownable;

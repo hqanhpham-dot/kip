@@ -6,7 +6,7 @@ export function form01ForRow(tx: TxRow): Form01Check[] {
     date: tx.tx_date,
     time: tx.time_kind === "exact" ? { kind: "exact", value: tx.time_from.slice(0, 5) } : { kind: "range", from: tx.time_from.slice(0, 5), to: (tx.time_to ?? "23:59").slice(0, 5) },
     amountVnd: Number(tx.amount_vnd),
-    senderAccountLast4: tx.sender_account_last4,
+    senderAccountLast4: tx.sender_account_last4 ?? UNKNOWN,
     receivingAccount: tx.receiving_account ?? UNKNOWN,
     receivingBank: tx.receiving_bank ?? UNKNOWN,
     traceCode: tx.trace_code ?? UNKNOWN,
@@ -66,9 +66,34 @@ export function nextAction(c: CaseRow, q: Queue, events: EventRow[] = []): strin
   return "—";
 }
 
-/** Thời điểm bắt đầu chờ: sự kiện gần nhất. */
+/**
+ * Thời điểm bắt đầu lượt chờ hiện tại: sự kiện đã đẩy hồ sơ sang lượt chờ này.
+ * Việc không đổi lượt chờ (mở xem, ghi chú nội bộ, nhận hồ sơ, đổi ưu tiên, đánh dấu liên quan) không đặt lại đồng hồ.
+ * Trước đây lấy sự kiện cuối bất kỳ, nên chỉ cần mở hồ sơ là cảnh báo quá ngưỡng biến mất.
+ */
 export function waitingSince(c: CaseRow, events: EventRow[]): string {
-  return events.length ? events[events.length - 1].created_at : (c.submitted_at ?? c.created_at);
+  const lastOf = (names: string[]) => [...events].reverse().find((e) => names.includes(e.event))?.created_at;
+  const fallback = c.submitted_at ?? c.created_at;
+  if (c.state !== "closed" && c.state !== "declined_by_bank" && customerWaitingReply(events)) {
+    return [...events].reverse().find((e) => e.actor_kind === "customer" && e.event === "message.posted")!.created_at;
+  }
+  switch (c.state) {
+    case "submitted_to_kip": return lastOf(["case.submitted"]) ?? fallback;
+    case "info_requested": {
+      const req = [...events].reverse().find((e) => e.event === "case.info_requested");
+      const answer = req && [...events].reverse().find((e) => e.event === "case.info_submitted" && e.id > req.id);
+      return answer?.created_at ?? req?.created_at ?? fallback;
+    }
+    case "accepted_by_bank": return lastOf(["case.info_confirmed", "case.accepted"]) ?? fallback;
+    case "interbank_request_recorded": return lastOf(["case.info_confirmed", "case.interbank_request_recorded"]) ?? fallback;
+    case "response_recorded": return lastOf(["case.response_recorded"]) ?? fallback;
+    default: return events.length ? events[events.length - 1].created_at : fallback;
+  }
+}
+
+/** Số lần ngân hàng đã yêu cầu khách bổ sung (T4). */
+export function infoRequestCount(events: EventRow[]): number {
+  return events.filter((e) => e.event === "case.info_requested").length;
 }
 
 /** Ngưỡng chờ nội bộ do ngân hàng đặt (giờ đồng hồ). Không phải hạn theo luật. */

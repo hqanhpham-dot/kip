@@ -20,7 +20,7 @@ function validateTx(t: TxForm, i: number): Errors {
   if (parseAmount(t.amount) <= 0) e[`amount${i}`] = "Nhập số tiền đã chuyển.";
   if (!t.date) e[`date${i}`] = "Chọn ngày chuyển tiền.";
   if (!t.timeUnknown && !/^\d{2}:\d{2}$/.test(t.time)) e[`time${i}`] = "Nhập giờ, hoặc chọn \u201cKhông nhớ giờ chính xác\u201d.";
-  if (!/^\d{4}$/.test(t.senderLast4)) e[`last4${i}`] = "Nhập đúng 4 số cuối tài khoản của bạn.";
+  if (!t.senderUnknown && !/^\d{4}$/.test(t.senderLast4)) e[`last4${i}`] = "Nhập đúng 4 số cuối tài khoản của bạn, hoặc chọn \u201cKhông nhớ\u201d.";
   return e;
 }
 
@@ -123,7 +123,7 @@ export default function KhaiBao() {
       const rows = d.txs.map((t) => ({
         case_id: caseId, tx_date: t.date,
         time_kind: t.timeUnknown ? "range" : "exact", time_from: t.timeUnknown ? "00:00" : t.time, time_to: t.timeUnknown ? "23:59" : null,
-        amount_vnd: parseAmount(t.amount), sender_account_last4: t.senderLast4,
+        amount_vnd: parseAmount(t.amount), sender_account_last4: t.senderUnknown ? null : t.senderLast4,
         receiving_account: t.receivingAccount.unknown ? null : t.receivingAccount.value.replace(/\s/g, ""),
         receiving_bank: t.receivingBank.unknown ? null : t.receivingBank.value.trim(),
         trace_code: t.traceCode.unknown || !t.traceCode.value.trim() ? null : t.traceCode.value.trim(),
@@ -226,9 +226,10 @@ export default function KhaiBao() {
                 </div>
                 <div className="mt-2"><Chip on={t.timeUnknown} onClick={() => upTx(i, { timeUnknown: !t.timeUnknown, time: "" })}>Không nhớ giờ chính xác</Chip></div>
               </Field>
-              <Field id={`last4${i}`} label="4 số cuối tài khoản của bạn" hint="Để ngân hàng của bạn tìm đúng tài khoản đã chuyển. Chỉ cần 4 số cuối, xem trong app ngân hàng hoặc trên thẻ." error={errors[`last4${i}`]}>
-                <input id={`last4${i}`} inputMode="numeric" maxLength={4} className={`${inputCls(errors[`last4${i}`] ? "error" : "default")} max-w-32 tracking-widest`}
+              <Field id={`last4${i}`} label="4 số cuối tài khoản của bạn" hint="Giúp ngân hàng của bạn tìm nhanh tài khoản đã chuyển. Xem trong app ngân hàng hoặc trên thẻ. Không nhớ thì ngân hàng vẫn tra được." error={errors[`last4${i}`]}>
+                <input id={`last4${i}`} inputMode="numeric" maxLength={4} disabled={t.senderUnknown} className={`${inputCls(errors[`last4${i}`] ? "error" : "default")} max-w-32 tracking-widest`}
                   value={t.senderLast4} onChange={(e) => upTx(i, { senderLast4: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
+                <div className="mt-2"><Chip on={!!t.senderUnknown} onClick={() => upTx(i, { senderUnknown: !t.senderUnknown, senderLast4: "" })}>Không nhớ</Chip></div>
               </Field>
               <button type="button" className="mt-5 min-h-11 text-sm font-medium text-primary-ink" aria-expanded={!!showMore[i]}
                 onClick={() => setShowMore((s) => ({ ...s, [i]: !s[i] }))}>{showMore[i] ? "− Ẩn chi tiết thêm" : "+ Thêm chi tiết nếu bạn có"}</button>

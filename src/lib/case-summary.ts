@@ -47,7 +47,7 @@ export function buildSummary(d: SummaryData): SummarySection[] {
     ["Số tiền", formatVnd(Number(t.amount_vnd))],
     ["Chuyển bằng", CHANNELS[t.channel] ?? "Khác"],
     ["Lúc", txTime(t)],
-    ["Từ tài khoản (4 số cuối)", t.sender_account_last4],
+    ["Từ tài khoản (4 số cuối)", t.sender_account_last4 ?? "Không nhớ (ngân hàng tra được)"],
     ["Tới tài khoản", t.receiving_account ? groupAccount(t.receiving_account) : t.has_receipt_image ? "Chưa biết, có ảnh biên lai" : "Chưa biết"],
     ["Ngân hàng nhận", t.receiving_bank ?? "Chưa biết"],
     ["Mã giao dịch", t.trace_code ?? "Chưa biết"],

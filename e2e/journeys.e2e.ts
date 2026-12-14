@@ -157,6 +157,11 @@ test("trang khẩn cấp: nút chỉ mở cách tìm số, không gọi; kịch 
   await page.getByRole("link", { name: "Bắt đầu với dữ liệu mẫu" }).click();
   await expect(page.getByText(/Đã điền sẵn dữ liệu mẫu, toàn bộ là giả/)).toBeVisible();
   await expect(page.getByLabel("4 số cuối tài khoản của bạn")).toHaveValue("4821");
+  // Không nhớ 4 số cuối: vẫn đi tiếp được, ngân hàng tra sau.
+  await page.getByRole("button", { name: "Không nhớ", exact: true }).click();
+  await expect(page.getByLabel("4 số cuối tài khoản của bạn")).toBeDisabled();
+  await page.getByRole("button", { name: "Tiếp: tiền đã chuyển tới đâu" }).click();
+  await expect(page.locator("#acc0")).toBeVisible();
 });
 
 test("hồ sơ trùng tài khoản nhận được gợi ý; trang không tìm thấy; mã khôi phục sai bị báo lỗi", async ({ page }) => {
