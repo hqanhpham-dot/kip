@@ -15,7 +15,7 @@ describe("nextStepFor", () => {
       }
     }
   });
-  it("chưa tiếp nhận: việc của ngân hàng, khách không cần làm gì trên Kịp", () => {
+  it("chưa tiếp nhận: việc của ngân hàng, khách không cần làm gì trên Kip", () => {
     const n = nextStepFor("submitted_to_kip", { bankName });
     expect(n.who).toBe("bank");
     expect(n.title).toContain(bankName);

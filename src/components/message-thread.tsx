@@ -11,7 +11,7 @@ type Attach = EvidenceRow & { url?: string };
 
 export function messageError(m: string): string {
   if (m.includes("banned_phrase")) return "The message uses a phrase that must not be said to customers. Please rewrite it.";
-  if (m.includes("card_number")) return "The message has what looks like a full card number. Kịp does not accept card numbers; delete it (the last 4 digits are enough).";
+  if (m.includes("card_number")) return "The message has what looks like a full card number. Kip does not accept card numbers; delete it (the last 4 digits are enough).";
   if (m.includes("case_not_open")) return "The case is closed, so no more messages can be sent.";
   return "Could not send. Try again later.";
 }
@@ -91,7 +91,7 @@ export function MessageThread({ caseId, viewer, canPost, accepted, itemLabel, re
             const label = m.request_event_id != null && m.item_index != null ? itemLabel?.(m.request_event_id, m.item_index) : undefined;
             const att = files.filter((f) => f.message_id === m.id);
             return (
-              <li key={m.id} className={`max-w-[85%] rounded-[20px] px-4 py-3 [.staff_&]:rounded-[6px] text-[15px] leading-relaxed ${mine ? "ml-auto bg-primary-soft" : "bg-surface [.staff_&]:bg-container"}`}>
+              <li key={m.id} className={`max-w-[85%] rounded-2xl px-4 py-3 [.staff_&]:rounded-[6px] text-[15px] leading-relaxed ${mine ? "ml-auto bg-primary-soft" : "bg-surface [.staff_&]:bg-container"}`}>
                 <p className="text-xs text-ink-muted"><b className="font-semibold text-ink-body">{who(m)}</b> · <span className="tabular-nums">{formatDateTime(m.created_at)}</span></p>
                 {label && <p className="mt-1 text-xs font-semibold text-ink-body">Answer to: {label}</p>}
                 <p className="mt-1 whitespace-pre-wrap break-words">{m.body}</p>
@@ -113,7 +113,7 @@ export function MessageThread({ caseId, viewer, canPost, accepted, itemLabel, re
             value={text} onChange={(e) => setText(e.target.value)} />
           {banned.length > 0 && <p className="mt-1 text-sm font-medium text-danger-ink">This phrase is not allowed: &ldquo;{banned[0].match}&rdquo;</p>}
           {card && <p className="mt-1 text-sm font-medium text-danger-ink">This looks like a full card number. Please delete it.</p>}
-          {otp && !card && <p className="mt-1 text-sm font-medium text-caution-ink">This looks like an OTP. Banks and Kịp never ask for an OTP. If it is one, delete it.</p>}
+          {otp && !card && <p className="mt-1 text-sm font-medium text-caution-ink">This looks like an OTP. Banks and Kip never ask for an OTP. If it is one, delete it.</p>}
           {viewer === "customer" && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <label htmlFor={`msgkind-${viewer}`} className="sr-only">Attachment type</label>

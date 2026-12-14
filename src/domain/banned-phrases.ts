@@ -15,9 +15,9 @@ export interface BannedRule {
 
 export const BANNED_RULES: readonly BannedRule[] = [
   { id: "frozen", pattern: /(đã|được)\s+(phong\s*to[aả]|phong\s*tỏa|tạm\s+khoá|tạm\s+khóa)/u,
-    why: "Kịp cannot freeze an account and has no proof that anything was frozen." },
+    why: "Kip cannot freeze an account and has no proof that anything was frozen." },
   { id: "frozen", pattern: /\b(has been|have been|was|were|is|are) (temporarily )?(frozen|locked|put on hold)/u,
-    why: "Kịp cannot freeze an account and has no proof that anything was frozen." },
+    why: "Kip cannot freeze an account and has no proof that anything was frozen." },
   { id: "money_held", pattern: /(đã|được)\s+giữ\s+(lại\s+)?(tiền|khoản\s+tiền|số\s+tiền)/u,
     why: "Do not say the money is being held without proof." },
   { id: "money_held", pattern: /\b(funds|money|amount) (has been|have been|was|were|is|are) (held|secured|retained)/u,
@@ -31,9 +31,9 @@ export const BANNED_RULES: readonly BannedRule[] = [
   { id: "recovered", pattern: /\b(money|funds|amount) (has been|have been|was|were) (recovered|returned|refunded)/u,
     why: "Do not say the money was recovered without proof." },
   { id: "sent_to_bank", pattern: /đã\s+gửi\s+(tới|đến|sang|cho)\s+ngân\s+hàng/u,
-    why: "Until the bank accepts the case, only say it was “sent to Kịp”.", onlyBeforeAccepted: true },
+    why: "Until the bank accepts the case, only say it was “sent to Kip”.", onlyBeforeAccepted: true },
   { id: "sent_to_bank", pattern: /\b(sent|forwarded|submitted) to (the |your )?bank\b/u,
-    why: "Until the bank accepts the case, only say it was “sent to Kịp”.", onlyBeforeAccepted: true },
+    why: "Until the bank accepts the case, only say it was “sent to Kip”.", onlyBeforeAccepted: true },
 ];
 
 export interface BannedHit { id: string; match: string; why: string }

@@ -179,7 +179,7 @@ export default function KhaiBao() {
       clearDraft();
       router.push(`/case/${id}?moi=1`);
     } catch {
-      setServerError("Could not send. Your case has not been sent to Kịp. Please try again.");
+      setServerError("Could not send. Your case has not been sent to Kip. Please try again.");
     } finally { setBusy(false); }
   }
 
@@ -323,7 +323,7 @@ export default function KhaiBao() {
           </Field>
           {otpHits.length > 0 && (
             <Note tone="danger">
-              It looks like you typed a code ({otpHits.map((h) => h.value).join(", ")}). Kịp never needs your password, PIN or OTP.{" "}
+              It looks like you typed a code ({otpHits.map((h) => h.value).join(", ")}). Kip never needs your password, PIN or OTP.{" "}
               <button type="button" className="font-semibold underline" onClick={() => up({ description: otpHits.reduce((s, h) => s.replace(h.value, "[removed]"), d.description) })}>Remove this code</button>
             </Note>
           )}
@@ -380,7 +380,7 @@ export default function KhaiBao() {
               <Note tone="info">The bank will need to contact the account holder before accepting the case.</Note>
             </>
           )}
-          <Field id="called" label="Have you called your bank's hotline?" hint="Kịp does not replace the call. Your bank needs to know as soon as possible.">
+          <Field id="called" label="Have you called your bank's hotline?" hint="Kip does not replace the call. Your bank needs to know as soon as possible.">
             <div className="flex flex-wrap gap-2">
               {([["yes", "Yes"], ["no", "Not yet"]] as const).map(([k, v]) => <Chip key={k} on={d.bankCalled === k} onClick={() => up({ bankCalled: k })}>{v}</Chip>)}
             </div>
@@ -408,7 +408,7 @@ export default function KhaiBao() {
           <div className="mt-2"><Steps at={5} total={6} /></div>
           <h1 id="h3" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">You have enough to call</h1>
           <p className="mt-2 text-ink-body">Read this card when you call your bank’s hotline.</p>
-          <div className="relative mt-5 rounded-[28px] bg-container px-5 py-5">
+          <div className="relative mt-5 rounded-2xl bg-surface px-5 py-5 ring-1 ring-line">
             {d.txs.map((t, i) => (
               <dl key={i} className={`text-[15px] ${i > 0 ? "mt-4 border-t border-dashed border-line-strong pt-4" : ""}`}>
                 {[
@@ -431,7 +431,7 @@ export default function KhaiBao() {
             )}
           </div>
           <p className="mt-4 text-sm text-ink-muted">This card is not sent anywhere until you press send.</p>
-          <Button className="mt-6 w-full" onClick={() => go(6)}>Send to Kịp for the bank to review</Button>
+          <Button className="mt-6 w-full" onClick={() => go(6)}>Send to Kip for the bank to review</Button>
           <Link href="/urgent" className="mt-3 flex min-h-12 items-center justify-center text-sm font-medium text-primary-ink">Just use this card, don’t send yet</Link>
         </section>
       )}
@@ -449,7 +449,7 @@ export default function KhaiBao() {
             <input id="email" type="email" autoComplete="email" className={inputCls(errors.email ? "error" : d.email && !errors.email ? "ok" : "default")}
               value={d.email} onChange={(e) => up({ email: e.target.value })} />
           </Field>
-          <div className="mt-5 rounded-[28px] bg-container px-5 py-5 text-sm leading-relaxed text-ink-body">
+          <div className="mt-5 rounded-2xl bg-surface px-5 py-5 ring-1 ring-line text-sm leading-relaxed text-ink-body">
             <p className="font-medium text-ink">This email is only used to</p>
             <ul className="mt-1 list-disc pl-5"><li>send a 6-digit code confirming you can use this email before the case is sent</li><li>give the bank a way to contact you</li></ul>
             <p className="mt-2">The demo does not send update emails. To view the case on another device, create a recovery code on the case page after sending.</p>
@@ -461,7 +461,7 @@ export default function KhaiBao() {
               <Chip on={d.sharedDevice === "yes"} onClick={() => up({ sharedDevice: "yes" })}>Shared device</Chip>
             </div>
           </Field>
-          {d.sharedDevice === "yes" && <Note tone="info">On a shared device, Kịp saves no draft and has deleted the old one. If you reload the page, you will need to enter everything again.</Note>}
+          {d.sharedDevice === "yes" && <Note tone="info">On a shared device, Kip saves no draft and has deleted the old one. If you reload the page, you will need to enter everything again.</Note>}
           <label className="mt-6 flex items-start gap-3 text-[15px] leading-relaxed">
             <input type="checkbox" className="mt-1 size-5 accent-[var(--primary-ink)]" checked={d.commitment} onChange={(e) => up({ commitment: e.target.checked })} />
             <span>I confirm this information is correct to the best of my knowledge.</span>
@@ -486,7 +486,7 @@ export default function KhaiBao() {
           {codeState === "wrong" && <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">That code is not right. Check the latest email. Your case has not been sent.</p>}
           {codeState === "expired" && <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">The code expired after 10 minutes. Press &ldquo;Resend code&rdquo;. Your case has not been sent.</p>}
           {codeState === "locked" && <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">Wrong code 5 times. Press &ldquo;Resend code&rdquo; to get a new one. Your case has not been sent.</p>}
-          <Note>Do not read this code to anyone, including people who say they are from a bank or from Kịp.</Note>
+          <Note>Do not read this code to anyone, including people who say they are from a bank or from Kip.</Note>
           {serverError && <Note tone="danger">{serverError}</Note>}
           <Button className="mt-6 w-full" onClick={verify} disabled={busy || code.length !== 6}>{busy ? "Sending case…" : "Verify and send case"}</Button>
           <button type="button" onClick={resend} disabled={busy} className="mt-3 flex min-h-12 w-full items-center justify-center text-sm font-medium text-primary-ink">Resend code</button>
@@ -501,12 +501,12 @@ const hhmm = (t: number) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", 
 /** Ba việc thật khi gửi hồ sơ, theo đúng thứ tự máy chủ làm. Mốc chỉ đánh dấu xong khi việc đó đã xảy ra. */
 function SendSteps({ at, sentAt }: { at: 1 | 2; sentAt?: number | null }) {
   const rows = [
-    { label: "Kịp sends a 6-digit code to your email", note: at === 2 && sentAt ? `Sent at ${hhmm(sentAt)}, valid until ${hhmm(sentAt + 10 * 60_000)}` : "The code is valid for 10 minutes" },
+    { label: "Kip sends a 6-digit code to your email", note: at === 2 && sentAt ? `Sent at ${hhmm(sentAt)}, valid until ${hhmm(sentAt + 10 * 60_000)}` : "The code is valid for 10 minutes" },
     { label: "You enter the code to verify your email", note: "It only confirms you can use this email; it does not verify your identity" },
-    { label: "Your case is sent to Kịp and the bank can see it", note: "Before this step, your case has not been sent anywhere" },
+    { label: "Your case is sent to Kip and the bank can see it", note: "Before this step, your case has not been sent anywhere" },
   ];
   return (
-    <ol aria-label="Steps to send your case" className="mt-4 space-y-2 rounded-[20px] bg-container px-4 py-3">
+    <ol aria-label="Steps to send your case" className="mt-4 space-y-2 rounded-xl bg-container px-4 py-3">
       {rows.map((r, i) => {
         const done = i < at - 1;
         const current = i === at - 1;

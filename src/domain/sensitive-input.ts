@@ -1,5 +1,5 @@
 /**
- * Kịp không bao giờ hỏi mật khẩu, PIN hay OTP (master prompt + PRD).
+ * Kip không bao giờ hỏi mật khẩu, PIN hay OTP (master prompt + PRD).
  * Nếu khách lỡ gõ một chuỗi trông giống OTP/PIN vào ô mô tả, ta cảnh báo
  * và đề nghị xoá trước khi lưu.
  */

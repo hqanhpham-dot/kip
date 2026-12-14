@@ -48,7 +48,7 @@ export default function MoLai() {
         </Field>
         <Button type="submit" className="mt-6 w-full" disabled={busy}>{busy ? "Opening…" : "Open case"}</Button>
       </form>
-      <p className="mt-6 text-sm text-ink-muted">Kịp will never ask for this code by phone or message. Do not give it to anyone, even someone who says they work for a bank.</p>
+      <p className="mt-6 text-sm text-ink-muted">Kip will never ask for this code by phone or message. Do not give it to anyone, even someone who says they work for a bank.</p>
     </main>
   );
 }

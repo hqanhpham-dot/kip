@@ -11,7 +11,7 @@ const tx = { id: "t1", case_id: "c1", tx_date: "2026-12-12", time_kind: "exact",
   sender_account_last4: "1234", receiving_account: "970400001234", receiving_bank: "Ngân hàng B (mô phỏng)", trace_code: null,
   transfer_note: null, has_receipt_image: false, channel: "bank_transfer" } as TxRow;
 const ev = { id: 1, case_id: "c1", event: "case.submitted", actor_kind: "customer", manual_record: false, created_at: "2026-12-12T07:32:00Z",
-  customer_text: "Hồ sơ đã được gửi lên Kịp. Ngân hàng chưa xác nhận tiếp nhận." } as unknown as EventRow;
+  customer_text: "Hồ sơ đã được gửi lên Kip. Ngân hàng chưa xác nhận tiếp nhận." } as unknown as EventRow;
 const data: SummaryData = { c, bankName: "Ngân hàng A (mô phỏng)", txs: [tx], indicators: [], evidence: [], events: [ev], generatedAt: new Date("2026-12-12T08:00:00Z") };
 
 describe("bản tóm tắt hồ sơ", () => {

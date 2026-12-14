@@ -42,7 +42,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
   return (
     <div className="staff flex flex-1 flex-col bg-[#f6f8f8] lg:flex-row">
       <aside className="hidden w-56 flex-none border-r border-line bg-surface px-4 py-5 lg:block">
-        <p className="flex items-center gap-2 font-semibold"><LogoMark size={24} />Kịp</p>
+        <p className="flex items-center gap-2 font-semibold"><LogoMark size={24} />Kip</p>
         <p className="text-sm text-ink-muted">Bank A (simulated)</p>
         <nav className="mt-6 space-y-1 text-sm">
           {nav.map((n) => (

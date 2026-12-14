@@ -93,10 +93,14 @@ export default function DanhSach() {
   return (
     <StaffShell>
       <h1 className="text-xl font-semibold">Cases sent to Bank A (simulated)</h1>
-      <p className="mt-1 text-sm text-ink-muted">Each row shows the next action right after the case code. Prioritised cases come first, then cases escalated to the lead, then cases over the internal wait threshold, then the longest waiting. The wait clock starts when it becomes the bank’s turn; opening a case or adding a note does not reset it. All interbank steps are manual records.</p>
+      <p className="mt-1 text-sm text-ink-muted">Most urgent first. Each row shows what to do next.</p>
+      <details className="mt-1 text-sm text-ink-muted">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-primary-ink">How the list is sorted</summary>
+        <p className="max-w-3xl pb-2">Prioritised cases come first, then cases escalated to the lead, then cases over the internal wait threshold, then the longest waiting. The wait clock starts when it becomes the bank’s turn; opening a case or adding a note does not reset it. All interbank steps are manual records.</p>
+      </details>
       {(() => {
         const n = (rows ?? []).filter((r) => overThreshold(r.c, r.events, th, now)).length;
-        return n > 0 ? <p className="mt-2 text-sm"><Badge tone="danger">{n} cases over the internal wait threshold</Badge> <Link href="/staff/settings" className="font-medium text-primary-ink underline underline-offset-2">View thresholds</Link></p> : null;
+        return n > 0 ? <p className="mt-2 text-sm"><Badge tone="danger">{n} {n === 1 ? "case" : "cases"} over the internal wait threshold</Badge> <Link href="/staff/settings" className="font-medium text-primary-ink underline underline-offset-2">View thresholds</Link></p> : null;
       })()}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label htmlFor="q" className="sr-only">Search cases</label>
@@ -147,10 +151,11 @@ export default function DanhSach() {
                     </td>
                     <td className="min-w-44 px-2.5 py-2.5 align-top font-semibold text-ink">{nextAction(c, queue, r.events)}</td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} />
-                      {r.submittedAt && <div className="mt-1 text-xs text-ink-muted">Sent to Kịp {formatDateTime(r.submittedAt)}</div>}</td>
+                      {r.submittedAt && <div className="mt-1 text-xs text-ink-muted">Sent to Kip {formatDateTime(r.submittedAt)}</div>}</td>
                     <td className="px-2.5 py-2.5 align-top">
                       <div className="font-semibold tabular-nums">{formatVnd(total)}</div>
-                      <div className="text-ink-muted">{txs.length} {txs.length === 1 ? "transaction" : "transactions"} · {txs[0]?.receiving_bank ?? "receiving bank unknown"}</div>
+                      <div className="text-ink-muted">{txs.length} {txs.length === 1 ? "transaction" : "transactions"}</div>
+                      <div className="whitespace-nowrap text-ink-muted">to {txs[0]?.receiving_bank ?? "unknown bank"}</div>
                     </td>
                     <td className="px-2.5 py-2.5 align-top">
                       <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge>
@@ -202,8 +207,11 @@ export default function DanhSach() {
           </ul>
         </>
       )}
-      <p className="mt-6 text-xs text-ink-muted">Sent to Kịp: the customer sent it and the bank has not accepted it yet. Accepted: staff accepted the case. In progress: staff recorded sending a request to the receiving bank.</p>
-      <p className="mt-1 text-xs text-ink-muted">Complete: all Form 01 fields are present. Internal lookup: the customer doesn’t know it but the bank can look it up, so it does not block handling. Missing: cannot proceed until the customer adds it.</p>
+      <details className="mt-6 text-xs text-ink-muted">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary-ink">What the labels mean</summary>
+        <p>Sent to Kip: the customer sent it and the bank has not accepted it yet. Accepted: staff accepted the case. In progress: staff recorded sending a request to the receiving bank.</p>
+        <p className="mt-1">Complete: all Form 01 fields are present. Internal lookup: the customer doesn’t know it but the bank can look it up, so it does not block handling. Missing: cannot proceed until the customer adds it.</p>
+      </details>
     </StaffShell>
   );
 }

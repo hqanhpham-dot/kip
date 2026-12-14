@@ -5,7 +5,9 @@ import type { ComponentProps, ReactNode } from "react";
 const base = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-medium transition-colors active:scale-[0.99] disabled:cursor-not-allowed [.staff_&]:rounded-[6px] [.staff_&]:px-5";
 export const btn = {
   primary: `${base} bg-primary text-on-primary hover:bg-primary-hover disabled:bg-sunk disabled:text-ink-faint`,
-  secondary: `${base} bg-container-high text-primary-ink hover:bg-primary-soft disabled:text-ink-faint [.staff_&]:border [.staff_&]:border-line-strong [.staff_&]:bg-surface [.staff_&]:text-ink`,
+  secondary: `${base} bg-surface text-primary-ink ring-1 ring-line-strong hover:bg-container disabled:text-ink-faint disabled:ring-line [.staff_&]:text-ink`,
+  /** Việc phụ, ít nổi: chữ teal, không viền (đổi người phụ trách, ưu tiên…). */
+  quiet: `${base} px-3 text-primary-ink hover:bg-container disabled:text-ink-faint [.staff_&]:px-3`,
   danger: `${base} bg-danger text-white hover:bg-danger-ink disabled:bg-sunk disabled:text-ink-faint`,
   link: "font-medium text-primary-ink underline underline-offset-2",
 };
@@ -36,7 +38,7 @@ export const inputCls = (state: "default" | "error" | "ok" = "default") =>
 export function Chip({ on, children, ...p }: ComponentProps<"button"> & { on: boolean }) {
   return (
     <button type="button" aria-pressed={on} {...p}
-      className={`min-h-11 rounded-full px-4 text-sm font-medium ${on ? "bg-primary-soft text-primary-ink ring-[1.5px] ring-primary-ink" : "bg-container text-ink-body"}`}>
+      className={`min-h-11 rounded-full px-4 text-sm font-medium transition-colors ${on ? "bg-primary-soft text-primary-ink ring-[1.5px] ring-primary-ink" : "bg-surface text-ink-body ring-1 ring-line-strong hover:bg-container"}`}>
       {children}
     </button>
   );
@@ -44,7 +46,7 @@ export function Chip({ on, children, ...p }: ComponentProps<"button"> & { on: bo
 
 export function Note({ tone = "caution", children }: { tone?: "caution" | "danger" | "info"; children: ReactNode }) {
   const cls = tone === "danger" ? "bg-danger-soft text-danger-ink" : tone === "info" ? "bg-primary-soft text-primary-ink" : "bg-caution-soft text-caution-ink";
-  return <div className={`mt-5 rounded-2xl px-4 py-3.5 text-sm leading-relaxed [.staff_&]:rounded-[6px] ${cls}`}>{children}</div>;
+  return <div className={`mt-5 fade-in rounded-2xl px-4 py-3.5 text-sm leading-relaxed [.staff_&]:rounded-[6px] ${cls}`}>{children}</div>;
 }
 
 export function Back({ href, children }: { href: string; children: ReactNode }) {
@@ -65,14 +67,20 @@ export function Steps({ at, total }: { at: number; total: number }) {
 }
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
-  return <p className="min-h-[100svh] px-5 py-10 text-center text-ink-muted" role="status">{label}</p>;
+  return <p className="flex min-h-[100svh] items-start justify-center gap-2.5 px-5 py-10 text-ink-muted" role="status">
+      <span aria-hidden="true" className="mt-0.5 size-5 flex-none animate-spin rounded-full border-2 border-line border-t-primary-ink motion-reduce:animate-none" />{label}
+    </p>;
 }
 export function ErrorBox({ children }: { children: ReactNode }) {
-  return <div role="alert" className="mx-5 my-8 rounded-2xl bg-danger-soft px-4 py-3 text-danger-ink">{children}</div>;
+  return <div role="alert" className="mx-auto my-8 max-w-md rounded-2xl bg-danger-soft px-5 py-4 text-danger-ink">
+      <p className="font-medium">Something went wrong</p>
+      <div className="mt-1 text-sm">{children}</div>
+      <p className="mt-2 text-sm">Reload the page to try again. If it keeps happening, reset the demo on the <Link href="/about#reset" className="font-medium underline">About</Link> page.</p>
+    </div>;
 }
 
 /** Khối nội dung kiểu ví điện tử: nền màu nhạt, bo tròn lớn, không viền. */
-export const card = "rounded-[28px] bg-container";
+export const card = "rounded-2xl bg-surface ring-1 ring-line [.staff_&]:rounded-[6px]";
 export function SectionTitle({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) {
   return <h2 id={id} className={`mt-10 px-1 text-lg font-medium text-ink ${className}`}>{children}</h2>;
 }

@@ -34,3 +34,16 @@ update public.cases set
     when 'Vay online, bị yêu cầu đóng phí giải ngân.' then 'Online loan that demanded a disbursement fee up front.'
     else description end
  where is_sample;
+
+-- 4) Tên thương hiệu trong chữ tiếng Anh viết không dấu: "Kip" (giao diện đã đổi).
+do $$
+declare r record; newdef text;
+begin
+  for r in select p.oid, pg_get_functiondef(p.oid) as def
+             from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.prokind = 'f' and pg_get_functiondef(p.oid) like '%Kịp%'
+  loop
+    newdef := replace(r.def, 'Kịp', 'Kip');
+    execute newdef;
+  end loop;
+end $$;

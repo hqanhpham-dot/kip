@@ -1,5 +1,5 @@
 /**
- * Máy trạng thái hồ sơ Kịp (PRD Phase 2, mục "Mô hình trạng thái hồ sơ").
+ * Máy trạng thái hồ sơ Kip (PRD Phase 2, mục "Mô hình trạng thái hồ sơ").
  *
  * Quy tắc: trạng thái chỉ đổi khi có một sự kiện do một người chịu trách nhiệm
  * thực hiện. Không có chuyển trạng thái tự động theo thời gian. Mọi chuyển
@@ -44,7 +44,7 @@ const S = CASE_STATES;
 
 export const TRANSITIONS: Readonly<Record<TransitionId, TransitionDef>> = {
   T1: { id: "T1", from: [S.S1], to: S.S2, actor: "customer_verified", auditEvent: "case.submitted",
-    customerText: "Your case has been sent to Kịp. The bank has not confirmed it yet." },
+    customerText: "Your case has been sent to Kip. The bank has not confirmed it yet." },
   T2: { id: "T2", from: [S.S2], to: S.S3, actor: "bank_staff", auditEvent: "case.accepted",
     customerText: "The simulated bank accepted your case at {time}." },
   T3: { id: "T3", from: [S.S2], to: S.S5, actor: "bank_staff", auditEvent: "case.declined",
@@ -98,7 +98,7 @@ export function applyTransition(
 export const RECORD_ONLY_EVENTS = ["owner.verified", "police_doc.received"] as const;
 
 /**
- * Trạng thái hiển thị cho khách luôn là hai dòng: Kịp và ngân hàng (Phase 4).
+ * Trạng thái hiển thị cho khách luôn là hai dòng: Kip và ngân hàng (Phase 4).
  * Hàm này chỉ suy ra từ trạng thái đã xác nhận, không đoán.
  */
 export function statusPair(state: CaseState): { kip: string; bank: string } {
@@ -124,7 +124,7 @@ export function statusPair(state: CaseState): { kip: string; bank: string } {
 
 /**
  * Ba mốc khách và nhân viên cùng nhìn (review 2026-12-09):
- * "Đã gửi lên Kịp" ≠ "Ngân hàng đã tiếp nhận" ≠ "Đang xử lý".
+ * "Đã gửi lên Kip" ≠ "Ngân hàng đã tiếp nhận" ≠ "Đang xử lý".
  * Mỗi mốc chỉ đạt khi có sự kiện của người chịu trách nhiệm (T1, T2, T6).
  */
 export type Stage = "draft" | "sent" | "accepted" | "processing" | "needs_info" | "declined" | "closed";
@@ -143,7 +143,7 @@ export function stageOf(state: CaseState): Stage {
 
 export const STAGE_LABEL: Record<Stage, string> = {
   draft: "Not sent",
-  sent: "Sent to Kịp",
+  sent: "Sent to Kip",
   accepted: "Accepted by bank",
   processing: "In progress",
   needs_info: "Needs customer info",
@@ -153,7 +153,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
 
 /** Ba mốc chính, theo thứ tự. Trả về số mốc đã đạt (0 đến 3). */
 export const MILESTONES = [
-  { stage: "sent", label: "Sent to Kịp", meaning: "Kịp has your case. The bank has not confirmed anything yet." },
+  { stage: "sent", label: "Sent to Kip", meaning: "Kip has your case. The bank has not confirmed anything yet." },
   { stage: "accepted", label: "Accepted by bank", meaning: "Bank staff reviewed and accepted the case. Accepting a case does not hold any money." },
   { stage: "processing", label: "In progress", meaning: "Staff recorded sending a support request to the receiving bank. The outcome is up to the receiving bank." },
 ] as const;
