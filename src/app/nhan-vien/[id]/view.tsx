@@ -10,8 +10,8 @@ import { EvidenceReview } from "@/components/evidence-upload";
 import { MessageThread } from "@/components/message-thread";
 import { RelatedCases } from "@/components/related-cases";
 import { useStaffMe } from "@/lib/staff-role";
-import { CHANNELS, EVENT_LABELS, INDICATOR_KINDS, OUTCOMES, PRIORITY_LABEL, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type IndicatorRow, type NoteRow, type Priority, type TxRow } from "@/lib/case-types";
-import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow, infoRequestCount } from "@/lib/staff";
+import { CHANNELS, EVENT_LABELS, INDICATOR_KINDS, OUTCOMES, PRIORITY_LABEL, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type IndicatorRow, type MessageRow, type NoteRow, type Priority, type TxRow } from "@/lib/case-types";
+import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow, infoRequestCount, infoRequestHistory, pendingCustomerAsk, suggestInfoItems } from "@/lib/staff";
 import { applyTransition, statusPair, TRANSITIONS, type TransitionId } from "@/domain/case-state";
 import { findBannedPhrases } from "@/domain/banned-phrases";
 import { referenceMilestones, type DeadlineRule } from "@/domain/business-days";
@@ -65,6 +65,7 @@ export function View() {
   const [notFound, setNotFound] = useState(false);
   const [inds, setInds] = useState<IndicatorRow[]>([]);
   const [notes, setNotes] = useState<NoteRow[]>([]);
+  const [msgs, setMsgs] = useState<MessageRow[]>([]);
   const [note, setNote] = useState("");
   const [prio, setPrio] = useState<{ p: Priority; reason: string } | null>(null);
   const [sideErr, setSideErr] = useState<string | null>(null);
@@ -73,18 +74,20 @@ export function View() {
   const load = useCallback(async () => {
     if (!session) return;
     const { sb } = session;
-    const [cs, ts, es, rs, is, ns] = await Promise.all([
+    const [cs, ts, es, rs, is, ns, ms] = await Promise.all([
       sb.from("cases").select("*").eq("id", id).maybeSingle(),
       sb.from("case_transactions").select("*").eq("case_id", id).order("created_at"),
       sb.from("case_events").select("*").eq("case_id", id).order("id"),
       sb.from("deadline_rules").select("*").is("bank_id", null),
       sb.from("case_indicators").select("*").eq("case_id", id).order("created_at"),
       sb.from("case_notes").select("*").eq("case_id", id).order("id"),
+      sb.from("case_messages").select("*").eq("case_id", id).not("request_event_id", "is", null).order("id"),
     ]);
     if (!cs.data) { setNotFound(true); return; }
     setC(cs.data as CaseRow);
     setInds((is.data as IndicatorRow[]) ?? []);
     setNotes((ns.data as NoteRow[]) ?? []);
+    setMsgs((ms.data as MessageRow[]) ?? []);
     setTxs((ts.data as TxRow[]) ?? []);
     setEvents((es.data as EventRow[]) ?? []);
     setRules(((rs.data as Record<string, unknown>[]) ?? []).map((r) => ({
@@ -129,6 +132,10 @@ export function View() {
   // Lý do ưu tiên chỉ có trong sự kiện ẩn mà khách không đọc được.
   const prioReason = [...events].reverse().find((e) => e.event === "case.priority_set")?.payload?.reason as string | undefined;
   const refundOutcome = f.outcome === "refunded_full" || f.outcome === "refunded_partial";
+  const ask = ["closed", "declined_by_bank"].includes(c.state) ? null : pendingCustomerAsk(events);
+  const history = infoRequestHistory(events, msgs);
+  const suggestions = suggestInfoItems(txs, history).filter((x) => !itemList(f.items).includes(x));
+  const openDialog = (t: TransitionId, init: Record<string, string> = {}) => { setDialog(t); setF(t === "T6" ? { bank: txs[0]?.receiving_bank ?? "", ...init } : init); setDlgErr(null); };
 
   function required(): string | null {
     switch (dialog) {
@@ -214,6 +221,19 @@ export function View() {
               <div className="rounded-[6px] bg-surface px-4 py-3 ring-1 ring-line"><p className="text-xs text-ink-muted">Kịp</p><p className="font-semibold">{pair.kip}</p></div>
               <div className="rounded-[6px] bg-surface px-4 py-3 ring-1 ring-line"><p className="text-xs text-ink-muted">Ngân hàng A (mô phỏng)</p><p className="font-semibold">{pair.bank}</p></div>
             </div>
+            {ask && ask.kind !== "message" && (
+              <div role="note" className="mt-4 rounded-[6px] bg-caution-soft px-4 py-3 text-sm text-caution-ink ring-1 ring-line">
+                <p className="font-semibold">{ask.kind === "withdraw" ? "Khách yêu cầu rút hồ sơ" : "Khách gửi đính chính"} lúc {formatDateTime(ask.event.created_at)}</p>
+                {typeof ask.event.payload?.note === "string" && ask.event.payload.note && <p className="mt-1">“{ask.event.payload.note as string}”</p>}
+                {ask.kind === "withdraw" && (allowed.includes("T9")
+                  ? <p className="mt-1">Nếu ngân hàng đồng ý, đóng sớm với lý do “Khách rút yêu cầu”. Nếu chưa thể, nhắn khách lý do ở phần trao đổi.</p>
+                  : <p className="mt-1">Hồ sơ đang chờ khách bổ sung: xác nhận phần bổ sung trước, rồi đóng sớm với lý do “Khách rút yêu cầu”, hoặc nhắn khách lý do chưa thể rút.</p>)}
+                {ask.kind === "withdraw" && allowed.includes("T9") && (
+                  <Button variant="secondary" className="mt-2" onClick={() => openDialog("T9", { reason: "customer_withdrew" })}>Đóng sớm theo yêu cầu của khách…</Button>
+                )}
+              </div>
+            )}
+            <p className="mt-3 text-sm">Khách gọi tổng đài: <b>{c.bank_called === "yes" ? "Đã gọi" : c.bank_called === "no" ? "Chưa gọi khi khai" : "Không khai"}</b>{c.bank_called === "yes" && c.bank_call_ref ? <> · mã tiếp nhận cuộc gọi <b className="tabular-nums">{c.bank_call_ref}</b></> : null}</p>
             {c.filed_by === "on_behalf" && (
               <p className="mt-3 text-sm"><Badge tone="neutral">Khai hộ</Badge> Chủ tài khoản: <b>{c.owner_name}</b> ({RELATIONS[c.owner_relation ?? "other"]} khai hộ). {c.owner_contacted ? "Đã liên hệ chủ tài khoản." : "Cần liên hệ chủ tài khoản trước khi tiếp nhận."}</p>
             )}
@@ -341,7 +361,7 @@ export function View() {
               <div className="mt-2 flex flex-wrap gap-2">
                 {allowed.map((t) => (
                   <Button key={t} variant={t === "T3" ? "secondary" : allowed[0] === t ? "primary" : "secondary"} className={t === "T3" ? "text-danger-ink" : ""}
-                    onClick={() => { setDialog(t); setF(t === "T6" ? { bank: txs[0]?.receiving_bank ?? "" } : {}); setDlgErr(null); }}>{ACTION_LABEL[t]}…</Button>
+                    onClick={() => openDialog(t)}>{ACTION_LABEL[t]}…</Button>
                 ))}
               </div>
             )}
@@ -399,8 +419,31 @@ export function View() {
                     Khách đã được hỏi thêm {infoRequestCount(events)} lần. Hãy gộp mọi mục còn thiếu vào lần này để khách không phải quay lại nhiều lần.
                   </p>
                 )}
+                {history.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-sm font-semibold">Đã hỏi trước đây</p>
+                    <ul className="mt-1 max-h-40 space-y-1 overflow-auto text-sm">
+                      {history.flatMap((h, k) => h.items.map((it, i) => (
+                        <li key={`${h.eventId}-${i}`} className="flex flex-wrap gap-x-2">
+                          <span className="text-ink-muted tabular-nums">Lần {k + 1}:</span><span>{it.label}</span>
+                          <span className={it.none ? "font-medium text-caution-ink" : "text-ink-muted"}>→ {it.answer ? (it.none ? "khách không có" : `“${it.answer.slice(0, 60)}”`) : "chưa trả lời"}</span>
+                        </li>
+                      )))}
+                    </ul>
+                    <p className="mt-1 text-xs text-ink-muted">Đừng hỏi lại mục khách đã nói không có, trừ khi có lý do mới.</p>
+                  </div>
+                )}
                 <label className="mt-4 block text-sm font-semibold" htmlFor="items">Khách cần bổ sung</label>
                 <p className="mt-1 text-xs text-ink-muted">Mỗi dòng một mục. Khách sẽ trả lời và đính kèm theo từng mục.</p>
+                {suggestions.length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-ink-muted">Gợi ý từ trường Mẫu 01 còn thiếu:</span>
+                    {suggestions.map((x) => (
+                      <button key={x} type="button" className="min-h-9 rounded-full bg-surface px-3 font-medium text-primary-ink ring-1 ring-line-strong"
+                        onClick={() => setF({ ...f, items: [...itemList(f.items), x].join("\n") })}>+ {x}</button>
+                    ))}
+                  </div>
+                )}
                 <textarea id="items" rows={3} className={`${inputCls()} mt-2 py-2`} value={f.items ?? ""} onChange={(e) => setF({ ...f, items: e.target.value })} placeholder={"ví dụ:\nẢnh biên lai giao dịch\nẢnh đoạn chat với người nhận tiền"} />
                 <label className="mt-4 block text-sm font-semibold" htmlFor="due">Hạn do ngân hàng đặt</label>
                 <input id="due" type="date" className={`${inputCls()} mt-2`} value={f.due ?? ""} onChange={(e) => setF({ ...f, due: e.target.value })} />

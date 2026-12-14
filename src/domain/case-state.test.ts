@@ -21,6 +21,8 @@ describe("bảng chuyển trạng thái", () => {
     ["T7", S.S7, "bank_staff", S.S7],
     ["T8", S.S7, "bank_staff", S.S8],
     ["T9", S.S3, "bank_staff", S.S8],
+    ["T9", S.S6, "bank_staff", S.S8],
+    ["T9", S.S7, "bank_staff", S.S8],
     ["T10", S.S2, "customer_verified", S.S8],
   ] as const)("%s: %s → %s cho phép", (id, from, actor, to) => {
     expect(applyTransition(from, id, actor)).toEqual({ ok: true, to, auditEvent: TRANSITIONS[id].auditEvent });
@@ -47,7 +49,7 @@ describe("bảng chuyển trạng thái", () => {
         }
       }
     }
-    expect(allowed).toBe(13); // T4 có 3 nguồn, T7 có 2, còn lại 1
+    expect(allowed).toBe(15); // T4 có 3 nguồn, T9 có 3, T7 có 2, còn lại 1
   });
 
   it("khách không bao giờ tự tiếp nhận, từ chối hay đóng hồ sơ đã được tiếp nhận", () => {

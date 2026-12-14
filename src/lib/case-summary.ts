@@ -56,6 +56,7 @@ export function buildSummary(d: SummaryData): SummarySection[] {
   s.push({ title: "Thông tin đã khai", rows: [
     ["Thủ đoạn gần nhất với", c.scam_type ? SCAM_TYPES[c.scam_type] ?? c.scam_type : "Chưa chọn"],
     ["Người khai", c.filed_by === "on_behalf" ? `Khai hộ ${c.owner_name ?? ""}${c.owner_relation ? ` (${RELATIONS[c.owner_relation] ?? c.owner_relation})` : ""}` : "Chính chủ tài khoản"],
+    ["Đã gọi tổng đài ngân hàng", c.bank_called === "yes" ? `Rồi${c.bank_call_ref ? `, mã tiếp nhận ${c.bank_call_ref}` : ""}` : c.bank_called === "no" ? "Chưa, lúc khai" : "Không khai"],
     ["Đã trình báo công an", POLICE[c.reported_to_police ?? "unknown"]],
     ...d.indicators.map((x) => [`Liên hệ qua ${INDICATOR_KINDS[x.kind]?.label ?? x.kind}`, x.value_display] as [string, string]),
   ], lines: c.description ? [`Chuyện đã xảy ra: ${c.description}`] : [] });

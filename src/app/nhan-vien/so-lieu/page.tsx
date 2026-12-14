@@ -12,6 +12,7 @@ const BAR = "#0a8f9c"; // một màu cho độ lớn (đã kiểm độ tương 
 const num1 = (x: number) => (Math.round(x * 10) / 10).toLocaleString("vi-VN");
 const fmtH = (h: number | null) => h === null ? "Chưa đủ dữ liệu" : h < 24 ? `${num1(h)} giờ` : `${num1(h / 24)} ngày`;
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "Chưa đủ dữ liệu");
+const STAGE_ROWS = ["submitted_to_kip", "accepted_by_bank", "info_requested", "interbank_request_recorded", "response_recorded"];
 const STATE_NAME: Record<string, string> = {
   submitted_to_kip: "Đã gửi, chờ ngân hàng tiếp nhận", accepted_by_bank: "Đã tiếp nhận, chờ gửi yêu cầu hỗ trợ",
   info_requested: "Chờ khách bổ sung (gồm lúc chờ nhân viên xem phần bổ sung)", interbank_request_recorded: "Chờ phản hồi liên ngân hàng",
@@ -101,17 +102,23 @@ export default function SoLieu() {
           ] as [string, string][]).map(([k, v]) => <div key={k} className="bg-surface px-4 py-3"><dt className="text-xs text-ink-muted">{k}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{v}</dd></div>)}
         </dl>
         <h3 className="mt-6 text-sm font-semibold">Thời gian ở từng bước (trung vị)</h3>
-        {s.stageHours.length === 0 ? <p className="mt-2 text-sm text-ink-muted">Chưa có hồ sơ nào rời một bước để đo.</p> : (
+        {s.stageHours.length === 0 && s.stageNow.length === 0 ? <p className="mt-2 text-sm text-ink-muted">Chưa có hồ sơ nào ở các bước để đo.</p> : (
           <table className="mt-2 w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wide text-ink-muted"><tr className="border-b border-line"><th className="py-2 pr-3">Bước</th><th className="py-2 pr-3 text-right">Trung vị</th><th className="py-2 text-right">Số lần đo</th></tr></thead>
-            <tbody>{s.stageHours.map((r) => (
-              <tr key={r.state} className="border-b border-line"><td className="py-2 pr-3">{STATE_NAME[r.state] ?? r.state}</td><td className="py-2 pr-3 text-right tabular-nums">{fmtH(r.median)}</td><td className="py-2 text-right tabular-nums">{r.n}</td></tr>
-            ))}</tbody>
+            <thead className="text-xs uppercase tracking-wide text-ink-muted"><tr className="border-b border-line"><th className="py-2 pr-3">Bước</th><th className="py-2 pr-3 text-right">Trung vị (đã rời)</th><th className="py-2 pr-3 text-right">Số lần đo</th><th className="py-2 pr-3 text-right">Đang ở bước này</th><th className="py-2 text-right">Lâu nhất hiện tại</th></tr></thead>
+            <tbody>{STAGE_ROWS.filter((st) => s.stageHours.some((r) => r.state === st) || s.stageNow.some((r) => r.state === st)).map((st) => {
+              const done = s.stageHours.find((r) => r.state === st);
+              const cur = s.stageNow.find((r) => r.state === st);
+              return (
+                <tr key={st} className="border-b border-line"><td className="py-2 pr-3">{STATE_NAME[st] ?? st}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{done ? fmtH(done.median) : "—"}</td><td className="py-2 pr-3 text-right tabular-nums">{done?.n ?? 0}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{cur?.n ?? 0}</td><td className="py-2 text-right tabular-nums">{cur ? fmtH(cur.oldestHours) : "—"}</td></tr>
+              );
+            })}</tbody>
           </table>
         )}
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-          Cách tính (định nghĩa của Kịp, không phải chuẩn ngành): &ldquo;đủ ngay lần đầu&rdquo; là hồ sơ đã được tiếp nhận, từ chối hoặc hỏi thêm mà chưa từng bị hỏi thêm;
-          &ldquo;mở hồ sơ&rdquo; chưa có nghĩa là đã xử lý; thời gian ở một bước chỉ tính những lần đã rời bước đó; &ldquo;chuyển người xử lý&rdquo; là hồ sơ đã có người nhận rồi được giao cho người khác.
+          Cách tính (định nghĩa của Kịp, không phải chuẩn ngành): &ldquo;đủ ngay lần đầu&rdquo; là hồ sơ đã được tiếp nhận hoặc hỏi thêm mà chưa từng bị hỏi thêm (hồ sơ chỉ bị từ chối không tính, vì từ chối là chuyện đủ điều kiện);
+          &ldquo;mở hồ sơ&rdquo; chưa có nghĩa là đã xử lý; trung vị chỉ tính những lần đã rời bước, còn cột &ldquo;đang ở bước này&rdquo; cho thấy bước nào đang tắc; &ldquo;chuyển người xử lý&rdquo; là hồ sơ đã có người nhận rồi được giao cho người khác.
         </p>
       </section>
 

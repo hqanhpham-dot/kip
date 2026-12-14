@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Back, Button, Chip, Field, Note, Steps, inputCls } from "@/components/ui";
+import { callRefOk } from "@/domain/call-ref";
 import { findOtpLike } from "@/domain/sensitive-input";
 import { TRANSITIONS } from "@/domain/case-state";
 import { CHANNELS, INDICATOR_KINDS, SCAM_TYPES, RELATIONS } from "@/lib/case-types";
@@ -89,6 +90,7 @@ export default function KhaiBao() {
       if (d.ownerName.trim().length < 2) e.owner = "Nhập tên chủ tài khoản.";
       if (!d.relation) e.relation = "Chọn quan hệ của bạn với chủ tài khoản.";
     }
+    if (d.bankCalled === "yes" && d.callRef.trim() && !callRefOk(d.callRef)) e.callref = "Mã chỉ gồm chữ, số, dấu chấm, gạch, tối đa 40 ký tự.";
     setErrors(e);
     if (Object.keys(e).length === 0) go(4);
   }
@@ -108,6 +110,7 @@ export default function KhaiBao() {
         owner_name: d.filedBy === "on_behalf" ? d.ownerName.trim() : null,
         owner_relation: d.filedBy === "on_behalf" ? d.relation : null,
         scam_type: d.scamType, description: d.description.trim(), reported_to_police: d.reportedToPolice,
+        bank_called: d.bankCalled || null, bank_call_ref: d.bankCalled === "yes" && callRefOk(d.callRef) ? d.callRef.trim() : null,
         contact_name: d.contactName.trim(), commitment_accepted: true,
       };
       let caseId = d.caseId;
@@ -357,6 +360,19 @@ export default function KhaiBao() {
               </Field>
               <Note tone="info">Ngân hàng sẽ cần liên hệ chủ tài khoản trước khi tiếp nhận hồ sơ.</Note>
             </>
+          )}
+          <Field id="called" label="Bạn đã gọi tổng đài ngân hàng của mình chưa?" hint="Kịp không thay được cuộc gọi. Ngân hàng cần biết càng sớm càng tốt.">
+            <div className="flex flex-wrap gap-2">
+              {([["yes", "Rồi"], ["no", "Chưa"]] as const).map(([k, v]) => <Chip key={k} on={d.bankCalled === k} onClick={() => up({ bankCalled: k })}>{v}</Chip>)}
+            </div>
+          </Field>
+          {d.bankCalled === "yes" && (
+            <Field id="callref" label="Mã tiếp nhận cuộc gọi (nếu tổng đài cho)" hint="Không bắt buộc. Chỉ gồm chữ và số. Đừng ghi mã OTP hay mật khẩu." error={errors.callref}>
+              <input id="callref" maxLength={40} autoComplete="off" className={inputCls(errors.callref ? "error" : "default")} value={d.callRef} onChange={(e) => up({ callRef: e.target.value })} />
+            </Field>
+          )}
+          {d.bankCalled === "no" && (
+            <Note tone="danger">Hãy gọi ngân hàng ngay, trước hoặc song song với việc khai ở đây. <Link href="/khan" className="font-medium underline">Cách tìm số tổng đài chính thức</Link></Note>
           )}
           <Field id="police" label="Đã trình báo công an chưa?" hint="Ngân hàng có thể hỏi về việc này. Chưa trình báo vẫn gửi được.">
             <div className="flex flex-wrap gap-2">
