@@ -10,15 +10,15 @@ const Wait = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="var(--ink-faint)" strokeWidth="1.8" strokeDasharray="3 3" /></svg>
 );
 
-/** Trạng thái luôn hiện thành hai dòng: Kịp và ngân hàng (quyết định Phase 4). */
+/** Trạng thái luôn hiện thành hai dòng: Kip và ngân hàng (quyết định Phase 4). */
 export function StatusPair({ state, bankName, kipWhen, bankWhen }: { state: CaseState; bankName: string; kipWhen?: string | null; bankWhen?: string | null }) {
   const p = statusPair(state);
   const bankDone = !["draft", "submitted_to_kip"].includes(state);
   return (
-    <dl className="mt-6 divide-y divide-container overflow-hidden rounded-[20px] bg-surface">
+    <dl className="mt-6 divide-y divide-line overflow-hidden rounded-xl bg-container">
       <div className="flex items-center gap-3 px-5 py-4">
         {state === "draft" ? <Wait /> : <Ok />}
-        <div className="flex-1"><dt className="text-sm text-ink-muted">Kịp</dt><dd className="font-medium">{p.kip}</dd></div>
+        <div className="flex-1"><dt className="text-sm text-ink-muted">Kip</dt><dd className="font-medium">{p.kip}</dd></div>
         {kipWhen && <span className="text-sm text-ink-muted">{kipWhen}</span>}
       </div>
       <div className="flex items-center gap-3 px-5 py-4">
@@ -30,7 +30,7 @@ export function StatusPair({ state, bankName, kipWhen, bankWhen }: { state: Case
   );
 }
 
-/** Ba mốc tách bạch: đã gửi lên Kịp → ngân hàng đã tiếp nhận → đang xử lý. Mốc nào chưa có sự kiện thì để trống. */
+/** Ba mốc tách bạch: đã gửi lên Kip → ngân hàng đã tiếp nhận → đang xử lý. Mốc nào chưa có sự kiện thì để trống. */
 export function StatusTrack({ state, everAccepted, everProcessing, compact }: { state: CaseState; everAccepted: boolean; everProcessing: boolean; compact?: boolean }) {
   const reached = milestonesReached(state, everAccepted, everProcessing);
   const side = stageOf(state);

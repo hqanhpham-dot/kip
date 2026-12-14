@@ -37,12 +37,12 @@ function DemoRoleSwitch({ role, id = "demo-role" }: { role: Role; id?: string })
 export function StaffShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { me } = useStaffMe();
-  const nav = [{ href: "/nhan-vien", label: "Cases" }, { href: "/nhan-vien/so-lieu", label: "Metrics" }, { href: "/nhan-vien/cai-dat", label: "Wait thresholds and team" }];
-  const active = (h: string) => h === "/nhan-vien" ? path === h || (path.startsWith("/nhan-vien/") && !path.startsWith("/nhan-vien/cai-dat") && !path.startsWith("/nhan-vien/so-lieu")) : path.startsWith(h);
+  const nav = [{ href: "/staff", label: "Cases" }, { href: "/staff/metrics", label: "Metrics" }, { href: "/staff/settings", label: "Wait thresholds and team" }];
+  const active = (h: string) => h === "/staff" ? path === h || (path.startsWith("/staff/") && !path.startsWith("/staff/settings") && !path.startsWith("/staff/metrics")) : path.startsWith(h);
   return (
     <div className="staff flex flex-1 flex-col bg-[#f6f8f8] lg:flex-row">
       <aside className="hidden w-56 flex-none border-r border-line bg-surface px-4 py-5 lg:block">
-        <p className="flex items-center gap-2 font-semibold"><LogoMark size={24} />Kịp</p>
+        <p className="flex items-center gap-2 font-semibold"><LogoMark size={24} />Kip</p>
         <p className="text-sm text-ink-muted">Bank A (simulated)</p>
         <nav className="mt-6 space-y-1 text-sm">
           {nav.map((n) => (

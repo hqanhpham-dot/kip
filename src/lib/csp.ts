@@ -1,5 +1,5 @@
 /**
- * Content-Security-Policy cho Kịp. Thuần (không đọc env trực tiếp) để test được.
+ * Content-Security-Policy cho Kip. Thuần (không đọc env trực tiếp) để test được.
  *
  * Nguồn ngoài cần mở, và lý do:
  *  - Supabase (REST, Auth, Storage, Realtime qua WebSocket): gọi dữ liệu và ảnh bằng chứng qua link ký.

@@ -86,7 +86,7 @@ export default function SoLieu() {
   return (
     <StaffShell>
       <h1 className="text-xl font-semibold">Operations metrics</h1>
-      <p className="mt-1 text-sm text-ink-muted">Fake data for Bank A (simulated), including sample cases and the ones you filed. There is no &ldquo;money recovered&rdquo; figure: Kịp does not know it, only the bank does.</p>
+      <p className="mt-1 text-sm text-ink-muted">Fake data for Bank A (simulated), including sample cases and the ones you filed. There is no &ldquo;money recovered&rdquo; figure: Kip does not know it, only the bank does.</p>
       <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[6px] bg-line ring-1 ring-line lg:grid-cols-4">
         {tiles.map(([k, v]) => <div key={k} className="bg-surface px-4 py-3"><dt className="text-xs text-ink-muted">{k}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{v}</dd></div>)}
       </dl>
@@ -117,7 +117,7 @@ export default function SoLieu() {
           </table>
         )}
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-          How these are counted (Kịp’s own definitions, not an industry standard): &ldquo;complete on first submission&rdquo; means a case that was accepted or asked for info and was never asked for more info (declined cases are not counted, because declining is about eligibility);
+          How these are counted (Kip’s own definitions, not an industry standard): &ldquo;complete on first submission&rdquo; means a case that was accepted or asked for info and was never asked for more info (declined cases are not counted, because declining is about eligibility);
           &ldquo;review&rdquo; means opening the case, not handling it; the median only counts cases that have left a step, while &ldquo;at this step now&rdquo; shows where cases are stuck; &ldquo;handed to another person&rdquo; means a case that had an owner and was then assigned to someone else.
         </p>
       </section>
