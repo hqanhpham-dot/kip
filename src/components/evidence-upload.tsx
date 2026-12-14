@@ -101,7 +101,7 @@ export function EvidenceUpload({ caseId, canDelete = false }: { caseId: string; 
       {items === null ? <p className="mt-2 text-sm text-ink-muted">Loading files…</p> : items.length === 0 ? (
         <p className="mt-2 text-sm text-ink-muted">No files yet.</p>
       ) : (
-        <ul className="mt-3 divide-y divide-container overflow-hidden rounded-xl bg-container px-4 [.staff_&]:rounded-[6px] [.staff_&]:bg-surface [.staff_&]:px-0 [.staff_&]:divide-line">
+        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl bg-container px-4 [.staff_&]:rounded-[6px] [.staff_&]:bg-surface [.staff_&]:px-0 [.staff_&]:divide-line">
           {items.map((r) => (
             <li key={r.id} className="flex min-h-14 items-center gap-3 py-2">
               <FileIcon pdf={r.mime_type === "application/pdf"} />
