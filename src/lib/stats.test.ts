@@ -63,4 +63,14 @@ describe("KPI vận hành", () => {
     ]);
   });
   it("chuyển người xử lý: 1 trên 2 hồ sơ từng có người nhận", () => expect(s.handoff).toEqual({ assigned: 2, handedOff: 1 }));
+  it("hồ sơ đang ở từng bước và tuổi lâu nhất: bước đang tắc hiện ra dù chưa ai rời", () => {
+    expect(s.stageNow).toEqual([
+      { state: "submitted_to_kip", n: 1, oldestHours: 24 }, // c gửi lúc 00:00, đo lúc 00:00 hôm sau
+      { state: "accepted_by_bank", n: 2, oldestHours: 22 }, // a tiếp nhận 02:00, b 13:00 (11 giờ)
+    ]);
+  });
+  it("hồ sơ chỉ bị từ chối không tính vào 'đủ ngay lần đầu'", () => {
+    const d = computeStats([cs("x", "declined_by_bank", "other")], [], [mv(1, "x", "case.submitted", "submitted_to_kip", "2026-12-08T00:00:00Z"), mv(2, "x", "case.declined", "declined_by_bank", "2026-12-08T01:00:00Z")], new Date("2026-12-09T00:00:00Z").getTime());
+    expect(d.firstTime).toEqual({ decided: 0, complete: 0 });
+  });
 });

@@ -59,7 +59,8 @@ export const TRANSITIONS: Readonly<Record<TransitionId, TransitionDef>> = {
     customerText: "{staffText}" },
   T8: { id: "T8", from: [S.S7], to: S.S8, actor: "bank_staff", auditEvent: "case.closed",
     customerText: "{outcome}" },
-  T9: { id: "T9", from: [S.S3], to: S.S8, actor: "bank_staff", auditEvent: "case.closed_early",
+  // T9 (đóng sớm: trùng, khách rút, không đủ điều kiện) mở từ S3, S6, S7: cùng một lý do kinh doanh có thể xuất hiện sau bước liên ngân hàng (PM review 2026-12-14).
+  T9: { id: "T9", from: [S.S3, S.S6, S.S7], to: S.S8, actor: "bank_staff", auditEvent: "case.closed_early",
     customerText: "{explanation}" },
   T10: { id: "T10", from: [S.S2], to: S.S8, actor: "customer_verified", auditEvent: "case.withdrawn",
     customerText: "Bạn đã rút hồ sơ." },

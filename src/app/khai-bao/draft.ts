@@ -34,6 +34,10 @@ export interface DraftForm {
   ownerName: string;
   relation: string;
   reportedToPolice: "yes" | "no" | "unknown";
+  /** Đã gọi tổng đài ngân hàng chưa. "" = chưa trả lời. */
+  bankCalled: "yes" | "no" | "";
+  /** Mã tiếp nhận cuộc gọi, nếu tổng đài cho. */
+  callRef: string;
   contactName: string;
   email: string;
   sharedDevice: "yes" | "no" | "";
@@ -54,7 +58,7 @@ export const emptyTx = (): TxForm => ({
 
 export const emptyDraft = (): DraftForm => ({
   txs: [emptyTx()], indicators: [], scamType: "", description: "", filedBy: "self", ownerName: "", relation: "",
-  reportedToPolice: "unknown", contactName: "", email: "", sharedDevice: "", commitment: false, updatedAt: Date.now(),
+  reportedToPolice: "unknown", bankCalled: "", callRef: "", contactName: "", email: "", sharedDevice: "", commitment: false, updatedAt: Date.now(),
 });
 
 /** Dữ liệu mẫu cho kịch bản demo. Toàn bộ là giả; không có số điện thoại (kể cả số giả). */
@@ -69,6 +73,7 @@ export const sampleDraft = (): DraftForm => ({
   scamType: "shopping",
   description: "Tôi đặt mua điện thoại trên một trang bán hàng. Người bán nhắn qua Zalo, bảo chuyển cọc 12,5 triệu để giữ hàng, rồi chặn liên lạc.",
   reportedToPolice: "no",
+  bankCalled: "yes",
   contactName: "Lan (nhân vật mẫu)",
   email: "lan@example.invalid",
   sharedDevice: "no",

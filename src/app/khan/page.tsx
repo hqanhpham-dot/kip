@@ -12,6 +12,20 @@ const EVIDENCE = [
 ];
 const EV_KEY = "kip.khan.evidence";
 
+/** Nói gì khi gọi: đúng các mục ngân hàng cần để tra giao dịch (trường của Mẫu 01). */
+const SAY = [
+  "Bạn vừa bị lừa chuyển tiền và muốn báo ngay",
+  "Số tiền, ngày và giờ chuyển (ước lượng cũng được)",
+  "Tài khoản nhận và ngân hàng nhận, nếu có trên biên lai",
+  "Kẻ lừa đảo đã nói gì để bạn chuyển",
+];
+/** Ghi lại sau cuộc gọi. Không phải tổng đài nào cũng cho mã; có thì ghi. */
+const NOTE = [
+  "Giờ bạn gọi",
+  "Mã tiếp nhận cuộc gọi, nếu tổng đài cho",
+  "Ngân hàng dặn bạn làm gì tiếp theo",
+];
+
 /** Việc làm sau khi đã gọi ngân hàng. Không bắt buộc, không gấp bằng cuộc gọi. */
 const AFTER = [
   { n: 2, title: "Lưu bằng chứng", body: "Chụp màn hình giao dịch, tin nhắn, số điện thoại, đường link. Đừng xoá cuộc trò chuyện với kẻ lừa đảo." },
@@ -76,6 +90,14 @@ export default function Khan() {
           </div>
         )}
       </div>
+
+      <section aria-labelledby="say" className={`${card} mt-4 p-5`}>
+        <h2 id="say" className="font-medium">Khi tổng đài nghe máy, nói rõ</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-ink-body">{SAY.map((x) => <li key={x}>{x}</li>)}</ul>
+        <h3 className="mt-4 font-medium">Gác máy rồi, ghi lại</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-ink-body">{NOTE.map((x) => <li key={x}>{x}</li>)}</ul>
+        <p className="mt-3 text-sm text-ink-muted">Khi khai trên Kịp, bạn có thể ghi mã tiếp nhận để nhân viên ngân hàng đối chiếu.</p>
+      </section>
 
       <div className="mt-4 flex gap-3 rounded-[20px] bg-caution-soft px-5 py-4 text-sm leading-relaxed text-caution-ink">
         <span className="mt-0.5"><ShieldIcon /></span>
