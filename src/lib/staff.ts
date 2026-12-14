@@ -35,6 +35,9 @@ export const QUEUE_LABEL: Record<Queue, string> = {
 export type CustomerAsk = "message" | "withdraw" | "correction";
 const ASK_OF: Record<string, CustomerAsk> = { "message.posted": "message", "case.withdraw_requested": "withdraw", "case.correction": "correction" };
 
+/** Việc nội bộ không trả lời khách: nhận hoặc giao hồ sơ, đổi ưu tiên, đánh dấu liên quan, báo trưởng nhóm. */
+const INTERNAL_ONLY = new Set(["case.opened_by_staff", "case.assigned", "case.priority_set", "case.link_set", "case.escalated", "case.escalation_resolved"]);
+
 /**
  * Việc cuối cùng của khách (tin nhắn, yêu cầu rút, đính chính) xảy ra sau lần cuối nhân viên làm gì đó với hồ sơ:
  * nhân viên cần phản hồi. Trước đây chỉ tính tin nhắn, nên yêu cầu rút hồ sơ sau khi đã tiếp nhận không hiện trong hàng chờ.
@@ -44,12 +47,18 @@ export function pendingCustomerAsk(events: EventRow[]): { kind: CustomerAsk; eve
   const lastCustomer = [...events].reverse().find((e) => e.actor_kind === "customer" && e.event !== "evidence.uploaded");
   const kind = lastCustomer ? ASK_OF[lastCustomer.event] : undefined;
   if (!lastCustomer || !kind) return null;
-  const lastStaff = [...events].reverse().find((e) => e.actor_kind === "bank_staff" && e.event !== "case.opened_by_staff");
+  const lastStaff = [...events].reverse().find((e) => e.actor_kind === "bank_staff" && !INTERNAL_ONLY.has(e.event));
   return !lastStaff || lastCustomer.id > lastStaff.id ? { kind, event: lastCustomer } : null;
 }
 
 export function customerWaitingReply(events: EventRow[]): boolean {
   return pendingCustomerAsk(events) !== null;
+}
+
+/** Báo trưởng nhóm đang mở: sự kiện cuối giữa "báo" và "đã xử lý" là "báo". */
+export function openEscalation(events: EventRow[]): { event: EventRow; reason: string } | null {
+  const last = [...events].reverse().find((e) => e.event === "case.escalated" || e.event === "case.escalation_resolved");
+  return last?.event === "case.escalated" ? { event: last, reason: String(last.payload?.reason ?? "") } : null;
 }
 
 /** Hàng đợi theo ai đang phải làm việc tiếp theo (Phase 4). */

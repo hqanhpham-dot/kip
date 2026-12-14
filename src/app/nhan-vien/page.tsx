@@ -5,13 +5,13 @@ import { useDemoSession } from "@/lib/demo-session";
 import { ErrorBox, Loading, inputCls } from "@/components/ui";
 import { Badge, StaffShell } from "@/components/staff-shell";
 import { PRIORITY_LABEL, type CaseRow, type EventRow, type Priority, type TxRow } from "@/lib/case-types";
-import { caseCompleteness, COMPLETENESS_LABEL, nextAction, overThreshold, QUEUE_LABEL, queueOf, waitingSince, type Queue, type ThresholdKind } from "@/lib/staff";
+import { caseCompleteness, COMPLETENESS_LABEL, nextAction, openEscalation, overThreshold, QUEUE_LABEL, queueOf, waitingSince, type Queue, type ThresholdKind } from "@/lib/staff";
 import { stageOf, STAGE_LABEL, type Stage } from "@/domain/case-state";
 import { formatDateTime, formatVnd, waitedSince } from "@/lib/format";
 
 interface Row { c: CaseRow; txs: TxRow[]; events: EventRow[]; queue: Queue; since: string; submittedAt: string | null; evidence: number; haystack: string }
-type Owner = "all" | "mine" | "unassigned" | "over";
-const OWNER_LABEL: Record<Owner, string> = { all: "Tất cả", mine: "Tôi đang xử lý", unassigned: "Chưa ai nhận", over: "Quá ngưỡng" };
+type Owner = "all" | "mine" | "unassigned" | "over" | "escalated";
+const OWNER_LABEL: Record<Owner, string> = { all: "Tất cả", mine: "Tôi đang xử lý", unassigned: "Chưa ai nhận", over: "Quá ngưỡng", escalated: "Đã báo trưởng nhóm" };
 const PRIO_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2 };
 const digits = (s: string) => s.replace(/\D/g, "");
 // Chuỗi để tìm: mã hồ sơ, 4 số cuối tài khoản chuyển, tài khoản nhận, mã giao dịch, dấu hiệu khách khai.
@@ -69,6 +69,7 @@ export default function DanhSach() {
       if (owner === "mine" && r.c.assigned_to !== session?.userId) return false;
       if (owner === "unassigned" && r.c.assigned_to) return false;
       if (owner === "over" && !overThreshold(r.c, r.events, th, now)) return false;
+      if (owner === "escalated" && !openEscalation(r.events)) return false;
       if (!term) return true;
       return r.haystack.includes(term) || (num.length >= 3 && digits(r.haystack).includes(num));
     });
@@ -78,11 +79,12 @@ export default function DanhSach() {
     filtered.forEach((r) => m[r.queue]++);
     return m;
   }, [filtered]);
-  // Ưu tiên do nhân viên đặt (có lý do) đứng trước, rồi hồ sơ quá ngưỡng chờ nội bộ, rồi chờ lâu nhất.
+  // Ưu tiên do nhân viên đặt (có lý do) đứng trước, rồi hồ sơ đang báo trưởng nhóm, rồi quá ngưỡng chờ nội bộ, rồi chờ lâu nhất.
   const shown = useMemo(() => {
     const over = (r: Row) => (overThreshold(r.c, r.events, th, now) ? 0 : 1);
+    const esc = (r: Row) => (openEscalation(r.events) ? 0 : 1);
     return filtered.filter((r) => r.queue === tab)
-      .sort((a, b) => PRIO_RANK[a.c.priority] - PRIO_RANK[b.c.priority] || over(a) - over(b) || a.since.localeCompare(b.since));
+      .sort((a, b) => PRIO_RANK[a.c.priority] - PRIO_RANK[b.c.priority] || esc(a) - esc(b) || over(a) - over(b) || a.since.localeCompare(b.since));
   }, [filtered, tab, th, now]);
 
   if (error) return <ErrorBox>{error}</ErrorBox>;
@@ -91,7 +93,7 @@ export default function DanhSach() {
   return (
     <StaffShell>
       <h1 className="text-xl font-semibold">Hồ sơ gửi tới Ngân hàng A (mô phỏng)</h1>
-      <p className="mt-1 text-sm text-ink-muted">Hồ sơ được đặt ưu tiên đứng trước, rồi hồ sơ quá ngưỡng chờ nội bộ, rồi chờ lâu nhất. Đồng hồ chờ tính từ lúc tới lượt ngân hàng, mở xem hay ghi chú không đặt lại. Mọi bước liên ngân hàng là ghi nhận thủ công.</p>
+      <p className="mt-1 text-sm text-ink-muted">Hồ sơ được đặt ưu tiên đứng trước, rồi hồ sơ đang báo trưởng nhóm, rồi hồ sơ quá ngưỡng chờ nội bộ, rồi chờ lâu nhất. Đồng hồ chờ tính từ lúc tới lượt ngân hàng, mở xem hay ghi chú không đặt lại. Mọi bước liên ngân hàng là ghi nhận thủ công.</p>
       {(() => {
         const n = (rows ?? []).filter((r) => overThreshold(r.c, r.events, th, now)).length;
         return n > 0 ? <p className="mt-2 text-sm"><Badge tone="danger">{n} hồ sơ quá ngưỡng chờ nội bộ</Badge> <Link href="/nhan-vien/cai-dat" className="font-medium text-primary-ink underline underline-offset-2">Xem ngưỡng</Link></p> : null;
@@ -137,6 +139,7 @@ export default function DanhSach() {
                       <Link href={`/nhan-vien/${c.id}`} className="font-semibold text-primary-ink underline-offset-2 hover:underline">{c.code}</Link>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {c.priority !== "normal" && <PrioBadge p={c.priority} />}
+                        {openEscalation(r.events) && <Badge tone="danger">Báo trưởng nhóm</Badge>}
                         {c.filed_by === "on_behalf" && <Badge tone="neutral">Khai hộ</Badge>}
                         {!c.is_sample && <Badge tone="ok">Bạn vừa khai</Badge>}
                         {c.assigned_to === session.userId && <Badge tone="neutral">Bạn xử lý</Badge>}
@@ -175,6 +178,7 @@ export default function DanhSach() {
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-primary-ink">{c.code}</span>
                         {c.priority !== "normal" && <PrioBadge p={c.priority} />}
+                        {openEscalation(r.events) && <Badge tone="danger">Báo trưởng nhóm</Badge>}
                         {c.filed_by === "on_behalf" && <Badge tone="neutral">Khai hộ</Badge>}
                         {!c.is_sample && <Badge tone="ok">Bạn vừa khai</Badge>}
                         {c.assigned_to === session.userId && <Badge tone="neutral">Bạn xử lý</Badge>}

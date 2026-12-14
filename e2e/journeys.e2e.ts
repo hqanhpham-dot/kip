@@ -255,3 +255,37 @@ test("khách đã gọi tổng đài và ghi mã; yêu cầu rút sau bước li
   await expect(page.getByRole("heading", { name: "Hồ sơ đã đóng" })).toBeVisible();
   await expect(page.getByText("Khách rút hồ sơ").first()).toBeVisible();
 });
+
+test("báo trưởng nhóm: nhân viên báo kèm lý do, hàng chờ lọc được, trưởng nhóm ghi nhận đã xử lý; khách không thấy", async ({ page }) => {
+  const account = `55${Date.now().toString().slice(-8)}`;
+  const caseId = await fileCase(page, account);
+  const code = (await page.locator("p", { hasText: "Hồ sơ" }).locator("span").first().textContent())!.trim();
+
+  await page.goto(`/nhan-vien/${caseId}`);
+  await page.getByRole("button", { name: "Báo trưởng nhóm…" }).click();
+  await page.getByRole("button", { name: "Báo trưởng nhóm", exact: true }).click();
+  await expect(page.getByText(/Ghi lý do cần trưởng nhóm xem/)).toBeVisible();
+  await page.locator("#esc-text").fill("Khách khiếu nại lần hai, cần quyết định có gọi lại không");
+  await page.getByRole("button", { name: "Báo trưởng nhóm", exact: true }).click();
+  await expect(page.getByText(/^Đã báo trưởng nhóm lúc/)).toBeVisible();
+
+  // Hàng chờ: lọc "Đã báo trưởng nhóm" ra đúng hồ sơ này, có nhãn.
+  await page.goto("/nhan-vien");
+  await page.getByRole("button", { name: "Đã báo trưởng nhóm" }).click();
+  await page.getByLabel("Tìm hồ sơ").fill(code);
+  await expect(page.getByText("Báo trưởng nhóm", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await noHorizontalScroll(page);
+
+  // Vai mặc định của bản demo là trưởng nhóm: ghi nhận đã xử lý.
+  await page.goto(`/nhan-vien/${caseId}`);
+  await page.getByRole("button", { name: "Ghi nhận đã xử lý…" }).click();
+  await page.locator("#esc-text").fill("Đã gọi lại khách, giữ nguyên mức ưu tiên");
+  await page.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByText(/Trưởng nhóm đã xử lý lúc .*Đã gọi lại khách/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Báo trưởng nhóm…" })).toBeVisible();
+
+  // Khách không thấy lý do nội bộ.
+  await page.goto(`/ho-so/${caseId}`);
+  await expect(page.getByText("Khách khiếu nại lần hai")).toHaveCount(0);
+  await expect(page.getByText("trưởng nhóm")).toHaveCount(0);
+});

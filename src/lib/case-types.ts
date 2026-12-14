@@ -179,6 +179,8 @@ export const EVENT_LABELS: Record<string, string> = {
   "case.opened_by_staff": "Nhân viên mở hồ sơ",
   "case.assigned": "Đổi người phụ trách",
   "case.priority_set": "Đổi mức ưu tiên",
+  "case.escalated": "Nhân viên báo trưởng nhóm",
+  "case.escalation_resolved": "Trưởng nhóm đã xử lý báo cáo",
   "evidence.reviewed": "Nhân viên đã xem bằng chứng",
   "evidence.uploaded": "Khách đã tải lên một tệp bằng chứng",
   "evidence.deleted_by_customer": "Khách đã xoá một tệp bằng chứng",
