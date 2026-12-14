@@ -59,7 +59,7 @@ export default function KhaiBao() {
   useEffect(() => {
     // Đọc nháp đã lưu trên thiết bị sau khi mount (localStorage và giờ hiện tại không có lúc dựng sẵn trang).
     const existing = loadDraft();
-    if (new URLSearchParams(window.location.search).get("mau") === "1" && !existing?.caseId) {
+    if (new URLSearchParams(window.location.search).get("sample") === "1" && !existing?.caseId) {
       // Kịch bản demo: điền sẵn dữ liệu giả, người xem vẫn tự bấm qua từng bước.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDraft(sampleDraft()); setIsSample(true);
@@ -177,7 +177,7 @@ export default function KhaiBao() {
       if (tErr) throw tErr;
       const id = d.caseId;
       clearDraft();
-      router.push(`/ho-so/${id}?moi=1`);
+      router.push(`/case/${id}?moi=1`);
     } catch {
       setServerError("Could not send. Your case has not been sent to Kịp. Please try again.");
     } finally { setBusy(false); }
@@ -202,13 +202,13 @@ export default function KhaiBao() {
     <main className="mx-auto w-full max-w-md flex-1 px-5 pb-16 pt-4">
       {step === 1 && (
         <section aria-labelledby="h1">
-          <Back href="/khan">Urgent steps</Back>
+          <Back href="/urgent">Urgent steps</Back>
           <div className="mt-2"><Steps at={1} total={6} /></div>
           <h1 id="h1" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">How did you send the money?</h1>
           <p className="mt-2 text-ink-body">Open the transaction history in your banking app to copy the details. If you don’t know something, choose &ldquo;I don’t know&rdquo;.</p>
           {isSample
             ? <Note tone="info">Sample data is filled in, and all of it is fake. Click through each step and change anything you like.</Note>
-            : <Note>This is a demo. Do not enter your real information. Demo data is deleted after 30 days without use. <Link href="/khai-bao?mau=1" onClick={() => { setDraft(sampleDraft()); setIsSample(true); }} className="font-medium underline">Use sample data</Link></Note>}
+            : <Note>This is a demo. Do not enter your real information. Demo data is deleted after 30 days without use. <Link href="/report?sample=1" onClick={() => { setDraft(sampleDraft()); setIsSample(true); }} className="font-medium underline">Use sample data</Link></Note>}
 
           {d.txs.map((t, i) => (
             <fieldset key={i} className={i > 0 ? "mt-8 border-t border-line pt-4" : ""}>
@@ -391,7 +391,7 @@ export default function KhaiBao() {
             </Field>
           )}
           {d.bankCalled === "no" && (
-            <Note tone="danger">Call your bank now, before or while you fill this in. <Link href="/khan" className="font-medium underline">How to find the official hotline</Link></Note>
+            <Note tone="danger">Call your bank now, before or while you fill this in. <Link href="/urgent" className="font-medium underline">How to find the official hotline</Link></Note>
           )}
           <Field id="police" label="Have you reported it to the police?" hint="The bank may ask about this. You can send the case either way.">
             <div className="flex flex-wrap gap-2">
@@ -432,7 +432,7 @@ export default function KhaiBao() {
           </div>
           <p className="mt-4 text-sm text-ink-muted">This card is not sent anywhere until you press send.</p>
           <Button className="mt-6 w-full" onClick={() => go(6)}>Send to Kịp for the bank to review</Button>
-          <Link href="/khan" className="mt-3 flex min-h-12 items-center justify-center text-sm font-medium text-primary-ink">Just use this card, don’t send yet</Link>
+          <Link href="/urgent" className="mt-3 flex min-h-12 items-center justify-center text-sm font-medium text-primary-ink">Just use this card, don’t send yet</Link>
         </section>
       )}
 
@@ -453,7 +453,7 @@ export default function KhaiBao() {
             <p className="font-medium text-ink">This email is only used to</p>
             <ul className="mt-1 list-disc pl-5"><li>send a 6-digit code confirming you can use this email before the case is sent</li><li>give the bank a way to contact you</li></ul>
             <p className="mt-2">The demo does not send update emails. To view the case on another device, create a recovery code on the case page after sending.</p>
-            <p className="mt-2">This does not verify your identity or account ownership; your bank does that. The demo sends no real email: the code is in the <Link href="/hop-thu" target="_blank" className="font-medium text-primary-ink underline">simulated inbox</Link>.</p>
+            <p className="mt-2">This does not verify your identity or account ownership; your bank does that. The demo sends no real email: the code is in the <Link href="/inbox" target="_blank" className="font-medium text-primary-ink underline">simulated inbox</Link>.</p>
           </div>
           <Field id="shared" label="Are you using someone else's device?">
             <div className="flex gap-2">
@@ -478,7 +478,7 @@ export default function KhaiBao() {
           <div className="mt-2"><Steps at={6} total={6} /></div>
           <h1 id="h5" className="mt-4 text-[26px] font-medium leading-[1.25] tracking-tight">Enter the 6-digit code</h1>
           <SendSteps at={2} sentAt={codeSentAt} />
-          <p className="mt-4 text-ink-body">The code was sent to <b>{d.email}</b>. In the demo, open the <Link href="/hop-thu" target="_blank" className="font-medium text-primary-ink underline">simulated inbox</Link> to see it.</p>
+          <p className="mt-4 text-ink-body">The code was sent to <b>{d.email}</b>. In the demo, open the <Link href="/inbox" target="_blank" className="font-medium text-primary-ink underline">simulated inbox</Link> to see it.</p>
           <label htmlFor="code" className="sr-only">6-digit code</label>
           <input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
             onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); setCodeState("typing"); }}

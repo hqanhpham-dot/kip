@@ -30,7 +30,7 @@ export default function MoLai() {
       return;
     }
     if (!data) { setErr("The case code or recovery code is not correct."); return; }
-    router.push(`/ho-so/${data as string}`);
+    router.push(`/case/${data as string}`);
   }
 
   return (

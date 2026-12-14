@@ -14,6 +14,23 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Đường dẫn cũ (tiếng Việt) chuyển vĩnh viễn sang đường dẫn tiếng Anh, để link đã chia sẻ vẫn mở được.
+  async redirects() {
+    return [
+      { source: "/ho-so/:id/tom-tat", destination: "/case/:id/summary", permanent: true },
+      { source: "/ho-so/:id", destination: "/case/:id", permanent: true },
+      { source: "/hop-thu", destination: "/inbox", permanent: true },
+      { source: "/khai-bao", has: [{ type: "query", key: "mau", value: "1" }], destination: "/report?sample=1", permanent: true },
+      { source: "/khai-bao", destination: "/report", permanent: true },
+      { source: "/khan", destination: "/urgent", permanent: true },
+      { source: "/mo-lai", destination: "/reopen", permanent: true },
+      { source: "/nhan-vien/so-lieu", destination: "/staff/metrics", permanent: true },
+      { source: "/nhan-vien/cai-dat", destination: "/staff/settings", permanent: true },
+      { source: "/nhan-vien/:id", destination: "/staff/:id", permanent: true },
+      { source: "/nhan-vien", destination: "/staff", permanent: true },
+      { source: "/ve-ban-demo", destination: "/about", permanent: true },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -96,7 +96,7 @@ export default function DanhSach() {
       <p className="mt-1 text-sm text-ink-muted">Each row shows the next action right after the case code. Prioritised cases come first, then cases escalated to the lead, then cases over the internal wait threshold, then the longest waiting. The wait clock starts when it becomes the bank’s turn; opening a case or adding a note does not reset it. All interbank steps are manual records.</p>
       {(() => {
         const n = (rows ?? []).filter((r) => overThreshold(r.c, r.events, th, now)).length;
-        return n > 0 ? <p className="mt-2 text-sm"><Badge tone="danger">{n} cases over the internal wait threshold</Badge> <Link href="/nhan-vien/cai-dat" className="font-medium text-primary-ink underline underline-offset-2">View thresholds</Link></p> : null;
+        return n > 0 ? <p className="mt-2 text-sm"><Badge tone="danger">{n} cases over the internal wait threshold</Badge> <Link href="/staff/settings" className="font-medium text-primary-ink underline underline-offset-2">View thresholds</Link></p> : null;
       })()}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <label htmlFor="q" className="sr-only">Search cases</label>
@@ -136,7 +136,7 @@ export default function DanhSach() {
                 return (
                   <tr key={c.id} className="border-b border-line bg-surface hover:bg-sunk">
                     <td className="whitespace-nowrap px-2.5 py-2.5 align-top">
-                      <Link href={`/nhan-vien/${c.id}`} className="font-semibold text-primary-ink underline-offset-2 hover:underline">{c.code}</Link>
+                      <Link href={`/staff/${c.id}`} className="font-semibold text-primary-ink underline-offset-2 hover:underline">{c.code}</Link>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {c.priority !== "normal" && <PrioBadge p={c.priority} />}
                         {openEscalation(r.events) && <Badge tone="danger">Escalated</Badge>}
@@ -173,7 +173,7 @@ export default function DanhSach() {
               const total = txs.reduce((s, t) => s + Number(t.amount_vnd), 0);
               return (
                 <li key={c.id}>
-                  <Link href={`/nhan-vien/${c.id}`} className="block bg-surface px-3 py-3 active:bg-sunk">
+                  <Link href={`/staff/${c.id}`} className="block bg-surface px-3 py-3 active:bg-sunk">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-primary-ink">{c.code}</span>
@@ -203,7 +203,7 @@ export default function DanhSach() {
         </>
       )}
       <p className="mt-6 text-xs text-ink-muted">Sent to Kịp: the customer sent it and the bank has not accepted it yet. Accepted: staff accepted the case. In progress: staff recorded sending a request to the receiving bank.</p>
-      <p className="mt-1 text-xs text-ink-muted">Complete: all Form 01 (Mẫu 01) fields are present. Internal lookup: the customer doesn’t know it but the bank can look it up, so it does not block handling. Missing: cannot proceed until the customer adds it.</p>
+      <p className="mt-1 text-xs text-ink-muted">Complete: all Form 01 fields are present. Internal lookup: the customer doesn’t know it but the bank can look it up, so it does not block handling. Missing: cannot proceed until the customer adds it.</p>
     </StaffShell>
   );
 }

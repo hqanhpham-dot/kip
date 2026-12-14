@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ButtonLink, SectionTitle, card } from "@/components/ui";
-import { CALLED_KEY } from "@/app/khai-bao/draft";
+import { CALLED_KEY } from "@/app/report/draft";
 import { CheckIcon, IconDot, PhoneIcon, ShieldIcon } from "@/components/icons";
 
 const EVIDENCE = [
@@ -64,7 +64,7 @@ export default function Khan() {
   const STEPS = [
     { n: 1, label: "Call your bank's hotline", status: calledTime ? `Called at ${calledTime}` : "Do it now", done: !!calledTime, href: "#goi" },
     { n: 2, label: "Save evidence", status: `${done}/${EVIDENCE.length} saved`, done: done === EVIDENCE.length, href: "#ev" },
-    { n: 3, label: "Report it on Kịp", status: calledTime ? "Do this next" : "After the call", done: false, href: "/khai-bao" },
+    { n: 3, label: "Report it on Kịp", status: calledTime ? "Do this next" : "After the call", done: false, href: "/report" },
   ];
   const openHow = () => { setHowOpen(true); document.getElementById("goi")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
@@ -191,14 +191,14 @@ export default function Khan() {
               <button type="button" onClick={openHow} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-surface font-medium text-primary-ink ring-1 ring-line-strong">
                 <PhoneIcon size={20} /> Hotline
               </button>
-              <ButtonLink href="/khai-bao" className="min-h-12 flex-1 px-4">Report on Kịp</ButtonLink>
+              <ButtonLink href="/report" className="min-h-12 flex-1 px-4">Report on Kịp</ButtonLink>
             </>
           ) : (
             <>
               <button type="button" onClick={openHow} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-medium text-on-primary">
                 <PhoneIcon size={20} /> Find hotline
               </button>
-              <ButtonLink href="/khai-bao" variant="secondary" className="min-h-12 flex-1 px-4">Report on Kịp</ButtonLink>
+              <ButtonLink href="/report" variant="secondary" className="min-h-12 flex-1 px-4">Report on Kịp</ButtonLink>
             </>
           )}
         </div>

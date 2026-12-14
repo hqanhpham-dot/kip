@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { sweepExpiredDraft } from "@/app/khai-bao/draft";
+import { sweepExpiredDraft } from "@/app/report/draft";
 import { LogoMark } from "@/components/logo";
 
 /**
@@ -11,7 +11,7 @@ import { LogoMark } from "@/components/logo";
  */
 export function DemoBar() {
   const path = usePathname();
-  const staff = path.startsWith("/nhan-vien");
+  const staff = path.startsWith("/staff");
   // Nháp quá 24 giờ bị xoá dù người dùng mở trang nào, không chỉ khi quay lại form.
   useEffect(() => { sweepExpiredDraft(); }, []);
   return (
@@ -21,8 +21,8 @@ export function DemoBar() {
         <span className="truncate text-ink-muted">Role: <b className="font-medium text-ink">{staff ? "Bank staff (simulated)" : "Customer"}</b></span>
       </span>
       <span className="flex flex-none items-center gap-4">
-        <Link href="/#thu-demo" className="inline-flex min-h-9 items-center font-medium text-primary-ink">Guide</Link>
-        <Link href={staff ? "/" : "/nhan-vien"} className="inline-flex min-h-9 items-center font-medium text-primary-ink">{staff ? "Switch to customer" : "Switch to bank staff"}</Link>
+        <Link href="/#try-demo" className="inline-flex min-h-9 items-center font-medium text-primary-ink">Guide</Link>
+        <Link href={staff ? "/" : "/staff"} className="inline-flex min-h-9 items-center font-medium text-primary-ink">{staff ? "Switch to customer" : "Switch to bank staff"}</Link>
       </span>
     </nav>
   );

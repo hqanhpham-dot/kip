@@ -47,7 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer className="mt-auto border-t border-line px-5 py-6 text-sm text-ink-muted print:hidden">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <span>Kịp · portfolio project, fake data</span>
-            <Link href="/ve-ban-demo" className="inline-flex min-h-11 items-center font-medium text-primary-ink">About the demo and privacy</Link>
+            <Link href="/about" className="inline-flex min-h-11 items-center font-medium text-primary-ink">About the demo and privacy</Link>
           </div>
         </footer>
       </body>
