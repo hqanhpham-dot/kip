@@ -1,5 +1,5 @@
 import { checkForm01, UNKNOWN, type FieldStatus, type Form01Check } from "@/domain/case-draft";
-import type { CaseRow, EventRow, TxRow } from "./case-types";
+import type { CaseRow, EventRow, MessageRow, TxRow } from "./case-types";
 
 export function form01ForRow(tx: TxRow): Form01Check[] {
   return checkForm01({
@@ -31,13 +31,25 @@ export const QUEUE_LABEL: Record<Queue, string> = {
   act: "Cần bạn xử lý", await_customer: "Chờ khách bổ sung", await_interbank: "Chờ phản hồi liên ngân hàng", done: "Đã đóng hoặc từ chối",
 };
 
-/** Việc cuối cùng của khách là một tin nhắn, sau lần cuối nhân viên làm gì đó với hồ sơ: nhân viên cần trả lời. */
-export function customerWaitingReply(events: EventRow[]): boolean {
+/** Việc của khách cần nhân viên phản hồi: tin nhắn, yêu cầu rút hồ sơ, đính chính. */
+export type CustomerAsk = "message" | "withdraw" | "correction";
+const ASK_OF: Record<string, CustomerAsk> = { "message.posted": "message", "case.withdraw_requested": "withdraw", "case.correction": "correction" };
+
+/**
+ * Việc cuối cùng của khách (tin nhắn, yêu cầu rút, đính chính) xảy ra sau lần cuối nhân viên làm gì đó với hồ sơ:
+ * nhân viên cần phản hồi. Trước đây chỉ tính tin nhắn, nên yêu cầu rút hồ sơ sau khi đã tiếp nhận không hiện trong hàng chờ.
+ */
+export function pendingCustomerAsk(events: EventRow[]): { kind: CustomerAsk; event: EventRow } | null {
   // Tệp đính kèm tin nhắn sinh thêm sự kiện evidence.uploaded ngay sau tin: không tính là "việc cuối" của khách.
   const lastCustomer = [...events].reverse().find((e) => e.actor_kind === "customer" && e.event !== "evidence.uploaded");
-  if (!lastCustomer || lastCustomer.event !== "message.posted") return false;
+  const kind = lastCustomer ? ASK_OF[lastCustomer.event] : undefined;
+  if (!lastCustomer || !kind) return null;
   const lastStaff = [...events].reverse().find((e) => e.actor_kind === "bank_staff" && e.event !== "case.opened_by_staff");
-  return !lastStaff || lastCustomer.id > lastStaff.id;
+  return !lastStaff || lastCustomer.id > lastStaff.id ? { kind, event: lastCustomer } : null;
+}
+
+export function customerWaitingReply(events: EventRow[]): boolean {
+  return pendingCustomerAsk(events) !== null;
 }
 
 /** Hàng đợi theo ai đang phải làm việc tiếp theo (Phase 4). */
@@ -55,9 +67,14 @@ export function queueOf(c: CaseRow, events: EventRow[]): Queue {
   }
 }
 
+const ASK_ACTION: Record<CustomerAsk, string> = {
+  message: "Trả lời tin nhắn của khách", withdraw: "Xử lý yêu cầu rút hồ sơ", correction: "Xem đính chính của khách",
+};
+
 export function nextAction(c: CaseRow, q: Queue, events: EventRow[] = []): string {
   if (q === "done") return "—";
-  if (customerWaitingReply(events)) return "Trả lời tin nhắn của khách";
+  const ask = pendingCustomerAsk(events);
+  if (ask) return ASK_ACTION[ask.kind];
   if (c.state === "submitted_to_kip") return c.filed_by === "on_behalf" && !c.owner_contacted ? "Liên hệ chủ tài khoản, rồi tiếp nhận" : "Xem và tiếp nhận";
   if (c.state === "accepted_by_bank") return "Ghi nhận bước gửi yêu cầu hỗ trợ";
   if (c.state === "info_requested") return q === "act" ? "Xem phần bổ sung của khách" : "Chờ khách";
@@ -75,7 +92,7 @@ export function waitingSince(c: CaseRow, events: EventRow[]): string {
   const lastOf = (names: string[]) => [...events].reverse().find((e) => names.includes(e.event))?.created_at;
   const fallback = c.submitted_at ?? c.created_at;
   if (c.state !== "closed" && c.state !== "declined_by_bank" && customerWaitingReply(events)) {
-    return [...events].reverse().find((e) => e.actor_kind === "customer" && e.event === "message.posted")!.created_at;
+    return pendingCustomerAsk(events)!.event.created_at;
   }
   switch (c.state) {
     case "submitted_to_kip": return lastOf(["case.submitted"]) ?? fallback;
@@ -99,7 +116,7 @@ export function infoRequestCount(events: EventRow[]): number {
 /** Ngưỡng chờ nội bộ do ngân hàng đặt (giờ đồng hồ). Không phải hạn theo luật. */
 export type ThresholdKind = "accept" | "reply" | "next_step";
 export const THRESHOLD_LABEL: Record<ThresholdKind, string> = {
-  accept: "Chờ tiếp nhận", reply: "Khách đã trả lời hoặc nhắn, chờ nhân viên", next_step: "Đã tiếp nhận hoặc có phản hồi, chờ bước tiếp theo",
+  accept: "Chờ tiếp nhận", reply: "Khách đã trả lời, nhắn hoặc yêu cầu, chờ nhân viên", next_step: "Đã tiếp nhận hoặc có phản hồi, chờ bước tiếp theo",
 };
 
 /** Hồ sơ đang chờ nhân viên ở loại ngưỡng nào (null: không chờ nhân viên). */
@@ -119,4 +136,42 @@ export function overThreshold(c: CaseRow, events: EventRow[], thresholds: Partia
   if (!kind || !limit) return null;
   const waited = (now - new Date(waitingSince(c, events)).getTime()) / 3_600_000;
   return waited > limit ? { kind, hours: limit, over: Math.floor(waited - limit) } : null;
+}
+
+/** Khách trả lời một mục bằng "không có" (gõ tay hoặc bấm nút "Tôi không có"). */
+export const NONE_ANSWER = "Tôi không có";
+export function isNoneAnswer(body: string): boolean {
+  return /^\s*(tôi\s+)?không\s+có(?=$|[\s.,!])/iu.test(body);
+}
+
+export interface RequestHistoryItem { label: string; answer: string | null; none: boolean }
+export interface RequestHistory { eventId: number; at: string; items: RequestHistoryItem[] }
+
+/**
+ * Các lần ngân hàng đã yêu cầu bổ sung, mỗi mục kèm câu trả lời gần nhất của khách.
+ * Dùng trong hộp thoại hỏi thêm, để nhân viên không hỏi lại mục khách đã trả lời hoặc đã nói không có.
+ */
+export function infoRequestHistory(events: EventRow[], messages: MessageRow[]): RequestHistory[] {
+  return events.filter((e) => e.event === "case.info_requested").map((e) => {
+    const p = e.payload ?? {};
+    const labels = Array.isArray(p.item_list) ? (p.item_list as string[]) : typeof p.items === "string" ? [p.items as string] : [];
+    const items = labels.map((label, i) => {
+      const ans = messages.filter((m) => m.author_kind === "customer" && m.request_event_id === e.id && m.item_index === i).at(-1);
+      return { label, answer: ans?.body ?? null, none: !!ans && isNoneAnswer(ans.body) };
+    });
+    return { eventId: e.id, at: e.created_at, items };
+  });
+}
+
+/**
+ * Gợi ý mục cần hỏi từ các trường Mẫu 01 còn thiếu, bỏ những mục khách đã nói không có.
+ * "Cần tra cứu nội bộ" không được gợi ý: ngân hàng tự tra, không cần hỏi khách.
+ */
+export function suggestInfoItems(txs: TxRow[], history: RequestHistory[]): string[] {
+  const SUGGEST: Record<string, string> = {
+    receiving_account: "Số tài khoản nhận tiền, hoặc ảnh biên lai giao dịch",
+  };
+  const said = new Set(history.flatMap((h) => h.items.filter((it) => it.none).map((it) => it.label.trim().toLowerCase())));
+  const out = txs.flatMap(form01ForRow).filter((c) => c.status === "missing" && SUGGEST[c.field]).map((c) => SUGGEST[c.field]);
+  return [...new Set(out)].filter((x) => !said.has(x.toLowerCase()));
 }

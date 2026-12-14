@@ -14,6 +14,10 @@ export interface CaseRow {
   scam_type: string | null;
   description: string | null;
   reported_to_police: "yes" | "no" | "unknown" | null;
+  /** Khách đã gọi tổng đài ngân hàng chưa (khai ở bước 3). */
+  bank_called?: "yes" | "no" | null;
+  /** Mã tiếp nhận cuộc gọi, nếu tổng đài cho. */
+  bank_call_ref?: string | null;
   contact_name: string | null;
   contact_email: string | null;
   submitted_at: string | null;

@@ -12,12 +12,17 @@ export interface Stats {
   byOutcome: { code: string; count: number }[];
   /** Trung vị giờ từ lúc khách gửi tới lần đầu nhân viên mở hồ sơ. */
   medianHoursToFirstReview: number | null;
-  /** Hồ sơ đã được ngân hàng quyết định (tiếp nhận, từ chối hoặc hỏi thêm) và trong đó số chưa từng phải hỏi thêm. */
+  /**
+   * Hồ sơ ngân hàng đã xem xét về nội dung (tiếp nhận hoặc hỏi thêm) và trong đó số chưa từng phải hỏi thêm.
+   * Hồ sơ chỉ bị từ chối không tính: từ chối là chuyện đủ điều kiện, không phải đủ thông tin (PM review 2026-12-14).
+   */
   firstTime: { decided: number; complete: number };
   /** Số hồ sơ phải hỏi thêm từ 2 lần. */
   repeatRequests: number;
   /** Trung vị giờ ở từng trạng thái, chỉ tính những lần đã rời trạng thái đó. */
   stageHours: { state: string; median: number; n: number }[];
+  /** Hồ sơ đang nằm ở từng bước lúc này và hồ sơ lâu nhất đã ở đó bao lâu (giờ). Thời gian trung vị chỉ đo lần đã rời bước, nên bước đang tắc phải nhìn ở đây. */
+  stageNow: { state: string; n: number; oldestHours: number }[];
   /** Hồ sơ từng có người nhận, và trong đó số được giao sang người khác. */
   handoff: { assigned: number; handedOff: number };
 }
@@ -55,6 +60,7 @@ export function computeStats(cases: CaseRow[], txs: TxRow[], events: EventRow[],
   const firstTime = { decided: 0, complete: 0 };
   let repeatRequests = 0;
   const stage = new Map<string, number[]>();
+  const now_ = new Map<string, number[]>();
   const handoff = { assigned: 0, handedOff: 0 };
   for (const c of live) {
     const ev = evOf.get(c.id) ?? [];
@@ -77,7 +83,7 @@ export function computeStats(cases: CaseRow[], txs: TxRow[], events: EventRow[],
     const opened = ev.find((e) => e.event === "case.opened_by_staff" && (!sub || e.created_at >= sub))?.created_at;
     if (sub && opened) toFirstReview.push(hours(sub, opened));
     const requests = ev.filter((e) => e.event === "case.info_requested").length;
-    if (ev.some((e) => ["case.accepted", "case.declined", "case.info_requested"].includes(e.event))) {
+    if (ev.some((e) => ["case.accepted", "case.info_requested"].includes(e.event))) {
       firstTime.decided++;
       if (requests === 0) firstTime.complete++;
     }
@@ -87,6 +93,10 @@ export function computeStats(cases: CaseRow[], txs: TxRow[], events: EventRow[],
     for (let i = 0; i + 1 < moves.length; i++) {
       const st = moves[i].to_state as string;
       stage.set(st, [...(stage.get(st) ?? []), hours(moves[i].created_at, moves[i + 1].created_at)]);
+    }
+    const lastMove = moves.at(-1);
+    if (STAGE_ORDER.includes(c.state) && lastMove?.to_state === c.state) {
+      now_.set(c.state, [...(now_.get(c.state) ?? []), hours(lastMove.created_at, new Date(now).toISOString())]);
     }
     const owners = ev.filter((e) => e.event === "case.assigned").map((e) => (e.payload as { assigned_to?: string | null } | null)?.assigned_to).filter((x): x is string => !!x);
     if (owners.length) {
@@ -107,6 +117,7 @@ export function computeStats(cases: CaseRow[], txs: TxRow[], events: EventRow[],
     byScam: [...byScam].map(([type, v]) => ({ type, ...v })).sort((a, b) => b.count - a.count),
     byOutcome: [...byOutcome].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count),
     medianHoursToFirstReview: median(toFirstReview), firstTime, repeatRequests, handoff,
+    stageNow: STAGE_ORDER.filter((st) => now_.has(st)).map((st) => ({ state: st, n: now_.get(st)!.length, oldestHours: Math.max(...now_.get(st)!) })),
     stageHours: STAGE_ORDER.filter((st) => stage.has(st)).map((st) => ({ state: st, median: median(stage.get(st)!)!, n: stage.get(st)!.length })),
   };
 }
