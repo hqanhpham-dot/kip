@@ -3,6 +3,17 @@ import { expect, test, type Page } from "@playwright/test";
 // Dữ liệu giả hoàn toàn. Email dùng tên miền .invalid; mã 6 số lấy từ hộp thư mô phỏng.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 
+// Mọi test: CSP không được chặn gì của chính app (Supabase, Turnstile, ảnh bằng chứng).
+const cspViolations = new WeakMap<Page, string[]>();
+test.beforeEach(({ page }) => {
+  const seen: string[] = [];
+  cspViolations.set(page, seen);
+  page.on("console", (m) => { if (/Content Security Policy|Refused to (load|connect|frame|execute)/i.test(m.text())) seen.push(m.text().slice(0, 200)); });
+});
+test.afterEach(({ page }) => {
+  expect(cspViolations.get(page) ?? [], "CSP chặn tài nguyên của app").toEqual([]);
+});
+
 async function noHorizontalScroll(page: Page) {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, "trang không được tràn ngang").toBeLessThanOrEqual(1);

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { sweepExpiredDraft } from "@/app/khai-bao/draft";
 import { LogoMark } from "@/components/logo";
 
 /**
@@ -10,6 +12,8 @@ import { LogoMark } from "@/components/logo";
 export function DemoBar() {
   const path = usePathname();
   const staff = path.startsWith("/nhan-vien");
+  // Nháp quá 24 giờ bị xoá dù người dùng mở trang nào, không chỉ khi quay lại form.
+  useEffect(() => { sweepExpiredDraft(); }, []);
   return (
     <nav aria-label="Điều hướng bản demo" className="print:hidden flex w-full items-center justify-between gap-3 border-b border-line bg-surface px-4 py-1.5 text-sm">
       <span className="flex min-w-0 items-center gap-2.5">
