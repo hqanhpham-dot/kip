@@ -73,7 +73,7 @@ describe("trạng thái hai dòng", () => {
     expect(statusPair(S.S2)).toEqual({ kip: "Case received", bank: "Not accepted yet" });
   });
   it("câu sau T1 đúng như PRD", () => {
-    expect(TRANSITIONS.T1.customerText).toBe("Your case has been sent to Kịp. The bank has not confirmed it yet.");
+    expect(TRANSITIONS.T1.customerText).toBe("Your case has been sent to Kip. The bank has not confirmed it yet.");
   });
 });
 

@@ -11,18 +11,18 @@ Bản chạy: https://kip-navy.vercel.app (không cho máy tìm kiếm lập ch�
 ## Hai hành trình chính
 
 **Khách**
-1. `/khan`: việc cần làm ngay. Gọi tổng đài chính thức của ngân hàng mình (app không hiện số, không tự gọi), lưu bằng chứng.
-2. `/khai-bao`: khai 5 bước (giao dịch → tài khoản nhận → chuyện đã xảy ra → xem lại → email và mã 6 số). Nháp lưu trên máy 24 giờ. Mục nào không biết thì để "Chưa biết". `?mau=1` điền sẵn dữ liệu mẫu.
-3. `/ho-so/[id]`: hai mốc trạng thái (Kịp / ngân hàng), thẻ "ai làm tiếp", dòng thời gian, bằng chứng, trao đổi, trả lời yêu cầu bổ sung.
-4. `/ho-so/[id]/tom-tat`: bản tóm tắt do khách tự lập, in ra PDF hoặc tải .txt. Ghi rõ không phải giấy tờ của ngân hàng.
-5. `/mo-lai`: mở hồ sơ trên máy khác bằng mã khôi phục. `/hop-thu`: hộp thư mô phỏng.
+1. `/urgent`: việc cần làm ngay. Gọi tổng đài chính thức của ngân hàng mình (app không hiện số, không tự gọi), lưu bằng chứng.
+2. `/report`: khai 6 bước (giao dịch → tài khoản nhận → chuyện đã xảy ra → xem lại → email và mã 6 số). Nháp lưu trên máy 24 giờ. Mục nào không biết thì để "Chưa biết". `?sample=1` điền sẵn dữ liệu mẫu.
+3. `/case/[id]`: hai mốc trạng thái (Kịp / ngân hàng), thẻ "ai làm tiếp", dòng thời gian, bằng chứng, trao đổi, trả lời yêu cầu bổ sung.
+4. `/case/[id]/summary`: bản tóm tắt do khách tự lập, in ra PDF hoặc tải .txt. Ghi rõ không phải giấy tờ của ngân hàng.
+5. `/reopen`: mở hồ sơ trên máy khác bằng mã khôi phục. `/inbox`: hộp thư mô phỏng.
 
 **Nhân viên ngân hàng (mô phỏng)**
-1. `/nhan-vien`: hàng chờ theo "ai phải làm", tìm kiếm, lọc người phụ trách, ngưỡng chờ nội bộ.
-2. `/nhan-vien/[id]`: tổng quan → giao dịch (đủ trường Mẫu 01 chưa) → bằng chứng → hồ sơ liên quan cùng ngân hàng → trao đổi với khách → lịch sử → hành động. Nhận/trả hồ sơ, đổi ưu tiên kèm lý do, báo trưởng nhóm kèm lý do, ghi chú nội bộ, chuyển trạng thái có hộp thoại xác nhận.
-3. `/nhan-vien/so-lieu`: số liệu tổng quan. `/nhan-vien/cai-dat`: vai (nhân viên, trưởng nhóm, quản trị) và ngưỡng chờ.
+1. `/staff`: hàng chờ theo "ai phải làm", tìm kiếm, lọc người phụ trách, ngưỡng chờ nội bộ.
+2. `/staff/[id]`: tổng quan → giao dịch (đủ trường Mẫu 01 chưa) → bằng chứng → hồ sơ liên quan cùng ngân hàng → trao đổi với khách → lịch sử → hành động. Nhận/trả hồ sơ, đổi ưu tiên kèm lý do, báo trưởng nhóm kèm lý do, ghi chú nội bộ, chuyển trạng thái có hộp thoại xác nhận.
+3. `/staff/metrics`: số liệu tổng quan. `/staff/settings`: vai (nhân viên, trưởng nhóm, quản trị) và ngưỡng chờ.
 
-Thử nhanh: trang chủ → "Thử bản demo trong 3 phút". Đổi vai ở cột trái (máy tính) hoặc thanh trên cùng (điện thoại) của màn nhân viên. Đặt lại demo ở `/ve-ban-demo`.
+Thử nhanh: trang chủ → "Thử bản demo trong 3 phút". Đổi vai ở cột trái (máy tính) hoặc thanh trên cùng (điện thoại) của màn nhân viên. Đặt lại demo ở `/about`.
 
 ## Kiến trúc
 

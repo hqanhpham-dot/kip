@@ -29,3 +29,9 @@
 
 ## Case study
 Bản tiếng Anh cho portfolio nằm ngoài repo (Claude Docs), dùng nội dung của file này và `docs/pm-review-2026-12-14.md`.
+
+## 2026-12-14: đường dẫn tiếng Anh và đợt UI/UX
+- Đường dẫn đổi sang tiếng Anh: /urgent, /report (?sample=1), /case/[id], /case/[id]/summary, /reopen, /inbox, /staff, /staff/[id], /staff/metrics, /staff/settings, /about. Link cũ tiếng Việt chuyển hướng vĩnh viễn (next.config.ts).
+- Tên hiển thị "Kip" (không dấu) trong giao diện, email mô phỏng và ảnh chia sẻ (og.png vẽ lại bằng tiếng Anh).
+- Migration 018: thông báo lỗi nhật ký chỉ thêm, nhãn mốc Form 01, dữ liệu mẫu của phiên cũ, tên "Kip" trong hàm DB.
+- UI: thẻ trắng viền mảnh (khối màu chỉ dành cho thông báo), nút phụ có viền, nút "quiet" cho việc phụ, trạng thái tải có vòng quay, hộp lỗi có hướng dẫn, hiệu ứng hiện nhẹ (tắt khi giảm chuyển động). Trang chủ có ô xem trước trang hồ sơ. Hàng chờ nhân viên: giới thiệu một dòng, cách sắp xếp và chú thích nhãn thu gọn. Hồ sơ nhân viên: lời khách lên đầu, nút phụ trách/ưu tiên/báo trưởng nhóm gọn.

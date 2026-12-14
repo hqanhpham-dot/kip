@@ -20,7 +20,7 @@ async function noHorizontalScroll(page: Page) {
 }
 
 async function fileCase(page: Page, account: string, callRef?: string): Promise<string> {
-  await page.goto("/khai-bao");
+  await page.goto("/report");
   await page.getByLabel("Amount").fill("7000000");
   await page.getByRole("button", { name: "E-wallet" }).click();
   await page.locator("#date0").fill("2026-12-08");
@@ -44,7 +44,7 @@ async function fileCase(page: Page, account: string, callRef?: string): Promise<
   await page.getByRole("button", { name: "Review your information" }).click();
   await expect(page.getByRole("heading", { name: "You have enough to call" })).toBeVisible();
   await expect(page.getByText("Paid by")).toBeVisible();
-  await page.getByRole("button", { name: "Send to Kịp for the bank to review" }).click();
+  await page.getByRole("button", { name: "Send to Kip for the bank to review" }).click();
   await page.locator("#name").fill("Test Customer");
   await page.locator("#email").fill("khach@example.invalid");
   await page.getByRole("button", { name: "My own device" }).click();
@@ -52,14 +52,14 @@ async function fileCase(page: Page, account: string, callRef?: string): Promise<
   await page.getByRole("button", { name: "Send code to my email" }).click();
   await expect(page.getByRole("heading", { name: "Enter the 6-digit code" })).toBeVisible();
   const box = await page.context().newPage();
-  await box.goto("/hop-thu");
+  await box.goto("/inbox");
   const code = (await box.locator("b").filter({ hasText: /^\d{6}$/ }).first().textContent())!;
   await box.close();
   await page.locator("#code").fill(code);
   await page.getByRole("button", { name: "Verify and send case" }).click();
-  await page.waitForURL(/\/ho-so\//);
-  await expect(page.getByRole("heading", { name: "Sent to Kịp, waiting for the bank to accept" })).toBeVisible();
-  return page.url().split("/ho-so/")[1].split("?")[0];
+  await page.waitForURL(/\/case\//);
+  await expect(page.getByRole("heading", { name: "Sent to Kip, waiting for the bank to accept" })).toBeVisible();
+  return page.url().split("/case/")[1].split("?")[0];
 }
 
 test("khách khai, nhắn kèm tệp; nhân viên tiếp nhận, yêu cầu bổ sung theo mục, đóng với kết quả", async ({ page }) => {
@@ -79,11 +79,11 @@ test("khách khai, nhắn kèm tệp; nhân viên tiếp nhận, yêu cầu bổ
   await noHorizontalScroll(page);
 
   // Nhân viên: hàng chờ, tìm kiếm, việc tiếp theo.
-  await page.goto("/nhan-vien");
+  await page.goto("/staff");
   await page.getByLabel("Search cases").fill(code);
   await expect(page.getByText("Reply to the customer's message").filter({ visible: true }).first()).toBeVisible();
   await noHorizontalScroll(page);
-  await page.goto(`/nhan-vien/${caseId}`);
+  await page.goto(`/staff/${caseId}`);
   await expect(page.getByText("Here is another transaction screenshot.")).toBeVisible();
   await page.locator("#msg-staff").fill("The account has been frozen");
   await expect(page.getByText(/This phrase is not allowed/)).toBeVisible();
@@ -103,7 +103,7 @@ test("khách khai, nhắn kèm tệp; nhân viên tiếp nhận, yêu cầu bổ
   await noHorizontalScroll(page);
 
   // Khách trả lời từng mục.
-  await page.goto(`/ho-so/${caseId}`);
+  await page.goto(`/case/${caseId}`);
   await expect(page.getByRole("heading", { name: "The bank needs more from you" })).toBeVisible();
   await page.locator("#ans-0").fill("Here is the receipt.");
   await page.getByRole("button", { name: "Send answers" }).click();
@@ -113,7 +113,7 @@ test("khách khai, nhắn kèm tệp; nhân viên tiếp nhận, yêu cầu bổ
   await expect(page.getByRole("heading", { name: "Information sent, waiting for the bank to review" })).toBeVisible();
 
   // Nhân viên: xác nhận đủ, ghi nhận các bước, đóng với kết quả.
-  await page.goto(`/nhan-vien/${caseId}`);
+  await page.goto(`/staff/${caseId}`);
   await expect(page.getByText("Answer to: Receipt photo")).toBeVisible();
   for (const [btn, fill] of [
     ["Confirm info received", null],
@@ -132,7 +132,7 @@ test("khách khai, nhắn kèm tệp; nhân viên tiếp nhận, yêu cầu bổ
   }
 
   // Khách thấy kết quả do ngân hàng ghi nhận, không thấy gì nội bộ.
-  await page.goto(`/ho-so/${caseId}`);
+  await page.goto(`/case/${caseId}`);
   await expect(page.getByRole("heading", { name: "Case closed" })).toBeVisible();
   await expect(page.getByText(/Bank recorded a partial refund/).first()).toBeVisible();
   await noHorizontalScroll(page);
@@ -151,11 +151,11 @@ test("khách khai, nhắn kèm tệp; nhân viên tiếp nhận, yêu cầu bổ
 });
 
 test("trang khẩn cấp: nút chỉ mở cách tìm số, không gọi; kịch bản demo điền sẵn dữ liệu giả", async ({ page }) => {
-  await page.goto("/khan");
+  await page.goto("/urgent");
   const cta = page.getByRole("button", { name: "How to find the official hotline" });
   await cta.click();
   await expect(page.getByText("Find your bank’s real number")).toBeVisible();
-  await expect(page.getByText("Kịp does not show numbers or make calls.")).toBeVisible();
+  await expect(page.getByText("Kip does not show numbers or make calls.")).toBeVisible();
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
   await noHorizontalScroll(page);
 
@@ -174,15 +174,15 @@ test("hồ sơ trùng tài khoản nhận được gợi ý; trang không tìm t
   const account = String(1_000_000_000 + Math.floor(Math.random() * 8_000_000_000));
   await fileCase(page, account);
   const second = await fileCase(page, account);
-  await page.goto(`/nhan-vien/${second}`);
+  await page.goto(`/staff/${second}`);
   await expect(page.getByText(/^Same receiving account/).first()).toBeVisible();
   await page.getByRole("button", { name: "Related", exact: true }).first().click();
   await expect(page.getByText("Marked: Related").first()).toBeVisible();
 
-  await page.goto("/nhan-vien/00000000-0000-4000-8000-000000000000");
+  await page.goto("/staff/00000000-0000-4000-8000-000000000000");
   await expect(page.getByText(/This case was not found/)).toBeVisible();
 
-  await page.goto("/mo-lai");
+  await page.goto("/reopen");
   await page.locator("#case-code").fill("KIP-DEMO-0000");
   await page.locator("#rcode").fill("AAAA-BBBB-CCCC");
   await page.getByRole("button", { name: "Open case" }).click();
@@ -203,16 +203,16 @@ test("trang về demo có quyền riêng tư; đặt lại demo cho phiên mới
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(page.getByText("The demo was reset.")).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("kip.")))).toEqual([]);
-  await page.goto(`/ho-so/${id}`);
+  await page.goto(`/case/${id}`);
   await expect(page.getByText(/not found/)).toBeVisible();
   // Phiên mới vẫn có ngân hàng mô phỏng với hồ sơ mẫu.
-  await page.goto("/nhan-vien");
+  await page.goto("/staff");
   await expect(page.locator("a:visible", { hasText: /KIP-DEMO-/ }).first()).toBeVisible();
 });
 
 test("khách đã gọi tổng đài và ghi mã; yêu cầu rút sau bước liên ngân hàng hiện ở hàng chờ, nhân viên đóng sớm theo yêu cầu", async ({ page }) => {
   // Trang khẩn cấp có thẻ "nói gì khi gọi".
-  await page.goto("/khan");
+  await page.goto("/urgent");
   await expect(page.getByRole("heading", { name: "When the hotline answers, tell them" })).toBeVisible();
   await noHorizontalScroll(page);
 
@@ -221,7 +221,7 @@ test("khách đã gọi tổng đài và ghi mã; yêu cầu rút sau bước li
   const code = (await page.locator("p", { hasText: /^Case KIP-/ }).locator("span").first().textContent())!.trim();
 
   // Nhân viên thấy khách đã gọi kèm mã, tiếp nhận rồi ghi nhận bước liên ngân hàng.
-  await page.goto(`/nhan-vien/${caseId}`);
+  await page.goto(`/staff/${caseId}`);
   await expect(page.getByText("call reference")).toBeVisible();
   await expect(page.getByText("HT-0042")).toBeVisible();
   await page.getByRole("button", { name: "Accept case…" }).click();
@@ -233,19 +233,19 @@ test("khách đã gọi tổng đài và ghi mã; yêu cầu rút sau bước li
   await expect(page.getByRole("dialog")).toBeHidden();
 
   // Khách yêu cầu rút: trang hồ sơ nói rõ việc tiếp theo là của ngân hàng.
-  await page.goto(`/ho-so/${caseId}`);
+  await page.goto(`/case/${caseId}`);
   await page.getByRole("button", { name: "Ask to withdraw" }).click();
   await page.getByRole("button", { name: "Send withdrawal request" }).click();
   await expect(page.getByText(/review your request to withdraw/)).toBeVisible();
 
   // Hàng chờ: hồ sơ về "Cần bạn xử lý" với việc tiếp theo đúng.
-  await page.goto("/nhan-vien");
+  await page.goto("/staff");
   await page.getByLabel("Search cases").fill(code);
   await expect(page.getByText("Handle the withdrawal request").filter({ visible: true }).first()).toBeVisible();
   await noHorizontalScroll(page);
 
   // Hồ sơ: thông báo yêu cầu rút, đóng sớm ngay từ bước liên ngân hàng.
-  await page.goto(`/nhan-vien/${caseId}`);
+  await page.goto(`/staff/${caseId}`);
   await expect(page.getByText(/^Customer asked to withdraw at/)).toBeVisible();
   await page.getByRole("button", { name: "Close early at customer’s request…" }).click();
   await expect(page.locator("#reason9")).toHaveValue("customer_withdrew");
@@ -253,7 +253,7 @@ test("khách đã gọi tổng đài và ghi mã; yêu cầu rút sau bước li
   await page.getByRole("dialog").getByRole("button", { name: "Close early" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
 
-  await page.goto(`/ho-so/${caseId}`);
+  await page.goto(`/case/${caseId}`);
   await expect(page.getByRole("heading", { name: "Case closed" })).toBeVisible();
   await expect(page.getByText("Customer withdrew the case").first()).toBeVisible();
 });
@@ -263,7 +263,7 @@ test("báo trưởng nhóm: nhân viên báo kèm lý do, hàng chờ lọc đư
   const caseId = await fileCase(page, account);
   const code = (await page.locator("p", { hasText: /^Case KIP-/ }).locator("span").first().textContent())!.trim();
 
-  await page.goto(`/nhan-vien/${caseId}`);
+  await page.goto(`/staff/${caseId}`);
   await page.getByRole("button", { name: "Escalate to team lead…" }).click();
   await page.getByRole("button", { name: "Escalate", exact: true }).click();
   await expect(page.getByText(/Say why the team lead needs to look/)).toBeVisible();
@@ -272,14 +272,14 @@ test("báo trưởng nhóm: nhân viên báo kèm lý do, hàng chờ lọc đư
   await expect(page.getByText(/^Escalated to team lead at/)).toBeVisible();
 
   // Hàng chờ: lọc "Đã báo trưởng nhóm" ra đúng hồ sơ này, có nhãn.
-  await page.goto("/nhan-vien");
+  await page.goto("/staff");
   await page.getByRole("button", { name: "Escalated to lead" }).click();
   await page.getByLabel("Search cases").fill(code);
   await expect(page.getByText("Escalated", { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await noHorizontalScroll(page);
 
   // Vai mặc định của bản demo là trưởng nhóm: ghi nhận đã xử lý.
-  await page.goto(`/nhan-vien/${caseId}`);
+  await page.goto(`/staff/${caseId}`);
   await page.getByRole("button", { name: "Record as resolved…" }).click();
   await page.locator("#esc-text").fill("Called the customer back, keeping the same priority");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -287,13 +287,13 @@ test("báo trưởng nhóm: nhân viên báo kèm lý do, hàng chờ lọc đư
   await expect(page.getByRole("button", { name: "Escalate to team lead…" })).toBeVisible();
 
   // Khách không thấy lý do nội bộ.
-  await page.goto(`/ho-so/${caseId}`);
+  await page.goto(`/case/${caseId}`);
   await expect(page.getByText("Second complaint from the customer")).toHaveCount(0);
   await expect(page.getByText("team lead")).toHaveCount(0);
 });
 
 test("trang khẩn cấp: đánh dấu đã gọi, form khai báo điền sẵn; màn nhân viên chia bốn phần, việc tiếp theo lên đầu", async ({ page }) => {
-  await page.goto("/khan");
+  await page.goto("/urgent");
   await expect(page.getByRole("heading", { name: "Do these in order" })).toBeVisible();
   await page.getByRole("button", { name: "I’ve made the call" }).click();
   await expect(page.getByText(/^You called at/)).toBeVisible();
@@ -301,25 +301,25 @@ test("trang khẩn cấp: đánh dấu đã gọi, form khai báo điền sẵn;
   await noHorizontalScroll(page);
 
   // Khai báo: bước "Bạn và ngân hàng" đã chọn sẵn "Rồi".
-  await page.goto("/khai-bao?mau=1");
+  await page.goto("/report?sample=1");
   await page.getByRole("button", { name: "Next: where the money went" }).click();
   await page.getByRole("button", { name: "Next: what happened" }).click();
   await page.getByRole("button", { name: "Next: you and your bank" }).click();
   await expect(page.locator("#callref")).toBeVisible();
   await page.getByRole("button", { name: "Review your information" }).click();
-  await page.getByRole("button", { name: "Send to Kịp for the bank to review" }).click();
+  await page.getByRole("button", { name: "Send to Kip for the bank to review" }).click();
   await expect(page.getByRole("list", { name: "Steps to send your case" })).toBeVisible();
 
   // Màn nhân viên: bốn phần và việc tiếp theo.
-  await page.goto("/nhan-vien");
+  await page.goto("/staff");
   await expect(page.getByRole("tab", { name: /Needs you/ })).toBeVisible();
-  await expect.poll(() => page.$$eval('a[href^="/nhan-vien/"]', (as) => as.some((a) => /\/nhan-vien\/[0-9a-f-]{36}$/.test(a.getAttribute("href") ?? "")))).toBe(true);
-  const href = await page.$$eval('a[href^="/nhan-vien/"]', (as) => as.map((a) => a.getAttribute("href") ?? "").find((h) => /\/nhan-vien\/[0-9a-f-]{36}$/.test(h)));
+  await expect.poll(() => page.$$eval('a[href^="/staff/"]', (as) => as.some((a) => /\/staff\/[0-9a-f-]{36}$/.test(a.getAttribute("href") ?? "")))).toBe(true);
+  const href = await page.$$eval('a[href^="/staff/"]', (as) => as.map((a) => a.getAttribute("href") ?? "").find((h) => /\/staff\/[0-9a-f-]{36}$/.test(h)));
   await page.goto(href!);
   const nav = page.getByRole("navigation", { name: "Case sections" });
   for (const n of ["1. Overview", "2. Check", "3. Evidence", "4. Act"]) await expect(nav.getByRole("link", { name: n })).toBeVisible();
   await expect(page.getByText("Next action", { exact: true }).first()).toBeVisible();
-  for (const h of ["Update status", "Record an event", "Message the customer"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
+  for (const h of ["Update status", "Record an event", "Messages with the customer"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
   await expect(page.getByRole("list", { name: "Case milestones" })).toBeVisible();
   await noHorizontalScroll(page);
 });

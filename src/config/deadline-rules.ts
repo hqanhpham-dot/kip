@@ -6,10 +6,10 @@ import type { DeadlineRule, Holiday } from "@/domain/business-days";
  * Khi chạy với Supabase, bảng kip.deadline_rules là nguồn chính; file này là
  * giá trị khởi tạo (seed) và dùng cho test.
  */
-const SOURCE = { document: "VNBA handbook, Decision 71/QĐ-HHNH", article: "Article 8", effectiveFrom: "2025-09-30" };
+const SOURCE = { document: "VNBA handbook, Decision 71", article: "Article 8", effectiveFrom: "2025-09-30" };
 
 export const DEADLINE_RULES_V1: readonly DeadlineRule[] = [
-  { key: "stamped_form_01", label: "Stamped Form 01 (Mẫu 01) reaches the receiving bank", businessDays: 1,
+  { key: "stamped_form_01", label: "Stamped Form 01 reaches the receiving bank", businessDays: 1,
     startEvent: "case.interbank_request_recorded", source: SOURCE, version: 1,
     confirmation: "awaiting_business_confirmation" },
   { key: "police_document", label: "Police document reaches the receiving bank", businessDays: 3,

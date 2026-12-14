@@ -1,5 +1,5 @@
 /**
- * Logo Kịp: nét đứng chữ K là ba mốc hồ sơ (hai mốc xong, một mốc đang chờ), đầu chữ K là con mắt đang theo dõi.
+ * Logo Kip: nét đứng chữ K là ba mốc hồ sơ (hai mốc xong, một mốc đang chờ), đầu chữ K là con mắt đang theo dõi.
  * Bản gốc: src/app/icon.svg.
  */
 export function LogoMark({ size = 28, title }: { size?: number; title?: string }) {

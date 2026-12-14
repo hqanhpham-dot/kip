@@ -21,7 +21,7 @@ export function caseMilestones(state: CaseState, events: Ev[], bankName: string)
   const ended = state === "closed" || state === "declined_by_bank";
 
   const rows: Milestone[] = [
-    { key: "submitted", label: "Verify email, send case to Kịp", at: submitted, tone: submitted ? "done" : "todo" },
+    { key: "submitted", label: "Verify email, send case to Kip", at: submitted, tone: submitted ? "done" : "todo" },
     declined && !accepted
       ? { key: "declined", label: `${bankName} did not accept`, at: declined, tone: "stopped" }
       : { key: "accepted", label: `${bankName} accepts the case`, at: accepted, tone: accepted ? "done" : "todo" },

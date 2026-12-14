@@ -45,7 +45,7 @@ export function RelatedCases({ caseId }: { caseId: string }) {
         <ul className="mt-2 divide-y divide-line border-y border-line text-sm">
           {rows.map((r) => (
             <li key={`${r.case_id}-${r.reason}-${r.matched}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
-              <Link href={`/nhan-vien/${r.case_id}`} className="font-semibold text-primary-ink underline-offset-2 hover:underline">{r.code}</Link>
+              <Link href={`/staff/${r.case_id}`} className="font-semibold text-primary-ink underline-offset-2 hover:underline">{r.code}</Link>
               <span>{REASON[r.reason] ?? r.reason}: <span className="break-all tabular-nums">{r.matched}</span></span>
               <Badge tone={r.level === "exact" ? "lookup" : "neutral"}>{r.level === "exact" ? "Exact match" : "Partial match (different receiving bank)"}</Badge>
               <span className="ml-auto flex items-center gap-1">
