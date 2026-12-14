@@ -103,7 +103,7 @@ export default function SoLieu() {
         </dl>
         <h3 className="mt-6 text-sm font-semibold">Time at each step (median)</h3>
         {s.stageHours.length === 0 && s.stageNow.length === 0 ? <p className="mt-2 text-sm text-ink-muted">No cases at these steps to measure yet.</p> : (
-          <table className="mt-2 w-full text-left text-sm">
+          <div className="mt-2 overflow-x-auto"><table className="w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wide text-ink-muted"><tr className="border-b border-line"><th className="py-2 pr-3">Step</th><th className="py-2 pr-3 text-right">Median (left step)</th><th className="py-2 pr-3 text-right">Samples</th><th className="py-2 pr-3 text-right">At this step now</th><th className="py-2 text-right">Longest now</th></tr></thead>
             <tbody>{STAGE_ROWS.filter((st) => s.stageHours.some((r) => r.state === st) || s.stageNow.some((r) => r.state === st)).map((st) => {
               const done = s.stageHours.find((r) => r.state === st);
@@ -114,7 +114,7 @@ export default function SoLieu() {
                   <td className="py-2 pr-3 text-right tabular-nums">{cur?.n ?? 0}</td><td className="py-2 text-right tabular-nums">{cur ? fmtH(cur.oldestHours) : "—"}</td></tr>
               );
             })}</tbody>
-          </table>
+          </table></div>
         )}
         <p className="mt-2 text-xs leading-relaxed text-ink-muted">
           How these are counted (Kip’s own definitions, not an industry standard): &ldquo;complete on first submission&rdquo; means a case that was accepted or asked for info and was never asked for more info (declined cases are not counted, because declining is about eligibility);

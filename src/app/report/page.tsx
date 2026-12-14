@@ -211,7 +211,7 @@ export default function KhaiBao() {
             : <Note>This is a demo. Do not enter your real information. Demo data is deleted after 30 days without use. <Link href="/report?sample=1" onClick={() => { setDraft(sampleDraft()); setIsSample(true); }} className="font-medium underline">Use sample data</Link></Note>}
 
           {d.txs.map((t, i) => (
-            <fieldset key={i} className={i > 0 ? "mt-8 border-t border-line pt-4" : ""}>
+            <fieldset key={i} className={`min-w-0 ${i > 0 ? "mt-8 border-t border-line pt-4" : ""}`}>
               {d.txs.length > 1 && (
                 <legend className="flex w-full items-center justify-between pt-2 font-medium">
                   Transaction {i + 1}
@@ -233,7 +233,7 @@ export default function KhaiBao() {
               </Field>
               <Field id={`date${i}`} label="When" hint="An approximate time is fine. If you don't remember, press the button below." error={errors[`date${i}`] ?? errors[`time${i}`]}>
                 <div className="flex gap-2">
-                  <input id={`date${i}`} type="date" className={inputCls()} value={t.date} onChange={(e) => upTx(i, { date: e.target.value })} />
+                  <input id={`date${i}`} type="date" className={`${inputCls()} min-w-0`} value={t.date} onChange={(e) => upTx(i, { date: e.target.value })} />
                   <input aria-label="Time" type="time" disabled={t.timeUnknown} className={`${inputCls(errors[`time${i}`] ? "error" : "default")} max-w-32`} value={t.time} onChange={(e) => upTx(i, { time: e.target.value })} />
                 </div>
                 <div className="mt-2"><Chip on={t.timeUnknown} onClick={() => upTx(i, { timeUnknown: !t.timeUnknown, time: "" })}>I don’t remember the exact time</Chip></div>
@@ -275,7 +275,7 @@ export default function KhaiBao() {
           <h1 id="h2r" className="mt-5 text-[26px] font-medium leading-[1.25] tracking-tight">Where did the money go?</h1>
           <p className="mt-2 text-ink-body">This is the most important information for the bank. If you have a receipt photo, you can mark the receiving account as &ldquo;I don’t know&rdquo;.</p>
           {d.txs.map((t, i) => (
-            <fieldset key={i} className={i > 0 ? "mt-8 border-t border-line pt-4" : ""}>
+            <fieldset key={i} className={`min-w-0 ${i > 0 ? "mt-8 border-t border-line pt-4" : ""}`}>
               {d.txs.length > 1 && <legend className="pt-2 font-medium">Transaction {i + 1} · {formatVnd(parseAmount(t.amount))}</legend>}
               {i > 0 && (
                 <div className="mt-3">
