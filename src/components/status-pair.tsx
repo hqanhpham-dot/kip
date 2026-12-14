@@ -81,7 +81,7 @@ export function StatusTrack({ state, everAccepted, everProcessing, compact }: { 
 export function CaseMilestones({ state, events, bankName, compact }: { state: CaseState; events: { event: string; created_at: string }[]; bankName: string; compact?: boolean }) {
   const rows = caseMilestones(state, events, bankName);
   return (
-    <ol aria-label="Case milestones" className={compact ? "mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2" : "divide-y divide-container"}>
+    <ol aria-label="Case milestones" className={compact ? "mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-flow-col sm:grid-rows-3" : "divide-y divide-container"}>
       {rows.map((m) => (
         <li key={m.key} aria-current={m.tone === "waiting" ? "step" : undefined}
           className={`flex items-start gap-3 ${compact ? "py-0.5" : "py-3 first:pt-0 last:pb-0"}`}>

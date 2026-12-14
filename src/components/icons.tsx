@@ -36,6 +36,6 @@ export const EditIcon = (p: { size?: number }) => (
 
 /** Icon trong hình tròn màu nhạt, như hàng danh sách của ví điện tử. */
 export function IconDot({ children, tone = "primary", size = 44 }: { children: ReactNode; tone?: "primary" | "solid" | "danger" | "caution" | "neutral"; size?: number }) {
-  const cls = tone === "solid" ? "bg-primary text-on-primary" : tone === "danger" ? "bg-danger-soft text-danger-ink" : tone === "caution" ? "bg-caution-soft text-caution-ink" : tone === "neutral" ? "bg-container-high text-ink-body" : "bg-surface text-primary-ink";
+  const cls = tone === "solid" ? "bg-primary text-on-primary" : tone === "danger" ? "bg-danger-soft text-danger-ink" : tone === "caution" ? "bg-caution-soft text-caution-ink" : tone === "neutral" ? "bg-container-high text-ink-body" : "bg-primary-soft text-primary-ink";
   return <span className={`inline-flex flex-none items-center justify-center rounded-full ${cls}`} style={{ width: size, height: size }}>{children}</span>;
 }
