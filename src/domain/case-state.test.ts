@@ -70,10 +70,10 @@ describe("bảng chuyển trạng thái", () => {
 
 describe("trạng thái hai dòng", () => {
   it("trước khi tiếp nhận, dòng ngân hàng luôn nói chưa tiếp nhận", () => {
-    expect(statusPair(S.S2)).toEqual({ kip: "Đã nhận hồ sơ", bank: "Chưa tiếp nhận" });
+    expect(statusPair(S.S2)).toEqual({ kip: "Case received", bank: "Not accepted yet" });
   });
   it("câu sau T1 đúng như PRD", () => {
-    expect(TRANSITIONS.T1.customerText).toBe("Hồ sơ đã được gửi lên Kịp. Ngân hàng chưa xác nhận tiếp nhận.");
+    expect(TRANSITIONS.T1.customerText).toBe("Your case has been sent to Kịp. The bank has not confirmed it yet.");
   });
 });
 

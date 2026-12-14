@@ -27,7 +27,7 @@ describe("sandbox demo", () => {
     const cases = await as<{ code: string }>(db, v.who, "select code from public.cases order by code");
     expect(cases.map((c) => c.code)).toEqual(["KIP-DEMO-0360", "KIP-DEMO-0388", "KIP-DEMO-0402", "KIP-DEMO-0419", "KIP-DEMO-0431"]);
     const [bank] = await as<{ is_simulated: boolean; name: string }>(db, v.who, "select is_simulated, name from public.banks where id = $1", [v.bank]);
-    expect(bank).toEqual({ is_simulated: true, name: "Ngân hàng A (mô phỏng)" });
+    expect(bank).toEqual({ is_simulated: true, name: "Bank A (simulated)" });
   });
 
   it("hai người xem không thấy hồ sơ của nhau", async () => {
@@ -94,9 +94,9 @@ describe("sandbox demo", () => {
     const v = await visitor();
     await as(db, v.who, "select public.request_email_code('d@example.invalid')");
     const [m] = await as<{ subject: string; body: string }>(db, v.who, "select subject, body from public.demo_mailbox");
-    expect(m.subject).toMatch(/^\[Bản mô phỏng\]/);
-    expect(m.body).toMatch(/Đừng đọc mã này cho bất kỳ ai/);
-    expect(m.body).toMatch(/không xác minh danh tính/);
+    expect(m.subject).toMatch(/^\[Simulation\]/);
+    expect(m.body).toMatch(/Do not read this code to anyone/);
+    expect(m.body).toMatch(/does not verify your identity/);
   });
 });
 

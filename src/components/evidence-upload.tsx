@@ -8,9 +8,9 @@ const MAX = 10 * 1024 * 1024;
 const MAX_FILES = 5;
 
 export function validateEvidence(file: { type: string; size: number }, count: number): string | null {
-  if (count >= MAX_FILES) return "Mỗi hồ sơ tải tối đa 5 tệp.";
-  if (!TYPES[file.type]) return "Chỉ nhận ảnh JPG, PNG hoặc tệp PDF.";
-  if (file.size > MAX) return "Tệp lớn hơn 10 MB. Hãy chụp lại hoặc giảm kích thước.";
+  if (count >= MAX_FILES) return "Each case can hold up to 5 files.";
+  if (!TYPES[file.type]) return "Only JPG, PNG or PDF files are accepted.";
+  if (file.size > MAX) return "The file is larger than 10 MB. Retake the photo or make it smaller.";
   return null;
 }
 
@@ -29,12 +29,12 @@ export async function uploadEvidence(caseId: string, file: File, kind: string, m
   const { count } = await sb.from("evidence").select("id", { count: "exact", head: true }).eq("case_id", caseId);
   const v = validateEvidence(file, count ?? 0);
   if (v) return v;
-  if (!magicMatches(file.type, new Uint8Array(await file.slice(0, 8).arrayBuffer()))) return "Tệp không đúng định dạng ảnh JPG, PNG hoặc PDF.";
+  if (!magicMatches(file.type, new Uint8Array(await file.slice(0, 8).arrayBuffer()))) return "This file is not a real JPG, PNG or PDF.";
   const path = `${caseId}/${crypto.randomUUID()}.${TYPES[file.type]}`;
   const up = await sb.storage.from("evidence").upload(path, file, { contentType: file.type, upsert: false });
-  if (up.error) return /row-level security|403|Unauthorized/i.test(up.error.message) ? "Hồ sơ đã đủ 5 tệp hoặc chưa tải thêm được." : "Chưa tải được tệp. Thử lại sau.";
+  if (up.error) return /row-level security|403|Unauthorized/i.test(up.error.message) ? "The case already has 5 files, or more cannot be added now." : "Could not upload the file. Try again later.";
   const ins = await sb.from("evidence").insert({ case_id: caseId, storage_path: path, mime_type: file.type, size_bytes: file.size, uploaded_by: userId, kind, message_id: messageId });
-  if (ins.error) { await sb.storage.from("evidence").remove([path]); return "Chưa tải được tệp. Thử lại sau."; }
+  if (ins.error) { await sb.storage.from("evidence").remove([path]); return "Could not upload the file. Try again later."; }
   return null;
 }
 
@@ -77,7 +77,7 @@ export function EvidenceUpload({ caseId, canDelete = false }: { caseId: string; 
       const e = await uploadEvidence(caseId, file, kind);
       if (e) setErr(e); else setKey((k) => k + 1);
     } catch {
-      setErr("Chưa tải được tệp. Thử lại sau.");
+      setErr("Could not upload the file. Try again later.");
     } finally { setBusy(false); }
   }, [caseId, kind]);
 
@@ -91,42 +91,42 @@ export function EvidenceUpload({ caseId, canDelete = false }: { caseId: string; 
       setKey((k) => k + 1);
     } catch (e) {
       setErr((e as { message?: string }).message?.includes("evidence_locked")
-        ? "Ngân hàng đã xem hoặc đã tiếp nhận hồ sơ, nên tệp này không xoá trực tiếp được. Nhắn ngân hàng ở phần trao đổi để yêu cầu xoá."
-        : "Chưa xoá được. Thử lại sau.");
+        ? "The bank has reviewed this file or accepted the case, so you cannot delete it here. Message the bank below to ask for it to be removed."
+        : "Could not delete. Try again later.");
     } finally { setBusy(false); }
   }
 
   return (
     <div>
-      {items === null ? <p className="mt-2 text-sm text-ink-muted">Đang tải danh sách tệp…</p> : items.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-muted">Chưa có tệp nào.</p>
+      {items === null ? <p className="mt-2 text-sm text-ink-muted">Loading files…</p> : items.length === 0 ? (
+        <p className="mt-2 text-sm text-ink-muted">No files yet.</p>
       ) : (
         <ul className="mt-3 divide-y divide-container overflow-hidden rounded-[20px] bg-surface px-4 [.staff_&]:rounded-[6px] [.staff_&]:bg-surface [.staff_&]:px-0 [.staff_&]:divide-line">
           {items.map((r) => (
             <li key={r.id} className="flex min-h-14 items-center gap-3 py-2">
               <FileIcon pdf={r.mime_type === "application/pdf"} />
               <a href={r.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-medium">{EVIDENCE_KINDS[r.kind] ?? "Tệp"}</span>
-                <span className="block text-xs text-ink-muted">{(r.size_bytes / 1024).toFixed(0)} KB · {r.review_status === "unreviewed" ? "Ngân hàng chưa xem" : "Ngân hàng đã xem"}</span>
+                <span className="block truncate text-[15px] font-medium">{EVIDENCE_KINDS[r.kind] ?? "File"}</span>
+                <span className="block text-xs text-ink-muted">{(r.size_bytes / 1024).toFixed(0)} KB · {r.review_status === "unreviewed" ? "Not yet reviewed by the bank" : "Reviewed by the bank"}</span>
               </a>
               {canDelete && r.review_status === "unreviewed" && (
-                <button type="button" disabled={busy} onClick={() => remove(r)} className="min-h-11 px-2 text-sm font-medium text-danger-ink">Xoá</button>
+                <button type="button" disabled={busy} onClick={() => remove(r)} className="min-h-11 px-2 text-sm font-medium text-danger-ink">Delete</button>
               )}
             </li>
           ))}
         </ul>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <label htmlFor="evkind" className="sr-only">Loại bằng chứng</label>
+        <label htmlFor="evkind" className="sr-only">Evidence type</label>
         <select id="evkind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-12 rounded-full bg-surface px-4 [.staff_&]:rounded-[6px] text-[15px] ring-1 ring-line-strong">
           {Object.entries(EVIDENCE_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
         <label className="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-container-high px-5 font-medium text-primary-ink [.staff_&]:rounded-[6px]">
-          {busy ? "Đang xử lý…" : "+ Thêm tệp"}
+          {busy ? "Working…" : "+ Add file"}
           <input type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" disabled={busy} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
       </div>
-      <p className="mt-2 text-sm text-ink-muted">JPG, PNG hoặc PDF, tối đa 10 MB, 5 tệp. Đừng tải ảnh giấy tờ tuỳ thân hay ảnh khuôn mặt.</p>
+      <p className="mt-2 text-sm text-ink-muted">JPG, PNG or PDF, up to 10 MB each, 5 files. Do not upload ID documents or photos of your face.</p>
       {err && <p role="alert" className="mt-2 text-sm font-medium text-danger-ink">{err}</p>}
     </div>
   );
@@ -147,24 +147,24 @@ export function EvidenceReview({ caseId }: { caseId: string }) {
     setErr(null);
     const { sb } = await getDemoSession();
     const { error } = await sb.rpc("review_evidence", { p_evidence: id, p_status: status });
-    if (error) setErr("Chưa lưu được trạng thái. Thử lại sau."); else setKey((k) => k + 1);
+    if (error) setErr("Could not save the review status. Try again later."); else setKey((k) => k + 1);
   }
 
-  if (items === null) return <p className="mt-2 text-sm text-ink-muted">Đang tải…</p>;
-  if (!items.length) return <p className="mt-2 text-sm text-ink-muted">Khách chưa tải tệp nào.</p>;
+  if (items === null) return <p className="mt-2 text-sm text-ink-muted">Loading…</p>;
+  if (!items.length) return <p className="mt-2 text-sm text-ink-muted">The customer has not uploaded any files.</p>;
   return (
     <>
       <table className="mt-2 w-full text-left text-[13px]">
         <thead className="text-[11px] uppercase tracking-wide text-ink-muted">
-          <tr className="border-b border-line"><th className="py-1.5 pr-2 font-semibold">Tệp</th><th className="py-1.5 pr-2 font-semibold">Tải lúc</th><th className="py-1.5 font-semibold">Xem xét</th></tr>
+          <tr className="border-b border-line"><th className="py-1.5 pr-2 font-semibold">File</th><th className="py-1.5 pr-2 font-semibold">Uploaded</th><th className="py-1.5 font-semibold">Review</th></tr>
         </thead>
         <tbody>
           {items.map((r) => (
             <tr key={r.id} className="border-b border-line">
-              <td className="py-2 pr-2"><a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-medium text-primary-ink underline-offset-2 hover:underline"><FileIcon pdf={r.mime_type === "application/pdf"} />{EVIDENCE_KINDS[r.kind] ?? "Tệp"}</a></td>
-              <td className="whitespace-nowrap py-2 pr-2 tabular-nums text-ink-body">{new Date(r.created_at).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</td>
+              <td className="py-2 pr-2"><a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-medium text-primary-ink underline-offset-2 hover:underline"><FileIcon pdf={r.mime_type === "application/pdf"} />{EVIDENCE_KINDS[r.kind] ?? "File"}</a></td>
+              <td className="whitespace-nowrap py-2 pr-2 tabular-nums text-ink-body">{new Date(r.created_at).toLocaleString("en-GB", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}</td>
               <td className="py-2">
-                <label className="sr-only" htmlFor={`rv${r.id}`}>Trạng thái xem xét</label>
+                <label className="sr-only" htmlFor={`rv${r.id}`}>Review status</label>
                 <select id={`rv${r.id}`} value={r.review_status} onChange={(e) => setStatus(r.id, e.target.value as ReviewStatus)}
                   className={`min-h-9 rounded-[6px] px-2 text-[13px] ring-1 ${r.review_status === "usable" ? "bg-primary-soft ring-primary-ink" : r.review_status === "unreviewed" ? "bg-surface ring-line-strong" : "bg-caution-soft ring-caution"}`}>
                   {Object.entries(REVIEW_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

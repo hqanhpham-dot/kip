@@ -61,6 +61,9 @@ describe("luồng tin nhắn", () => {
     await as(db, v.who, "select public.transition_case($1, 'T2', 'staff', 'Ngân hàng mô phỏng đã tiếp nhận.', '{}'::jsonb, null)", [id]);
     await expect(as(db, v.who, post, [id, "Tài khoản nhận đã được phong toả, anh yên tâm.", "staff", null, null])).rejects.toThrow(/banned_phrase/);
     await expect(as(db, v.who, post, [id, "Chúng tôi sẽ lấy lại tiền cho anh.", "staff", null, null])).rejects.toThrow(/banned_phrase/);
+    await expect(as(db, v.who, post, [id, "The receiving account has been frozen, don't worry.", "staff", null, null])).rejects.toThrow(/banned_phrase/);
+    await expect(as(db, v.who, post, [id, "You will get your money back.", "staff", null, null])).rejects.toThrow(/banned_phrase/);
+    await as(db, v.who, post, [id, "We will get back to you tomorrow.", "staff", null, null]);
     await expect(as(db, v.who, post, [id, "Số thẻ của tôi 4111 1111 1111 1111", "customer", null, null])).rejects.toThrow(/card_number/);
     // Số tài khoản 13 chữ số không qua Luhn thì vẫn gửi được.
     await as(db, v.who, post, [id, "Tài khoản nhận 1903 5678 9012 3", "customer", null, null]);

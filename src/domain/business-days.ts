@@ -29,10 +29,10 @@ export interface Holiday {
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function parse(date: string): Date {
-  if (!DATE_RE.test(date)) throw new Error(`Ngày không hợp lệ: ${date}`);
+  if (!DATE_RE.test(date)) throw new Error(`Invalid date: ${date}`);
   const [y, m, d] = date.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
-  if (dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) throw new Error(`Ngày không tồn tại: ${date}`);
+  if (dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) throw new Error(`Date does not exist: ${date}`);
   return dt;
 }
 
@@ -53,7 +53,7 @@ export function isBusinessDay(date: string, holidays: readonly Holiday[]): boole
  * thế nào" vẫn chờ xác nhận nghiệp vụ; cách này là giả định, ghi trong docs.
  */
 export function addBusinessDays(start: string, n: number, holidays: readonly Holiday[]): string {
-  if (!Number.isInteger(n) || n < 0) throw new Error("Số ngày làm việc phải là số nguyên không âm");
+  if (!Number.isInteger(n) || n < 0) throw new Error("Business days must be a non-negative integer");
   const dt = parse(start);
   while (!isBusinessDay(fmt(dt), holidays)) dt.setUTCDate(dt.getUTCDate() + 1);
   let left = n;
@@ -86,6 +86,6 @@ export function referenceMilestones(
     caveat:
       r.confirmation === "confirmed"
         ? `Theo ${r.source.document}, ${r.source.article}`
-        : `Mốc tham khảo theo ${r.source.document}, chưa được xác nhận nghiệp vụ`,
+        : `Reference date based on ${r.source.document}, not yet confirmed by the business`,
   }));
 }

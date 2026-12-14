@@ -31,11 +31,11 @@ export async function getCaptchaToken(): Promise<string> {
   const ts = await loadScript();
   const box = document.createElement("div");
   box.setAttribute("role", "dialog");
-  box.setAttribute("aria-label", "Kiểm tra bạn không phải máy");
+  box.setAttribute("aria-label", "Check that you are not a bot");
   box.className = "fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface px-4 py-3 shadow-lg";
   const label = document.createElement("p");
   label.className = "mb-2 text-sm text-ink-body";
-  label.textContent = "Kiểm tra nhanh để mở bản demo (chặn máy tự động tạo phiên).";
+  label.textContent = "Quick check to open the demo (stops bots from creating sessions).";
   const slot = document.createElement("div");
   box.append(label, slot);
   document.body.appendChild(box);

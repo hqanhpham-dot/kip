@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 import { getDemoSession } from "@/lib/demo-session";
 
 export type Role = "staff" | "lead" | "admin";
-export const ROLE_LABEL: Record<Role, string> = { staff: "Nhân viên", lead: "Trưởng nhóm", admin: "Quản trị" };
+export const ROLE_LABEL: Record<Role, string> = { staff: "Staff", lead: "Team lead", admin: "Admin" };
 export const ROLE_CAN: Record<Role, string> = {
-  staff: "Xử lý hồ sơ, tự nhận hồ sơ, nhắn khách, ghi chú nội bộ.",
-  lead: "Như nhân viên, thêm giao hồ sơ cho người khác và đặt ngưỡng chờ nội bộ.",
-  admin: "Như trưởng nhóm, thêm đổi vai thành viên.",
+  staff: "Handles cases, picks up cases, messages customers, writes internal notes.",
+  lead: "Same as staff, plus assigns cases to others and sets internal wait thresholds.",
+  admin: "Same as team lead, plus changes team members' roles.",
 };
 export interface Member { user_id: string; display_name: string; role: Role }
 

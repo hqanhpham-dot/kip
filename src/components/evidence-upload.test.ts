@@ -17,7 +17,7 @@ describe("kiểm tệp bằng chứng", () => {
   it("giữ giới hạn loại, cỡ và số tệp", () => {
     expect(validateEvidence({ type: "image/svg+xml", size: 10 }, 0)).toMatch(/JPG, PNG/);
     expect(validateEvidence({ type: "image/png", size: 11 * 1024 * 1024 }, 0)).toMatch(/10 MB/);
-    expect(validateEvidence({ type: "image/png", size: 10 }, 5)).toMatch(/tối đa 5/);
+    expect(validateEvidence({ type: "image/png", size: 10 }, 5)).toMatch(/up to 5/);
     expect(validateEvidence({ type: "image/png", size: 10 }, 4)).toBeNull();
   });
 });

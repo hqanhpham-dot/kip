@@ -21,13 +21,13 @@ export function caseMilestones(state: CaseState, events: Ev[], bankName: string)
   const ended = state === "closed" || state === "declined_by_bank";
 
   const rows: Milestone[] = [
-    { key: "submitted", label: "Xác minh email, gửi hồ sơ lên Kịp", at: submitted, tone: submitted ? "done" : "todo" },
+    { key: "submitted", label: "Verify email, send case to Kịp", at: submitted, tone: submitted ? "done" : "todo" },
     declined && !accepted
-      ? { key: "declined", label: `${bankName} chưa tiếp nhận`, at: declined, tone: "stopped" }
-      : { key: "accepted", label: `${bankName} tiếp nhận hồ sơ`, at: accepted, tone: accepted ? "done" : "todo" },
-    { key: "interbank", label: "Ghi nhận gửi yêu cầu sang ngân hàng nhận tiền", at: interbank, tone: interbank ? "done" : "todo" },
-    { key: "response", label: "Ghi nhận phản hồi của ngân hàng nhận tiền", at: response, tone: response ? "done" : "todo" },
-    { key: "closed", label: "Đóng hồ sơ", at: closed, tone: closed ? "done" : "todo" },
+      ? { key: "declined", label: `${bankName} did not accept`, at: declined, tone: "stopped" }
+      : { key: "accepted", label: `${bankName} accepts the case`, at: accepted, tone: accepted ? "done" : "todo" },
+    { key: "interbank", label: "Request sent to the receiving bank", at: interbank, tone: interbank ? "done" : "todo" },
+    { key: "response", label: "Receiving bank's response recorded", at: response, tone: response ? "done" : "todo" },
+    { key: "closed", label: "Case closed", at: closed, tone: closed ? "done" : "todo" },
   ];
   const shown = ended ? rows.filter((r) => r.at) : rows;
   if (!ended) {

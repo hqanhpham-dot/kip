@@ -11,7 +11,7 @@ import { z } from "zod";
 export const UNKNOWN = "unknown" as const;
 const unknownOr = <T extends z.ZodType>(t: T) => z.union([t, z.literal(UNKNOWN)]);
 
-const digits = z.string().regex(/^\d{6,19}$/, "Số tài khoản chỉ gồm chữ số");
+const digits = z.string().regex(/^\d{6,19}$/, "Account numbers contain digits only");
 
 export const TransactionDraft = z.object({
   /** Ngày bắt buộc; giờ có thể là khoảng ước lượng. */
@@ -66,13 +66,13 @@ export interface Form01Check { field: string; label: string; status: FieldStatus
 export function checkForm01(tx: TransactionDraft): Form01Check[] {
   const st = (v: unknown): FieldStatus => (v === UNKNOWN ? "bank_lookup" : "complete");
   const checks: Form01Check[] = [
-    { field: "datetime", label: "Ngày giờ giao dịch", status: "complete" },
-    { field: "amount", label: "Số tiền", status: "complete" },
-    { field: "sender_account", label: "Tài khoản chuyển", status: "bank_lookup" },
-    { field: "receiving_account", label: "Tài khoản nhận",
+    { field: "datetime", label: "Transaction date and time", status: "complete" },
+    { field: "amount", label: "Amount", status: "complete" },
+    { field: "sender_account", label: "Sending account", status: "bank_lookup" },
+    { field: "receiving_account", label: "Receiving account",
       status: tx.receivingAccount === UNKNOWN ? (tx.hasReceiptImage ? "bank_lookup" : "missing") : "complete" },
-    { field: "receiving_bank", label: "Ngân hàng nhận", status: st(tx.receivingBank) },
-    { field: "trace_code", label: "Mã giao dịch", status: st(tx.traceCode) },
+    { field: "receiving_bank", label: "Receiving bank", status: st(tx.receivingBank) },
+    { field: "trace_code", label: "Transaction reference", status: st(tx.traceCode) },
   ];
   return checks;
 }

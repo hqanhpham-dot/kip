@@ -18,17 +18,17 @@ export default function HopThu() {
     return () => clearInterval(t);
   }, [session]);
 
-  if (error) return <ErrorBox>Không mở được hộp thư mô phỏng: {error}</ErrorBox>;
+  if (error) return <ErrorBox>Could not open the simulated inbox: {error}</ErrorBox>;
   if (!session || !mails) return <Loading />;
   return (
     <main className="mx-auto w-full max-w-md flex-1 px-5 py-6">
-      <h1 className="px-1 text-[26px] font-medium tracking-tight">Hộp thư mô phỏng</h1>
-      <p className="mt-2 px-1 text-ink-body">Bản demo không gửi email thật. Thư Kịp &ldquo;gửi&rdquo; cho bạn nằm ở đây, chỉ bạn thấy trên trình duyệt này.</p>
-      {mails.length === 0 ? <p className="mt-6 rounded-[28px] bg-container px-5 py-8 text-center text-ink-muted">Chưa có thư nào.</p> : (
+      <h1 className="px-1 text-[26px] font-medium tracking-tight">Simulated inbox</h1>
+      <p className="mt-2 px-1 text-ink-body">The demo sends no real email. Mail that Kịp &ldquo;sends&rdquo; you appears here, visible only to you in this browser.</p>
+      {mails.length === 0 ? <p className="mt-6 rounded-[28px] bg-container px-5 py-8 text-center text-ink-muted">No mail yet.</p> : (
         <ul className="mt-6 space-y-3">
           {mails.map((m) => (
             <li key={m.id} className="rounded-[28px] bg-container p-5">
-              <p className="text-sm text-ink-muted">Tới {m.to_email} · {formatDateTime(m.created_at)}</p>
+              <p className="text-sm text-ink-muted">To {m.to_email} · {formatDateTime(m.created_at)}</p>
               <p className="mt-1 font-medium">{m.subject}</p>
               <p className="mt-2 text-[15px] leading-relaxed text-ink-body">
                 {m.body.split(/(\b\d{6}\b)/).map((part, i) => /^\d{6}$/.test(part)

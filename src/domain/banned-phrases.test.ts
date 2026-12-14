@@ -10,6 +10,11 @@ describe("câu cấm", () => {
     "Bạn sẽ lấy lại được tiền",
     "Chúng tôi chắc chắn thu hồi khoản này",
     "Số tiền đã được hoàn lại tiền",
+    "The receiving account has been frozen",
+    "Your funds are held by the bank",
+    "You will get your money back",
+    "Guaranteed refund within 7 days",
+    "The money has been recovered",
   ])("chặn: %s", (text) => {
     expect(findBannedPhrases(text, { accepted: true }).length).toBeGreaterThan(0);
   });
@@ -20,11 +25,21 @@ describe("câu cấm", () => {
     expect(findBannedPhrases(t, { accepted: true })).toEqual([]);
   });
 
+  it("'sent to the bank' chỉ bị chặn trước khi tiếp nhận", () => {
+    const t = "Your case was sent to the bank";
+    expect(findBannedPhrases(t, { accepted: false }).map((h) => h.id)).toContain("sent_to_bank");
+    expect(findBannedPhrases(t, { accepted: true })).toEqual([]);
+  });
+
   it.each([
     "Hồ sơ đã được gửi lên Kịp. Ngân hàng chưa xác nhận tiếp nhận.",
     "Ngân hàng mô phỏng đã tiếp nhận lúc 15:10.",
     "Kịp không phong toả được tài khoản.",
     "Đừng chuyển thêm tiền cho ai hứa lấy lại tiền.",
+    "Your case has been sent to Kịp. The bank has not confirmed it yet.",
+    "We will get back to you within one working day.",
+    "Kịp cannot freeze accounts.",
+    "Do not send more money to anyone who promises to get it back.",
   ])("không chặn câu đúng: %s", (text) => {
     expect(findBannedPhrases(text, { accepted: false })).toEqual([]);
   });

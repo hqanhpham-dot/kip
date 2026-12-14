@@ -44,17 +44,17 @@ const S = CASE_STATES;
 
 export const TRANSITIONS: Readonly<Record<TransitionId, TransitionDef>> = {
   T1: { id: "T1", from: [S.S1], to: S.S2, actor: "customer_verified", auditEvent: "case.submitted",
-    customerText: "Hồ sơ đã được gửi lên Kịp. Ngân hàng chưa xác nhận tiếp nhận." },
+    customerText: "Your case has been sent to Kịp. The bank has not confirmed it yet." },
   T2: { id: "T2", from: [S.S2], to: S.S3, actor: "bank_staff", auditEvent: "case.accepted",
-    customerText: "Ngân hàng mô phỏng đã tiếp nhận lúc {time}." },
+    customerText: "The simulated bank accepted your case at {time}." },
   T3: { id: "T3", from: [S.S2], to: S.S5, actor: "bank_staff", auditEvent: "case.declined",
-    customerText: "Ngân hàng mô phỏng chưa tiếp nhận hồ sơ. Lý do: {reason}" },
+    customerText: "The simulated bank has not accepted your case. Reason: {reason}" },
   T4: { id: "T4", from: [S.S2, S.S3, S.S6], to: S.S4, actor: "bank_staff", auditEvent: "case.info_requested",
-    customerText: "Ngân hàng mô phỏng cần bạn bổ sung: {items} trước {due}." },
+    customerText: "The simulated bank needs more from you: {items} by {due}." },
   T5: { id: "T5", from: [S.S4], to: "previous", actor: "bank_staff", auditEvent: "case.info_confirmed",
-    customerText: "Ngân hàng mô phỏng đã nhận phần bổ sung." },
+    customerText: "The simulated bank received your additional information." },
   T6: { id: "T6", from: [S.S3], to: S.S6, actor: "bank_staff", auditEvent: "case.interbank_request_recorded",
-    customerText: "Nhân viên đã ghi nhận bước gửi yêu cầu hỗ trợ ngày {date}." },
+    customerText: "Staff recorded sending the support request on {date}." },
   T7: { id: "T7", from: [S.S6, S.S7], to: S.S7, actor: "bank_staff", auditEvent: "case.response_recorded",
     customerText: "{staffText}" },
   T8: { id: "T8", from: [S.S7], to: S.S8, actor: "bank_staff", auditEvent: "case.closed",
@@ -63,7 +63,7 @@ export const TRANSITIONS: Readonly<Record<TransitionId, TransitionDef>> = {
   T9: { id: "T9", from: [S.S3, S.S6, S.S7], to: S.S8, actor: "bank_staff", auditEvent: "case.closed_early",
     customerText: "{explanation}" },
   T10: { id: "T10", from: [S.S2], to: S.S8, actor: "customer_verified", auditEvent: "case.withdrawn",
-    customerText: "Bạn đã rút hồ sơ." },
+    customerText: "You withdrew your case." },
 };
 
 export type TransitionResult =
@@ -104,21 +104,21 @@ export const RECORD_ONLY_EVENTS = ["owner.verified", "police_doc.received"] as c
 export function statusPair(state: CaseState): { kip: string; bank: string } {
   switch (state) {
     case S.S1:
-      return { kip: "Chưa gửi", bank: "Chưa nhận được gì" };
+      return { kip: "Not sent", bank: "Nothing received" };
     case S.S2:
-      return { kip: "Đã nhận hồ sơ", bank: "Chưa tiếp nhận" };
+      return { kip: "Case received", bank: "Not accepted yet" };
     case S.S5:
-      return { kip: "Đã nhận hồ sơ", bank: "Chưa tiếp nhận (có lý do)" };
+      return { kip: "Case received", bank: "Not accepted (reason given)" };
     case S.S4:
-      return { kip: "Đã nhận hồ sơ", bank: "Cần bạn bổ sung" };
+      return { kip: "Case received", bank: "Needs more from you" };
     case S.S8:
-      return { kip: "Đã nhận hồ sơ", bank: "Hồ sơ đã đóng" };
+      return { kip: "Case received", bank: "Case closed" };
     case S.S6:
-      return { kip: "Đã nhận hồ sơ", bank: "Đang xử lý: đã ghi nhận gửi yêu cầu sang ngân hàng nhận tiền" };
+      return { kip: "Case received", bank: "In progress: request sent to the receiving bank" };
     case S.S7:
-      return { kip: "Đã nhận hồ sơ", bank: "Đang xử lý: đã ghi nhận phản hồi của ngân hàng nhận tiền" };
+      return { kip: "Case received", bank: "In progress: receiving bank's response recorded" };
     default:
-      return { kip: "Đã nhận hồ sơ", bank: "Đã tiếp nhận" };
+      return { kip: "Case received", bank: "Accepted" };
   }
 }
 
@@ -142,20 +142,20 @@ export function stageOf(state: CaseState): Stage {
 }
 
 export const STAGE_LABEL: Record<Stage, string> = {
-  draft: "Chưa gửi",
-  sent: "Đã gửi lên Kịp",
-  accepted: "Ngân hàng đã tiếp nhận",
-  processing: "Đang xử lý",
-  needs_info: "Cần khách bổ sung",
-  declined: "Ngân hàng chưa tiếp nhận",
-  closed: "Đã đóng",
+  draft: "Not sent",
+  sent: "Sent to Kịp",
+  accepted: "Accepted by bank",
+  processing: "In progress",
+  needs_info: "Needs customer info",
+  declined: "Not accepted by bank",
+  closed: "Closed",
 };
 
 /** Ba mốc chính, theo thứ tự. Trả về số mốc đã đạt (0 đến 3). */
 export const MILESTONES = [
-  { stage: "sent", label: "Đã gửi lên Kịp", meaning: "Kịp đã nhận hồ sơ. Ngân hàng chưa xác nhận gì." },
-  { stage: "accepted", label: "Ngân hàng đã tiếp nhận", meaning: "Nhân viên ngân hàng đã xem và nhận hồ sơ. Chưa có nghĩa là tiền đã được giữ." },
-  { stage: "processing", label: "Đang xử lý", meaning: "Nhân viên đã ghi nhận bước gửi yêu cầu hỗ trợ sang ngân hàng nhận tiền. Kết quả do ngân hàng nhận tiền quyết định." },
+  { stage: "sent", label: "Sent to Kịp", meaning: "Kịp has your case. The bank has not confirmed anything yet." },
+  { stage: "accepted", label: "Accepted by bank", meaning: "Bank staff reviewed and accepted the case. Accepting a case does not hold any money." },
+  { stage: "processing", label: "In progress", meaning: "Staff recorded sending a support request to the receiving bank. The outcome is up to the receiving bank." },
 ] as const;
 
 export function milestonesReached(state: CaseState, everAccepted: boolean, everProcessing: boolean): number {

@@ -37,7 +37,7 @@ export function StatusTrack({ state, everAccepted, everProcessing, compact }: { 
   return (
     <div className="mt-1">
       {compact ? (
-      <ol className="grid grid-cols-3" aria-label="Các mốc của hồ sơ">
+      <ol className="grid grid-cols-3" aria-label="Case milestones">
         {MILESTONES.map((m, i) => {
           const done = i < reached;
           return (
@@ -49,7 +49,7 @@ export function StatusTrack({ state, everAccepted, everProcessing, compact }: { 
         })}
       </ol>
       ) : (
-      <ol aria-label="Các mốc của hồ sơ">
+      <ol aria-label="Case milestones">
         {MILESTONES.map((m, i) => {
           const done = i < reached;
           const lineDone = i + 1 < reached;
@@ -63,7 +63,7 @@ export function StatusTrack({ state, everAccepted, everProcessing, compact }: { 
               </span>
               <div className="pt-1">
                 <p className={`leading-snug ${done ? "font-medium text-ink" : "text-ink-muted"}`}>{m.label}</p>
-                <p className="mt-1 text-sm leading-relaxed text-ink-muted">{done ? m.meaning : "Chưa có"}</p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-muted">{done ? m.meaning : "Not yet"}</p>
               </div>
             </li>
           );
@@ -71,7 +71,7 @@ export function StatusTrack({ state, everAccepted, everProcessing, compact }: { 
       </ol>
       )}
       {(side === "needs_info" || side === "declined" || side === "closed") && (
-        <p className="mt-3 text-sm font-medium">Hiện tại: {STAGE_LABEL[side]}</p>
+        <p className="mt-3 text-sm font-medium">Now: {STAGE_LABEL[side]}</p>
       )}
     </div>
   );
@@ -81,7 +81,7 @@ export function StatusTrack({ state, everAccepted, everProcessing, compact }: { 
 export function CaseMilestones({ state, events, bankName, compact }: { state: CaseState; events: { event: string; created_at: string }[]; bankName: string; compact?: boolean }) {
   const rows = caseMilestones(state, events, bankName);
   return (
-    <ol aria-label="Các mốc của hồ sơ" className={compact ? "mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2" : "divide-y divide-container"}>
+    <ol aria-label="Case milestones" className={compact ? "mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2" : "divide-y divide-container"}>
       {rows.map((m) => (
         <li key={m.key} aria-current={m.tone === "waiting" ? "step" : undefined}
           className={`flex items-start gap-3 ${compact ? "py-0.5" : "py-3 first:pt-0 last:pb-0"}`}>
@@ -89,7 +89,7 @@ export function CaseMilestones({ state, events, bankName, compact }: { state: Ca
           <span className="min-w-0 flex-1">
             <span className={`block leading-snug ${m.tone === "todo" ? "text-ink-muted" : "font-medium text-ink"}`}>{m.label}</span>
             <span className="block text-sm text-ink-muted tabular-nums">
-              {m.at ? formatDateTime(m.at) : m.tone === "waiting" ? (m.who === "customer" ? (compact ? "Đang chờ khách" : "Đang chờ bạn") : `Đang chờ ${compact ? "ngân hàng" : bankName}`) : "Chưa có"}
+              {m.at ? formatDateTime(m.at) : m.tone === "waiting" ? (m.who === "customer" ? (compact ? "Waiting for customer" : "Waiting for you") : `Waiting for ${compact ? "the bank" : bankName}`) : "Not yet"}
             </span>
           </span>
         </li>

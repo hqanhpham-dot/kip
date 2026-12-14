@@ -11,7 +11,7 @@ import { formatDateTime, formatVnd, waitedSince } from "@/lib/format";
 
 interface Row { c: CaseRow; txs: TxRow[]; events: EventRow[]; queue: Queue; since: string; submittedAt: string | null; evidence: number; haystack: string }
 type Owner = "all" | "mine" | "unassigned" | "over" | "escalated";
-const OWNER_LABEL: Record<Owner, string> = { all: "Tất cả", mine: "Tôi đang xử lý", unassigned: "Chưa ai nhận", over: "Quá ngưỡng", escalated: "Đã báo trưởng nhóm" };
+const OWNER_LABEL: Record<Owner, string> = { all: "All", mine: "Mine", unassigned: "Unassigned", over: "Over threshold", escalated: "Escalated to lead" };
 const PRIO_RANK: Record<Priority, number> = { urgent: 0, high: 1, normal: 2 };
 const digits = (s: string) => s.replace(/\D/g, "");
 // Chuỗi để tìm: mã hồ sơ, 4 số cuối tài khoản chuyển, tài khoản nhận, mã giao dịch, dấu hiệu khách khai.
@@ -92,17 +92,17 @@ export default function DanhSach() {
 
   return (
     <StaffShell>
-      <h1 className="text-xl font-semibold">Hồ sơ gửi tới Ngân hàng A (mô phỏng)</h1>
-      <p className="mt-1 text-sm text-ink-muted">Mỗi dòng ghi việc tiếp theo ngay sau mã hồ sơ. Hồ sơ được đặt ưu tiên đứng trước, rồi hồ sơ đang báo trưởng nhóm, rồi hồ sơ quá ngưỡng chờ nội bộ, rồi chờ lâu nhất. Đồng hồ chờ tính từ lúc tới lượt ngân hàng, mở xem hay ghi chú không đặt lại. Mọi bước liên ngân hàng là ghi nhận thủ công.</p>
+      <h1 className="text-xl font-semibold">Cases sent to Bank A (simulated)</h1>
+      <p className="mt-1 text-sm text-ink-muted">Each row shows the next action right after the case code. Prioritised cases come first, then cases escalated to the lead, then cases over the internal wait threshold, then the longest waiting. The wait clock starts when it becomes the bank’s turn; opening a case or adding a note does not reset it. All interbank steps are manual records.</p>
       {(() => {
         const n = (rows ?? []).filter((r) => overThreshold(r.c, r.events, th, now)).length;
-        return n > 0 ? <p className="mt-2 text-sm"><Badge tone="danger">{n} hồ sơ quá ngưỡng chờ nội bộ</Badge> <Link href="/nhan-vien/cai-dat" className="font-medium text-primary-ink underline underline-offset-2">Xem ngưỡng</Link></p> : null;
+        return n > 0 ? <p className="mt-2 text-sm"><Badge tone="danger">{n} cases over the internal wait threshold</Badge> <Link href="/nhan-vien/cai-dat" className="font-medium text-primary-ink underline underline-offset-2">View thresholds</Link></p> : null;
       })()}
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <label htmlFor="q" className="sr-only">Tìm hồ sơ</label>
+        <label htmlFor="q" className="sr-only">Search cases</label>
         <input id="q" type="search" className={`${inputCls()} sm:max-w-sm`} value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder="Tìm mã hồ sơ, tài khoản, SĐT, link…" />
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Lọc hồ sơ">
+          placeholder="Search case code, account, phone, link…" />
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Filter cases">
           {(Object.keys(OWNER_LABEL) as Owner[]).map((o) => (
             <button key={o} aria-pressed={owner === o} onClick={() => setOwner(o)}
               className={`min-h-11 whitespace-nowrap rounded-[6px] px-3 text-sm font-medium ring-1 ${owner === o ? "bg-ink text-surface ring-ink" : "bg-surface text-ink-body ring-line"}`}>{OWNER_LABEL[o]}</button>
@@ -117,14 +117,14 @@ export default function DanhSach() {
           </button>
         ))}
       </div>
-      {shown.length === 0 ? <p className="py-10 text-center text-ink-muted">{q.trim() || owner !== "all" ? "Không có hồ sơ nào khớp. Thử bỏ bớt điều kiện tìm." : "Không có hồ sơ nào ở mục này."}</p> : (
+      {shown.length === 0 ? <p className="py-10 text-center text-ink-muted">{q.trim() || owner !== "all" ? "No cases match. Try removing some filters." : "No cases in this view."}</p> : (
         <>
           {/* Máy tính: bảng dày kiểu công cụ vận hành */}
           <div className="mt-2 hidden overflow-x-auto md:block">
           <table className="w-full text-left text-[13px]">
             <thead className="text-[11px] uppercase tracking-wide text-ink-muted">
               <tr className="border-b border-line">
-                {["Hồ sơ", "Việc tiếp theo", "Chờ", "Giao dịch", "Mẫu 01", "Bằng chứng", "Tình trạng"].map((h) => <th key={h} className="whitespace-nowrap px-2.5 py-2 font-semibold">{h}</th>)}
+                {["Case", "Next action", "Waiting", "Transactions", "Form 01", "Evidence", "Status"].map((h) => <th key={h} className="whitespace-nowrap px-2.5 py-2 font-semibold">{h}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -139,24 +139,24 @@ export default function DanhSach() {
                       <Link href={`/nhan-vien/${c.id}`} className="font-semibold text-primary-ink underline-offset-2 hover:underline">{c.code}</Link>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {c.priority !== "normal" && <PrioBadge p={c.priority} />}
-                        {openEscalation(r.events) && <Badge tone="danger">Báo trưởng nhóm</Badge>}
-                        {c.filed_by === "on_behalf" && <Badge tone="neutral">Khai hộ</Badge>}
-                        {!c.is_sample && <Badge tone="ok">Bạn vừa khai</Badge>}
-                        {c.assigned_to === session.userId && <Badge tone="neutral">Bạn xử lý</Badge>}
+                        {openEscalation(r.events) && <Badge tone="danger">Escalated</Badge>}
+                        {c.filed_by === "on_behalf" && <Badge tone="neutral">On behalf</Badge>}
+                        {!c.is_sample && <Badge tone="ok">Filed by you</Badge>}
+                        {c.assigned_to === session.userId && <Badge tone="neutral">Yours</Badge>}
                       </div>
                     </td>
                     <td className="min-w-44 px-2.5 py-2.5 align-top font-semibold text-ink">{nextAction(c, queue, r.events)}</td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} />
-                      {r.submittedAt && <div className="mt-1 text-xs text-ink-muted">Gửi lên Kịp {formatDateTime(r.submittedAt)}</div>}</td>
+                      {r.submittedAt && <div className="mt-1 text-xs text-ink-muted">Sent to Kịp {formatDateTime(r.submittedAt)}</div>}</td>
                     <td className="px-2.5 py-2.5 align-top">
                       <div className="font-semibold tabular-nums">{formatVnd(total)}</div>
-                      <div className="text-ink-muted">{txs.length} giao dịch · {txs[0]?.receiving_bank ?? "chưa rõ ngân hàng nhận"}</div>
+                      <div className="text-ink-muted">{txs.length} {txs.length === 1 ? "transaction" : "transactions"} · {txs[0]?.receiving_bank ?? "receiving bank unknown"}</div>
                     </td>
                     <td className="px-2.5 py-2.5 align-top">
                       <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge>
                       {comp.detail.length > 0 && <div className="mt-1 text-xs text-ink-muted">{comp.detail.join(", ")}</div>}
                     </td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{r.evidence ? `${r.evidence} tệp` : <span className="text-ink-muted">Chưa có</span>}</td>
+                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{r.evidence ? `${r.evidence} ${r.evidence === 1 ? "file" : "files"}` : <span className="text-ink-muted">None</span>}</td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 align-top"><StageBadge stage={st} /></td>
                   </tr>
                 );
@@ -178,12 +178,12 @@ export default function DanhSach() {
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-primary-ink">{c.code}</span>
                         {c.priority !== "normal" && <PrioBadge p={c.priority} />}
-                        {openEscalation(r.events) && <Badge tone="danger">Báo trưởng nhóm</Badge>}
-                        {c.filed_by === "on_behalf" && <Badge tone="neutral">Khai hộ</Badge>}
-                        {!c.is_sample && <Badge tone="ok">Bạn vừa khai</Badge>}
-                        {c.assigned_to === session.userId && <Badge tone="neutral">Bạn xử lý</Badge>}
+                        {openEscalation(r.events) && <Badge tone="danger">Escalated</Badge>}
+                        {c.filed_by === "on_behalf" && <Badge tone="neutral">On behalf</Badge>}
+                        {!c.is_sample && <Badge tone="ok">Filed by you</Badge>}
+                        {c.assigned_to === session.userId && <Badge tone="neutral">Yours</Badge>}
                       </span>
-                      <span className="text-right text-sm tabular-nums text-ink-muted">chờ {waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} /></span>
+                      <span className="text-right text-sm tabular-nums text-ink-muted">waiting {waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} /></span>
                     </div>
                     <p className="mt-1 text-sm font-semibold text-ink">→ {nextAction(c, queue, r.events)}</p>
                     <div className="mt-1 flex items-baseline justify-between gap-3 text-sm">
@@ -191,7 +191,7 @@ export default function DanhSach() {
                       <StageBadge stage={stageOf(c.state)} />
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                      <span>Gửi {r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</span>·<span>{r.evidence ? `${r.evidence} bằng chứng` : "chưa có bằng chứng"}</span>·
+                      <span>Sent {r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</span>·<span>{r.evidence ? `${r.evidence} evidence ${r.evidence === 1 ? "file" : "files"}` : "no evidence yet"}</span>·
                       <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge>
                     </div>
 
@@ -202,15 +202,15 @@ export default function DanhSach() {
           </ul>
         </>
       )}
-      <p className="mt-6 text-xs text-ink-muted">Đã gửi lên Kịp: khách đã gửi, ngân hàng chưa nhận. Đã tiếp nhận: nhân viên đã nhận hồ sơ. Đang xử lý: nhân viên đã ghi nhận gửi yêu cầu sang ngân hàng nhận tiền.</p>
-      <p className="mt-1 text-xs text-ink-muted">Đủ: có đủ trường Mẫu 01. Cần tra cứu nội bộ: khách chưa biết, ngân hàng tra được, không chặn xử lý. Thiếu: chưa thể xử lý, cần khách bổ sung.</p>
+      <p className="mt-6 text-xs text-ink-muted">Sent to Kịp: the customer sent it and the bank has not accepted it yet. Accepted: staff accepted the case. In progress: staff recorded sending a request to the receiving bank.</p>
+      <p className="mt-1 text-xs text-ink-muted">Complete: all Form 01 (Mẫu 01) fields are present. Internal lookup: the customer doesn’t know it but the bank can look it up, so it does not block handling. Missing: cannot proceed until the customer adds it.</p>
     </StaffShell>
   );
 }
 
 function OverBadge({ o }: { o: { hours: number; over: number } | null }) {
   if (!o) return null;
-  return <div className="mt-1"><Badge tone="danger">Quá ngưỡng {o.hours} giờ</Badge></div>;
+  return <div className="mt-1"><Badge tone="danger">Over {o.hours} h threshold</Badge></div>;
 }
 
 function PrioBadge({ p }: { p: Priority }) {

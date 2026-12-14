@@ -6,7 +6,7 @@ Kịp giúp người vừa chuyển tiền cho kẻ lừa đảo ghi lại sự 
 
 > **Đây là bản demo portfolio.** Mọi ngân hàng trong app là mô phỏng, dữ liệu mẫu là giả, email chỉ vào hộp thư mô phỏng. Kịp không phong toả tài khoản, không giữ hay lấy lại tiền, không kết nối ngân hàng thật nào và chưa được đánh giá tuân thủ pháp lý.
 
-Bản chạy: https://kip-navy.vercel.app (không cho máy tìm kiếm lập chỉ mục).
+Bản chạy: https://kip-navy.vercel.app (không cho máy tìm kiếm lập chỉ mục). Giao diện bằng tiếng Anh (từ 2026-12-14); tài liệu trong repo vẫn viết tiếng Việt.
 
 ## Hai hành trình chính
 
