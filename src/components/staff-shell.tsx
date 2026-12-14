@@ -13,7 +13,7 @@ export function Badge({ tone, children }: { tone: "ok" | "lookup" | "missing" | 
 }
 
 /** Chỉ có trong bản demo: đổi vai của chính mình để xem mỗi vai thấy và làm được gì. */
-function DemoRoleSwitch({ role }: { role: Role }) {
+function DemoRoleSwitch({ role, id = "demo-role" }: { role: Role; id?: string }) {
   const [busy, setBusy] = useState(false);
   async function change(r: Role) {
     setBusy(true);
@@ -24,8 +24,8 @@ function DemoRoleSwitch({ role }: { role: Role }) {
   }
   return (
     <div>
-      <label htmlFor="demo-role" className="text-xs text-ink-muted">Đổi vai để xem (chỉ có trong bản demo)</label>
-      <select id="demo-role" disabled={busy} value={role} onChange={(e) => change(e.target.value as Role)}
+      <label htmlFor={id} className="text-xs text-ink-muted">Đổi vai để xem (chỉ có trong bản demo)</label>
+      <select id={id} disabled={busy} value={role} onChange={(e) => change(e.target.value as Role)}
         className="mt-1 min-h-11 w-full rounded-[6px] bg-surface px-2 text-sm ring-1 ring-line-strong">
         {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
       </select>
@@ -61,7 +61,7 @@ export function StaffShell({ children }: { children: ReactNode }) {
       {/* Màn hẹp: thanh trên thay cho cột trái */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-2 text-sm lg:hidden">
         {nav.map((n) => <Link key={n.href} href={n.href} className={`flex min-h-11 items-center font-medium ${active(n.href) ? "text-primary-ink underline underline-offset-4" : "text-ink-body"}`}>{n.label}</Link>)}
-        {me && <span className="ml-auto text-ink-muted">Vai: {ROLE_LABEL[me.role]}</span>}
+        {me && <div className="w-full sm:ml-auto sm:w-56"><DemoRoleSwitch role={me.role} id="demo-role-m" /></div>}
       </div>
       <main className="min-w-0 flex-1 px-4 py-5 lg:px-8">{children}</main>
     </div>

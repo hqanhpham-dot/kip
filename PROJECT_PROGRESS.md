@@ -16,10 +16,14 @@
 - Không đặt CSP đầy đủ (Turnstile, Supabase cần miền ngoài); chỉ chặn nhúng khung.
 
 ## Còn lại
-- Đẩy nhánh `product-p1` lên GitHub, CI xanh, merge (cần người duyệt).
-- Kiểm tra trên bản chạy thật sau khi merge (cần máy của người dùng vì container không vào được vercel.app).
-- 4 số cuối tài khoản người gửi vẫn bắt buộc; muốn cho "Chưa biết" cần migration thêm.
-- Chưa chạy Lighthouse / axe tự động.
+- Phỏng vấn người bị lừa và nhân viên tổng đài: mọi persona vẫn là giả thuyết.
+- Backlog P1/P2 trong `docs/pm-review-2026-12-14.md` (khối lượng việc theo nhân viên, nhánh "ngân hàng nhận không phản hồi", KPI bằng SQL view, ngày làm việc theo lịch nghỉ chính thức, thông báo cho khách).
+- SEO của Lighthouse thấp có chủ ý: trang chặn lập chỉ mục.
 
-## Việc tiếp theo
-Đẩy nhánh, mở PR, chờ CI.
+## Kiểm tra gần nhất (2026-12-14)
+- Unit 124, DB 75, E2E 12 (390px và 1280px), axe 0 lỗi trên 10 trang.
+- Lighthouse cục bộ (mô phỏng điện thoại): accessibility 100 trên mọi trang đo; performance 79 đến 94.
+- Màn nhân viên trên điện thoại có ô đổi vai; trang khai báo giữ chỗ khi tải để chân trang không nhảy.
+
+## Case study
+Bản tiếng Anh cho portfolio nằm ngoài repo (Claude Docs), dùng nội dung của file này và `docs/pm-review-2026-12-14.md`.

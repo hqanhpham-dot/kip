@@ -65,7 +65,7 @@ export function Steps({ at, total }: { at: number; total: number }) {
 }
 
 export function Loading({ label = "Đang tải…" }: { label?: string }) {
-  return <p className="px-5 py-10 text-center text-ink-muted" role="status">{label}</p>;
+  return <p className="min-h-[100svh] px-5 py-10 text-center text-ink-muted" role="status">{label}</p>;
 }
 export function ErrorBox({ children }: { children: ReactNode }) {
   return <div role="alert" className="mx-5 my-8 rounded-2xl bg-danger-soft px-4 py-3 text-danger-ink">{children}</div>;
