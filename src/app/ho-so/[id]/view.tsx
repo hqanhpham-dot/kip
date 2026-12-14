@@ -3,14 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useDemoSession } from "@/lib/demo-session";
-import { StatusPair, StatusTrack } from "@/components/status-pair";
+import { CaseMilestones } from "@/components/status-pair";
 import { Button, ErrorBox, Loading, Note, SectionTitle, card, inputCls } from "@/components/ui";
 import { ChatIcon, DocIcon, IconDot, ImageIcon, KeyIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
 import { EvidenceUpload, uploadEvidence } from "@/components/evidence-upload";
 import { MessageThread, messageError } from "@/components/message-thread";
 import { hasCardNumber } from "@/domain/sensitive-input";
 import { EVENT_LABELS, EVIDENCE_KINDS, OUTCOMES, type CaseRow, type EventRow } from "@/lib/case-types";
-import { formatDateTime, formatTime, formatVnd } from "@/lib/format";
+import { formatDateTime, formatVnd } from "@/lib/format";
 import { TRANSITIONS } from "@/domain/case-state";
 import { nextStepFor } from "@/domain/next-step";
 import { NONE_ANSWER, pendingCustomerAsk } from "@/lib/staff";
@@ -54,7 +54,6 @@ export function View() {
   if (loadErr) return <ErrorBox>{loadErr}</ErrorBox>;
   if (!c) return <Loading />;
 
-  const submitted = events.find((e) => e.event === "case.submitted");
   const accepted = events.find((e) => e.event === "case.accepted");
   const processing = events.some((e) => e.event === "case.interbank_request_recorded");
   const infoReq = c.state === "info_requested" ? [...events].reverse().find((e) => e.event === "case.info_requested") : null;
@@ -135,10 +134,11 @@ export function View() {
       )}
       <p className="px-1"><span className="inline-flex rounded-full bg-container px-3 py-1 text-sm text-ink-muted">Hồ sơ <span className="ml-1 font-medium text-ink tabular-nums">{c.code}</span></span></p>
       <h1 className="mt-3 px-1 text-[26px] font-medium leading-[1.25] tracking-tight text-balance">{c.state === "info_requested" ? (infoAnswered ? "Đã gửi phần bổ sung, chờ ngân hàng xem" : "Ngân hàng cần bạn bổ sung") : c.state === "closed" ? "Hồ sơ đã đóng" : c.state === "declined_by_bank" ? `${bankName} chưa tiếp nhận hồ sơ` : processing ? `Hồ sơ đang được ${bankName} xử lý` : accepted ? `${bankName} đã tiếp nhận hồ sơ` : "Đã gửi lên Kịp, chờ ngân hàng tiếp nhận"}</h1>
-      <div className={`${card} mt-5 p-5`}>
-      <StatusTrack state={c.state} everAccepted={!!accepted} everProcessing={processing} />
-      <StatusPair state={c.state} bankName={bankName} kipWhen={submitted ? formatTime(submitted.created_at) : null} bankWhen={accepted ? formatTime(accepted.created_at) : null} />
-      </div>
+      <section aria-labelledby="moc" className={`${card} mt-5 p-5`}>
+        <h2 id="moc" className="text-sm font-medium text-ink-muted">Các mốc đã ghi nhận</h2>
+        <div className="mt-3"><CaseMilestones state={c.state} events={events} bankName={bankName} /></div>
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">Giờ lấy từ nhật ký hồ sơ. Mốc nào chưa có nghĩa là chưa ai ghi nhận, không phải đã trễ. Các bước sau tiếp nhận không có thời hạn chung giữa các ngân hàng.</p>
+      </section>
       {(() => {
         const dueIso = typeof infoReq?.payload?.due === "string" ? (infoReq.payload.due as string) : null;
         const declineReason = [...events].reverse().find((e) => e.event === "case.declined")?.payload?.reason as string | undefined;
@@ -210,6 +210,7 @@ export function View() {
       </div>
 
       <SectionTitle>Dòng thời gian</SectionTitle>
+      <p className="mt-1 px-1 text-sm text-ink-muted">Mọi việc đã xảy ra với hồ sơ, theo thứ tự. Bản demo không gửi email hay SMS: cập nhật chỉ hiện ở trang này.</p>
       <ol className={`${card} mt-3 px-5 py-5`}>
         {events.map((e, i) => (
           <li key={e.id} className="relative pb-5 pl-7 last:pb-0">
@@ -217,7 +218,8 @@ export function View() {
             <span aria-hidden="true" className={`absolute left-0 top-1.5 size-3 rounded-full ${i === events.length - 1 ? "bg-primary ring-4 ring-primary-soft" : "bg-primary-ink"}`} />
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${e.actor_kind === "bank_staff" ? "bg-surface text-primary-ink" : e.actor_kind === "customer" ? "bg-caution-soft text-caution-ink" : "bg-container-high text-ink-body"}`}>{e.actor_kind === "bank_staff" ? bankName : e.actor_kind === "customer" ? "Bạn" : "Kịp"}</span>
-              <span>{formatDateTime(e.created_at)}{e.actor_kind === "bank_staff" && e.manual_record ? " · ghi nhận thủ công" : ""}</span>
+              <span>{formatDateTime(e.created_at)}</span>
+              <span className="text-xs">· {e.transition_id ? "Đổi trạng thái" : e.event === "message.posted" ? "Tin nhắn" : "Ghi nhận"}{e.actor_kind === "bank_staff" && e.manual_record ? ", nhân viên ghi tay" : ""}</span>
             </p>
             <p className="mt-0.5 font-medium">{e.customer_text ?? EVENT_LABELS[e.event] ?? e.event}</p>
           </li>

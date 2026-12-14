@@ -34,6 +34,8 @@ async function fileCase(page: Page, account: string, callRef?: string): Promise<
   await page.locator("#desc").fill("Một nhóm trên mạng mời đầu tư, hứa lãi cao rồi chặn liên lạc khi tôi muốn rút tiền.");
   await page.getByRole("button", { name: "Điện thoại" }).click();
   await page.locator("#ind0").fill("0999 000 111");
+  await page.getByRole("button", { name: "Tiếp: bạn và ngân hàng" }).click();
+  await expect(page.getByRole("heading", { name: "Bạn và ngân hàng" })).toBeVisible();
   if (callRef) {
     await page.getByRole("button", { name: "Rồi", exact: true }).first().click();
     await page.locator("#callref").fill(callRef);
@@ -288,4 +290,36 @@ test("báo trưởng nhóm: nhân viên báo kèm lý do, hàng chờ lọc đư
   await page.goto(`/ho-so/${caseId}`);
   await expect(page.getByText("Khách khiếu nại lần hai")).toHaveCount(0);
   await expect(page.getByText("trưởng nhóm")).toHaveCount(0);
+});
+
+test("trang khẩn cấp: đánh dấu đã gọi, form khai báo điền sẵn; màn nhân viên chia bốn phần, việc tiếp theo lên đầu", async ({ page }) => {
+  await page.goto("/khan");
+  await expect(page.getByRole("heading", { name: "Làm theo thứ tự này" })).toBeVisible();
+  await page.getByRole("button", { name: "Tôi đã gọi xong" }).click();
+  await expect(page.getByText(/^Bạn đã gọi lúc/)).toBeVisible();
+  await expect(page.getByText(/^Đã gọi lúc/)).toBeVisible();
+  await noHorizontalScroll(page);
+
+  // Khai báo: bước "Bạn và ngân hàng" đã chọn sẵn "Rồi".
+  await page.goto("/khai-bao?mau=1");
+  await page.getByRole("button", { name: "Tiếp: tiền đã chuyển tới đâu" }).click();
+  await page.getByRole("button", { name: "Tiếp: chuyện gì đã xảy ra" }).click();
+  await page.getByRole("button", { name: "Tiếp: bạn và ngân hàng" }).click();
+  await expect(page.locator("#callref")).toBeVisible();
+  await page.getByRole("button", { name: "Xem lại thông tin" }).click();
+  await page.getByRole("button", { name: "Gửi lên Kịp cho ngân hàng xem" }).click();
+  await expect(page.getByRole("list", { name: "Các bước gửi hồ sơ" })).toBeVisible();
+
+  // Màn nhân viên: bốn phần và việc tiếp theo.
+  await page.goto("/nhan-vien");
+  await expect(page.getByRole("tab", { name: /Cần bạn xử lý/ })).toBeVisible();
+  await expect.poll(() => page.$$eval('a[href^="/nhan-vien/"]', (as) => as.some((a) => /\/nhan-vien\/[0-9a-f-]{36}$/.test(a.getAttribute("href") ?? "")))).toBe(true);
+  const href = await page.$$eval('a[href^="/nhan-vien/"]', (as) => as.map((a) => a.getAttribute("href") ?? "").find((h) => /\/nhan-vien\/[0-9a-f-]{36}$/.test(h)));
+  await page.goto(href!);
+  const nav = page.getByRole("navigation", { name: "Các phần của hồ sơ" });
+  for (const n of ["1. Tổng quan", "2. Đối chiếu", "3. Chứng cứ", "4. Xử lý"]) await expect(nav.getByRole("link", { name: n })).toBeVisible();
+  await expect(page.getByText("Việc tiếp theo", { exact: true }).first()).toBeVisible();
+  for (const h of ["Cập nhật trạng thái", "Ghi nhận sự kiện", "Nhắn khách"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Các mốc của hồ sơ" })).toBeVisible();
+  await noHorizontalScroll(page);
 });
