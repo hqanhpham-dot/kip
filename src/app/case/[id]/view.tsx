@@ -202,7 +202,7 @@ export function View() {
       <SectionTitle>What you can do</SectionTitle>
       <ul className={`${card} mt-3 overflow-hidden text-[15px]`}>
         <li className="flex items-center gap-4 px-5 py-5"><IconDot size={40}><PhoneIcon size={20} /></IconDot><span>Call your bank’s hotline and read out case code <b className="font-medium">{c.code}</b>.</span></li>
-        <li className="flex items-center gap-4 border-t border-surface px-5 py-5"><IconDot size={40}><ImageIcon size={20} /></IconDot><span>Keep messages and transaction screenshots. Add them to the case below.</span></li>
+        <li className="flex items-center gap-4 border-t border-line px-5 py-5"><IconDot size={40}><ImageIcon size={20} /></IconDot><span>Keep messages and transaction screenshots. Add them to the case below.</span></li>
       </ul>
       <div className="mt-5 flex gap-3 rounded-2xl bg-caution-soft px-5 py-4 text-sm leading-relaxed text-caution-ink">
         <span className="mt-0.5"><ShieldIcon /></span>
