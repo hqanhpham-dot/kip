@@ -11,6 +11,12 @@ import { formatVnd } from "@/lib/format";
 const BAR = "#0a8f9c"; // một màu cho độ lớn (đã kiểm độ tương phản và độ đậm trên nền trắng)
 const num1 = (x: number) => (Math.round(x * 10) / 10).toLocaleString("vi-VN");
 const fmtH = (h: number | null) => h === null ? "Chưa đủ dữ liệu" : h < 24 ? `${num1(h)} giờ` : `${num1(h / 24)} ngày`;
+const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "Chưa đủ dữ liệu");
+const STATE_NAME: Record<string, string> = {
+  submitted_to_kip: "Đã gửi, chờ ngân hàng tiếp nhận", accepted_by_bank: "Đã tiếp nhận, chờ gửi yêu cầu hỗ trợ",
+  info_requested: "Chờ khách bổ sung (gồm lúc chờ nhân viên xem phần bổ sung)", interbank_request_recorded: "Chờ phản hồi liên ngân hàng",
+  response_recorded: "Có phản hồi, chờ đóng",
+};
 const vnWeek = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 
 function WeekBars({ weeks }: { weeks: Stats["weeks"] }) {
@@ -50,12 +56,15 @@ export default function SoLieu() {
     if (!session) return;
     (async () => {
       const { sb, bankId } = session;
-      const [cs, ts, es] = await Promise.all([
-        sb.from("cases").select("*").eq("bank_id", bankId).neq("state", "draft"),
-        sb.from("case_transactions").select("case_id, amount_vnd"),
-        sb.from("case_events").select("id, case_id, event, actor_kind, created_at, payload").order("id"),
-      ]);
-      setS(computeStats((cs.data as CaseRow[]) ?? [], (ts.data as TxRow[]) ?? [], (es.data as EventRow[]) ?? [], Date.now()));
+      // Chỉ tải dữ liệu của hồ sơ trong ngân hàng này (dùng index case_id).
+      const cs = await sb.from("cases").select("*").eq("bank_id", bankId).neq("state", "draft");
+      const cases = (cs.data as CaseRow[]) ?? [];
+      const ids = cases.map((c) => c.id);
+      const [ts, es] = ids.length ? await Promise.all([
+        sb.from("case_transactions").select("case_id, amount_vnd").in("case_id", ids),
+        sb.from("case_events").select("id, case_id, event, actor_kind, to_state, created_at, payload").in("case_id", ids).order("id"),
+      ]) : [{ data: [] }, { data: [] }];
+      setS(computeStats(cases, (ts.data as TxRow[]) ?? [], (es.data as EventRow[]) ?? [], Date.now()));
     })();
   }, [session]);
 
@@ -80,6 +89,31 @@ export default function SoLieu() {
       <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[6px] bg-line ring-1 ring-line lg:grid-cols-4">
         {tiles.map(([k, v]) => <div key={k} className="bg-surface px-4 py-3"><dt className="text-xs text-ink-muted">{k}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{v}</dd></div>)}
       </dl>
+
+      <section className="mt-8 max-w-2xl" aria-labelledby="kpi">
+        <h2 id="kpi" className="font-semibold">Chất lượng tiếp nhận và xử lý</h2>
+        <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-[6px] bg-line ring-1 ring-line">
+          {([
+            ["Trung vị tới lần đầu nhân viên mở hồ sơ", fmtH(s.medianHoursToFirstReview)],
+            ["Đủ thông tin ngay lần đầu", s.firstTime.decided ? `${pct(s.firstTime.complete, s.firstTime.decided)} (${s.firstTime.complete}/${s.firstTime.decided})` : "Chưa đủ dữ liệu"],
+            ["Hồ sơ phải hỏi thêm từ 2 lần", String(s.repeatRequests)],
+            ["Chuyển người xử lý", s.handoff.assigned ? `${pct(s.handoff.handedOff, s.handoff.assigned)} (${s.handoff.handedOff}/${s.handoff.assigned})` : "Chưa đủ dữ liệu"],
+          ] as [string, string][]).map(([k, v]) => <div key={k} className="bg-surface px-4 py-3"><dt className="text-xs text-ink-muted">{k}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{v}</dd></div>)}
+        </dl>
+        <h3 className="mt-6 text-sm font-semibold">Thời gian ở từng bước (trung vị)</h3>
+        {s.stageHours.length === 0 ? <p className="mt-2 text-sm text-ink-muted">Chưa có hồ sơ nào rời một bước để đo.</p> : (
+          <table className="mt-2 w-full text-left text-sm">
+            <thead className="text-xs uppercase tracking-wide text-ink-muted"><tr className="border-b border-line"><th className="py-2 pr-3">Bước</th><th className="py-2 pr-3 text-right">Trung vị</th><th className="py-2 text-right">Số lần đo</th></tr></thead>
+            <tbody>{s.stageHours.map((r) => (
+              <tr key={r.state} className="border-b border-line"><td className="py-2 pr-3">{STATE_NAME[r.state] ?? r.state}</td><td className="py-2 pr-3 text-right tabular-nums">{fmtH(r.median)}</td><td className="py-2 text-right tabular-nums">{r.n}</td></tr>
+            ))}</tbody>
+          </table>
+        )}
+        <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+          Cách tính (định nghĩa của Kịp, không phải chuẩn ngành): &ldquo;đủ ngay lần đầu&rdquo; là hồ sơ đã được tiếp nhận, từ chối hoặc hỏi thêm mà chưa từng bị hỏi thêm;
+          &ldquo;mở hồ sơ&rdquo; chưa có nghĩa là đã xử lý; thời gian ở một bước chỉ tính những lần đã rời bước đó; &ldquo;chuyển người xử lý&rdquo; là hồ sơ đã có người nhận rồi được giao cho người khác.
+        </p>
+      </section>
 
       <section className="mt-8 max-w-2xl">
         <h2 className="font-semibold">Hồ sơ gửi tới theo tuần</h2>

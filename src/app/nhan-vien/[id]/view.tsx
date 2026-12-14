@@ -11,7 +11,7 @@ import { MessageThread } from "@/components/message-thread";
 import { RelatedCases } from "@/components/related-cases";
 import { useStaffMe } from "@/lib/staff-role";
 import { CHANNELS, EVENT_LABELS, INDICATOR_KINDS, OUTCOMES, PRIORITY_LABEL, RELATIONS, SCAM_TYPES, type CaseRow, type EventRow, type IndicatorRow, type NoteRow, type Priority, type TxRow } from "@/lib/case-types";
-import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow } from "@/lib/staff";
+import { caseCompleteness, COMPLETENESS_LABEL, form01ForRow, infoRequestCount } from "@/lib/staff";
 import { applyTransition, statusPair, TRANSITIONS, type TransitionId } from "@/domain/case-state";
 import { findBannedPhrases } from "@/domain/banned-phrases";
 import { referenceMilestones, type DeadlineRule } from "@/domain/business-days";
@@ -218,6 +218,7 @@ export function View() {
               <p className="mt-3 text-sm"><Badge tone="neutral">Khai hộ</Badge> Chủ tài khoản: <b>{c.owner_name}</b> ({RELATIONS[c.owner_relation ?? "other"]} khai hộ). {c.owner_contacted ? "Đã liên hệ chủ tài khoản." : "Cần liên hệ chủ tài khoản trước khi tiếp nhận."}</p>
             )}
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-line py-3 text-sm">
+              {infoRequestCount(events) > 0 && <span>Đã hỏi thêm: <b className="tabular-nums">{infoRequestCount(events)} lần</b></span>}
               <span>Người xử lý: <b>{c.assigned_to ? (mine ? "Bạn" : members.find((m) => m.user_id === c.assigned_to)?.display_name ?? "Nhân viên khác") : "Chưa ai nhận"}</b></span>
               {me && me.role !== "staff" && members.length > 1 && (
                 <>
@@ -268,7 +269,7 @@ export function View() {
                 ["Ngày giờ", `${t.tx_date.split("-").reverse().join("/")} ${t.time_kind === "exact" ? t.time_from.slice(0, 5) : "· khách không nhớ giờ"}`, "complete"],
                 ["Số tiền", formatVnd(Number(t.amount_vnd)), "complete"],
                 ["Chuyển bằng", CHANNELS[t.channel ?? "bank_transfer"] ?? "Khác", "complete"],
-                ["Tài khoản chuyển", `•••• ${t.sender_account_last4} (tra số đầy đủ trong hồ sơ khách)`, "bank_lookup"],
+                ["Tài khoản chuyển", t.sender_account_last4 ? `•••• ${t.sender_account_last4} (tra số đầy đủ trong hồ sơ khách)` : "Khách không nhớ, tra trong hồ sơ khách", "bank_lookup"],
                 ["Tài khoản nhận", t.receiving_account ? groupAccount(t.receiving_account) : t.has_receipt_image ? "Chưa biết · có ảnh biên lai" : "Chưa biết", st.receiving_account],
                 ["Ngân hàng nhận", t.receiving_bank ?? "Chưa biết", st.receiving_bank],
                 ["Mã giao dịch", t.trace_code ?? "Chưa biết", st.trace_code],
@@ -393,6 +394,11 @@ export function View() {
             )}
             {dialog === "T4" && (
               <>
+                {infoRequestCount(events) > 0 && (
+                  <p role="note" className="mt-4 rounded-[6px] bg-caution-soft px-3 py-2 text-sm text-caution-ink">
+                    Khách đã được hỏi thêm {infoRequestCount(events)} lần. Hãy gộp mọi mục còn thiếu vào lần này để khách không phải quay lại nhiều lần.
+                  </p>
+                )}
                 <label className="mt-4 block text-sm font-semibold" htmlFor="items">Khách cần bổ sung</label>
                 <p className="mt-1 text-xs text-ink-muted">Mỗi dòng một mục. Khách sẽ trả lời và đính kèm theo từng mục.</p>
                 <textarea id="items" rows={3} className={`${inputCls()} mt-2 py-2`} value={f.items ?? ""} onChange={(e) => setF({ ...f, items: e.target.value })} placeholder={"ví dụ:\nẢnh biên lai giao dịch\nẢnh đoạn chat với người nhận tiền"} />

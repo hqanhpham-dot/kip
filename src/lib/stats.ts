@@ -10,7 +10,20 @@ export interface Stats {
   weeks: { start: string; count: number }[];
   byScam: { type: string; count: number; claimedVnd: number }[];
   byOutcome: { code: string; count: number }[];
+  /** Trung vị giờ từ lúc khách gửi tới lần đầu nhân viên mở hồ sơ. */
+  medianHoursToFirstReview: number | null;
+  /** Hồ sơ đã được ngân hàng quyết định (tiếp nhận, từ chối hoặc hỏi thêm) và trong đó số chưa từng phải hỏi thêm. */
+  firstTime: { decided: number; complete: number };
+  /** Số hồ sơ phải hỏi thêm từ 2 lần. */
+  repeatRequests: number;
+  /** Trung vị giờ ở từng trạng thái, chỉ tính những lần đã rời trạng thái đó. */
+  stageHours: { state: string; median: number; n: number }[];
+  /** Hồ sơ từng có người nhận, và trong đó số được giao sang người khác. */
+  handoff: { assigned: number; handedOff: number };
 }
+
+/** Thứ tự trạng thái trong vòng đời, để bảng thời gian đọc từ trên xuống. */
+const STAGE_ORDER = ["submitted_to_kip", "accepted_by_bank", "info_requested", "interbank_request_recorded", "response_recorded"];
 
 export function median(xs: number[]): number | null {
   if (!xs.length) return null;
@@ -38,6 +51,11 @@ export function computeStats(cases: CaseRow[], txs: TxRow[], events: EventRow[],
   const byScam = new Map<string, { count: number; claimedVnd: number }>();
   const byOutcome = new Map<string, number>();
   const perWeek = new Map<string, number>();
+  const toFirstReview: number[] = [];
+  const firstTime = { decided: 0, complete: 0 };
+  let repeatRequests = 0;
+  const stage = new Map<string, number[]>();
+  const handoff = { assigned: 0, handedOff: 0 };
   for (const c of live) {
     const ev = evOf.get(c.id) ?? [];
     const sub = ev.find((e) => e.event === "case.submitted")?.created_at ?? c.submitted_at;
@@ -55,6 +73,26 @@ export function computeStats(cases: CaseRow[], txs: TxRow[], events: EventRow[],
     byScam.set(k, cur);
     if (c.outcome_code) byOutcome.set(c.outcome_code, (byOutcome.get(c.outcome_code) ?? 0) + 1);
     if (sub) perWeek.set(weekStart(sub), (perWeek.get(weekStart(sub)) ?? 0) + 1);
+
+    const opened = ev.find((e) => e.event === "case.opened_by_staff" && (!sub || e.created_at >= sub))?.created_at;
+    if (sub && opened) toFirstReview.push(hours(sub, opened));
+    const requests = ev.filter((e) => e.event === "case.info_requested").length;
+    if (ev.some((e) => ["case.accepted", "case.declined", "case.info_requested"].includes(e.event))) {
+      firstTime.decided++;
+      if (requests === 0) firstTime.complete++;
+    }
+    if (requests >= 2) repeatRequests++;
+    // Thời gian ở mỗi trạng thái: giữa hai sự kiện chuyển trạng thái liên tiếp (có to_state).
+    const moves = ev.filter((e) => e.to_state);
+    for (let i = 0; i + 1 < moves.length; i++) {
+      const st = moves[i].to_state as string;
+      stage.set(st, [...(stage.get(st) ?? []), hours(moves[i].created_at, moves[i + 1].created_at)]);
+    }
+    const owners = ev.filter((e) => e.event === "case.assigned").map((e) => (e.payload as { assigned_to?: string | null } | null)?.assigned_to).filter((x): x is string => !!x);
+    if (owners.length) {
+      handoff.assigned++;
+      if (owners.some((o) => o !== owners[0])) handoff.handedOff++;
+    }
   }
   const weeks: Stats["weeks"] = [];
   const last = new Date(`${weekStart(new Date(now).toISOString())}T00:00:00Z`);
@@ -68,5 +106,7 @@ export function computeStats(cases: CaseRow[], txs: TxRow[], events: EventRow[],
     medianHoursToAccept: median(toAccept), medianHoursToClose: median(toClose), weeks,
     byScam: [...byScam].map(([type, v]) => ({ type, ...v })).sort((a, b) => b.count - a.count),
     byOutcome: [...byOutcome].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count),
+    medianHoursToFirstReview: median(toFirstReview), firstTime, repeatRequests, handoff,
+    stageHours: STAGE_ORDER.filter((st) => stage.has(st)).map((st) => ({ state: st, median: median(stage.get(st)!)!, n: stage.get(st)!.length })),
   };
 }

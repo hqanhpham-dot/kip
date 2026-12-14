@@ -30,3 +30,37 @@ describe("số liệu vận hành", () => {
     expect(s.byOutcome).toEqual([{ code: "not_refunded", count: 1 }]);
   });
 });
+
+describe("KPI vận hành", () => {
+  const mv = (id: number, case_id: string, event: string, to: string | null, at: string, payload: Record<string, unknown> = {}): EventRow =>
+    ({ ...ev(id, case_id, event, at), to_state: to as EventRow["to_state"], payload });
+  const cases = [cs("a", "accepted_by_bank", "investment"), cs("b", "accepted_by_bank", "shopping"), cs("c", "submitted_to_kip", "shopping")];
+  const events = [
+    mv(1, "a", "case.submitted", "submitted_to_kip", "2026-12-08T00:00:00Z"),
+    mv(2, "a", "case.opened_by_staff", null, "2026-12-08T01:00:00Z"),
+    mv(3, "a", "case.assigned", null, "2026-12-08T01:05:00Z", { assigned_to: "u1" }),
+    mv(4, "a", "case.accepted", "accepted_by_bank", "2026-12-08T02:00:00Z"),
+    mv(5, "b", "case.submitted", "submitted_to_kip", "2026-12-08T00:00:00Z"),
+    mv(6, "b", "case.opened_by_staff", null, "2026-12-08T03:00:00Z"),
+    mv(7, "b", "case.assigned", null, "2026-12-08T03:01:00Z", { assigned_to: "u1" }),
+    mv(8, "b", "case.info_requested", "info_requested", "2026-12-08T04:00:00Z"),
+    mv(9, "b", "case.assigned", null, "2026-12-08T04:30:00Z", { assigned_to: "u2" }),
+    mv(10, "b", "case.info_confirmed", "submitted_to_kip", "2026-12-08T10:00:00Z"),
+    mv(11, "b", "case.info_requested", "info_requested", "2026-12-08T11:00:00Z"),
+    mv(12, "b", "case.info_confirmed", "submitted_to_kip", "2026-12-08T12:00:00Z"),
+    mv(13, "b", "case.accepted", "accepted_by_bank", "2026-12-08T13:00:00Z"),
+    mv(14, "c", "case.submitted", "submitted_to_kip", "2026-12-08T00:00:00Z"),
+  ];
+  const s = computeStats(cases, [], events, new Date("2026-12-09T00:00:00Z").getTime());
+
+  it("thời gian tới lần xem đầu: trung vị của 1 và 3 giờ", () => expect(s.medianHoursToFirstReview).toBe(2));
+  it("đủ ngay lần đầu: 1 trên 2 hồ sơ đã được quyết định; hồ sơ chưa ai xem không tính", () => expect(s.firstTime).toEqual({ decided: 2, complete: 1 }));
+  it("hỏi thêm từ 2 lần", () => expect(s.repeatRequests).toBe(1));
+  it("thời gian ở từng trạng thái chỉ tính lần đã rời", () => {
+    expect(s.stageHours).toEqual([
+      { state: "submitted_to_kip", median: 1.5, n: 4 }, // a: 2h; b: 4h, 1h, 1h
+      { state: "info_requested", median: 3.5, n: 2 }, // 6h, 1h
+    ]);
+  });
+  it("chuyển người xử lý: 1 trên 2 hồ sơ từng có người nhận", () => expect(s.handoff).toEqual({ assigned: 2, handedOff: 1 }));
+});

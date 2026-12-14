@@ -43,3 +43,17 @@ describe("quyền mức bảng và hàm (migration 012)", () => {
     expect(rows).toEqual([]);
   });
 });
+
+describe("4 số cuối tài khoản chuyển (migration 014)", () => {
+  it("được để trống, nhưng có giá trị thì vẫn phải đúng 4 chữ số", async () => {
+    const { rows } = await db.query(`select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'case_transactions' and column_name = 'sender_account_last4'`);
+    expect(rows[0].is_nullable).toBe("YES");
+    const { rows: chk } = await db.query(`select pg_get_constraintdef(oid) as def from pg_constraint where conrelid = 'public.case_transactions'::regclass and contype = 'c'`);
+    expect(chk.map((r) => r.def).join(" ")).toContain("sender_account_last4");
+  });
+  it("có index theo case_id cho các bảng con", async () => {
+    const { rows } = await db.query(`select indexname from pg_indexes where schemaname = 'public' and indexname = any($1)`,
+      [["case_events_case", "case_transactions_case", "evidence_case", "case_indicators_case", "case_notes_case", "cases_customer"]]);
+    expect(rows).toHaveLength(6);
+  });
+});
