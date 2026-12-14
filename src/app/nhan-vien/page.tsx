@@ -93,7 +93,7 @@ export default function DanhSach() {
   return (
     <StaffShell>
       <h1 className="text-xl font-semibold">Hồ sơ gửi tới Ngân hàng A (mô phỏng)</h1>
-      <p className="mt-1 text-sm text-ink-muted">Hồ sơ được đặt ưu tiên đứng trước, rồi hồ sơ đang báo trưởng nhóm, rồi hồ sơ quá ngưỡng chờ nội bộ, rồi chờ lâu nhất. Đồng hồ chờ tính từ lúc tới lượt ngân hàng, mở xem hay ghi chú không đặt lại. Mọi bước liên ngân hàng là ghi nhận thủ công.</p>
+      <p className="mt-1 text-sm text-ink-muted">Mỗi dòng ghi việc tiếp theo ngay sau mã hồ sơ. Hồ sơ được đặt ưu tiên đứng trước, rồi hồ sơ đang báo trưởng nhóm, rồi hồ sơ quá ngưỡng chờ nội bộ, rồi chờ lâu nhất. Đồng hồ chờ tính từ lúc tới lượt ngân hàng, mở xem hay ghi chú không đặt lại. Mọi bước liên ngân hàng là ghi nhận thủ công.</p>
       {(() => {
         const n = (rows ?? []).filter((r) => overThreshold(r.c, r.events, th, now)).length;
         return n > 0 ? <p className="mt-2 text-sm"><Badge tone="danger">{n} hồ sơ quá ngưỡng chờ nội bộ</Badge> <Link href="/nhan-vien/cai-dat" className="font-medium text-primary-ink underline underline-offset-2">Xem ngưỡng</Link></p> : null;
@@ -124,7 +124,7 @@ export default function DanhSach() {
           <table className="w-full text-left text-[13px]">
             <thead className="text-[11px] uppercase tracking-wide text-ink-muted">
               <tr className="border-b border-line">
-                {["Hồ sơ", "Giao dịch", "Bằng chứng", "Tình trạng", "Chờ", "Mẫu 01", "Việc tiếp theo"].map((h) => <th key={h} className="whitespace-nowrap px-2.5 py-2 font-semibold">{h}</th>)}
+                {["Hồ sơ", "Việc tiếp theo", "Chờ", "Giao dịch", "Mẫu 01", "Bằng chứng", "Tình trạng"].map((h) => <th key={h} className="whitespace-nowrap px-2.5 py-2 font-semibold">{h}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -145,19 +145,19 @@ export default function DanhSach() {
                         {c.assigned_to === session.userId && <Badge tone="neutral">Bạn xử lý</Badge>}
                       </div>
                     </td>
+                    <td className="min-w-44 px-2.5 py-2.5 align-top font-semibold text-ink">{nextAction(c, queue, r.events)}</td>
+                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} />
+                      {r.submittedAt && <div className="mt-1 text-xs text-ink-muted">Gửi lên Kịp {formatDateTime(r.submittedAt)}</div>}</td>
                     <td className="px-2.5 py-2.5 align-top">
                       <div className="font-semibold tabular-nums">{formatVnd(total)}</div>
                       <div className="text-ink-muted">{txs.length} giao dịch · {txs[0]?.receiving_bank ?? "chưa rõ ngân hàng nhận"}</div>
                     </td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{r.evidence ? `${r.evidence} tệp` : <span className="text-ink-muted">Chưa có</span>}</td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top"><StageBadge stage={st} /></td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} />
-                      {r.submittedAt && <div className="mt-1 text-xs text-ink-muted">Gửi lên Kịp {formatDateTime(r.submittedAt)}</div>}</td>
                     <td className="px-2.5 py-2.5 align-top">
                       <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge>
                       {comp.detail.length > 0 && <div className="mt-1 text-xs text-ink-muted">{comp.detail.join(", ")}</div>}
                     </td>
-                    <td className="min-w-40 px-2.5 py-2.5 align-top font-medium">{nextAction(c, queue, r.events)}</td>
+                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top tabular-nums">{r.evidence ? `${r.evidence} tệp` : <span className="text-ink-muted">Chưa có</span>}</td>
+                    <td className="whitespace-nowrap px-2.5 py-2.5 align-top"><StageBadge stage={st} /></td>
                   </tr>
                 );
               })}
@@ -185,6 +185,7 @@ export default function DanhSach() {
                       </span>
                       <span className="text-right text-sm tabular-nums text-ink-muted">chờ {waitedSince(since, now)}<OverBadge o={overThreshold(c, r.events, th, now)} /></span>
                     </div>
+                    <p className="mt-1 text-sm font-semibold text-ink">→ {nextAction(c, queue, r.events)}</p>
                     <div className="mt-1 flex items-baseline justify-between gap-3 text-sm">
                       <span className="font-semibold tabular-nums">{formatVnd(total)}</span>
                       <StageBadge stage={stageOf(c.state)} />
@@ -193,7 +194,7 @@ export default function DanhSach() {
                       <span>Gửi {r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</span>·<span>{r.evidence ? `${r.evidence} bằng chứng` : "chưa có bằng chứng"}</span>·
                       <Badge tone={comp.status === "complete" ? "ok" : comp.status === "bank_lookup" ? "lookup" : "missing"}>{COMPLETENESS_LABEL[comp.status]}</Badge>
                     </div>
-                    <p className="mt-1.5 text-sm font-medium">{nextAction(c, queue, r.events)}</p>
+
                   </Link>
                 </li>
               );

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ButtonLink, SectionTitle, card } from "@/components/ui";
+import { CALLED_KEY } from "@/app/khai-bao/draft";
 import { CheckIcon, IconDot, PhoneIcon, ShieldIcon } from "@/components/icons";
 
 const EVIDENCE = [
@@ -12,12 +13,14 @@ const EVIDENCE = [
 ];
 const EV_KEY = "kip.khan.evidence";
 
+
 /** Nói gì khi gọi: đúng các mục ngân hàng cần để tra giao dịch (trường của Mẫu 01). */
 const SAY = [
   "Bạn vừa bị lừa chuyển tiền và muốn báo ngay",
   "Số tiền, ngày và giờ chuyển (ước lượng cũng được)",
   "Tài khoản nhận và ngân hàng nhận, nếu có trên biên lai",
   "Kẻ lừa đảo đã nói gì để bạn chuyển",
+  "Nếu bạn đã đọc mã OTP hay mật khẩu cho người lạ: nói rõ để tổng đài hướng dẫn khoá dịch vụ",
 ];
 /** Ghi lại sau cuộc gọi. Không phải tổng đài nào cũng cho mã; có thì ghi. */
 const NOTE = [
@@ -35,12 +38,14 @@ const AFTER = [
 export default function Khan() {
   const [howOpen, setHowOpen] = useState(false);
   const [checked, setChecked] = useState<boolean[]>(() => EVIDENCE.map(() => false));
+  const [calledAt, setCalledAt] = useState<string | null>(null);
   useEffect(() => {
     // Chỉ lưu dấu tích trên máy này, không gửi đi đâu.
     try {
       const v = JSON.parse(localStorage.getItem(EV_KEY) ?? "null");
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (Array.isArray(v) && v.length === EVIDENCE.length) setChecked(v.map(Boolean));
+      setCalledAt(localStorage.getItem(CALLED_KEY));
     } catch { /* bỏ qua */ }
   }, []);
   const toggle = (i: number) => setChecked((c) => {
@@ -49,6 +54,18 @@ export default function Khan() {
     return n;
   });
   const done = checked.filter(Boolean).length;
+  const markCalled = (on: boolean) => {
+    const v = on ? new Date().toISOString() : null;
+    setCalledAt(v);
+    try { if (v) localStorage.setItem(CALLED_KEY, v); else localStorage.removeItem(CALLED_KEY); } catch { /* bỏ qua */ }
+  };
+  const calledTime = calledAt ? new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" }).format(new Date(calledAt)) : null;
+  // Việc đang ở: chưa gọi thì là gọi; gọi rồi thì lưu bằng chứng và khai báo.
+  const STEPS = [
+    { n: 1, label: "Gọi tổng đài ngân hàng của bạn", status: calledTime ? `Đã gọi lúc ${calledTime}` : "Làm ngay", done: !!calledTime, href: "#goi" },
+    { n: 2, label: "Lưu bằng chứng", status: `${done}/${EVIDENCE.length} mục đã lưu`, done: done === EVIDENCE.length, href: "#ev" },
+    { n: 3, label: "Khai báo trên Kịp", status: calledTime ? "Làm tiếp theo" : "Sau khi gọi", done: false, href: "/khai-bao" },
+  ];
   const openHow = () => { setHowOpen(true); document.getElementById("goi")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   return (
@@ -59,7 +76,24 @@ export default function Khan() {
       <h1 className="mt-4 px-1 text-[30px] font-medium leading-[1.2] tracking-tight text-balance">Gọi ngân hàng của bạn ngay</h1>
       <p className="mt-3 px-1 leading-relaxed text-ink-body">Ngân hàng cần biết càng sớm càng tốt. Kịp không phải ngân hàng hay công an và không phong toả được tài khoản.</p>
 
-      <div id="goi" className={`${card} mt-6 scroll-mt-4 p-5`}>
+      <nav aria-labelledby="order" className={`${card} mt-6 p-5`}>
+        <h2 id="order" className="font-medium">Làm theo thứ tự này</h2>
+        <ol className="mt-3 space-y-1">
+          {STEPS.map((x) => {
+            const current = !x.done && STEPS.find((y) => !y.done)?.n === x.n;
+            return (
+              <li key={x.n}>
+                <a href={x.href} aria-current={current ? "step" : undefined} className={`flex min-h-12 items-center gap-3 rounded-[16px] px-3 py-2 ${current ? "bg-primary-soft" : ""}`}>
+                  <span className={`flex size-7 flex-none items-center justify-center rounded-full text-sm font-medium ${x.done ? "bg-primary-ink text-white" : current ? "bg-primary text-on-primary" : "bg-container-high text-ink-body"}`}>{x.done ? <CheckIcon size={16} /> : x.n}</span>
+                  <span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{x.label}</span><span className="block text-sm text-ink-muted">{x.status}</span></span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <div id="goi" className={`${card} mt-4 scroll-mt-4 p-5`}>
         <div className="flex items-center gap-4">
           <IconDot tone="danger" size={52}><span className="text-lg font-medium">1</span></IconDot>
           <div>
@@ -88,6 +122,16 @@ export default function Khan() {
             <p className="mt-3 text-sm font-medium text-danger-ink">Đừng gọi số do người lạ gửi, kể cả qua tin nhắn mang tên ngân hàng.</p>
             <p className="mt-2 text-xs text-ink-muted">Kịp không hiện số và không tự gọi điện. Bạn tự gọi bằng điện thoại của mình.</p>
           </div>
+        )}
+        {calledTime ? (
+          <div className="mt-4 rounded-[16px] bg-primary-soft px-4 py-3 text-sm text-primary-ink">
+            <p className="font-medium">Bạn đã gọi lúc {calledTime}.</p>
+            <p className="mt-0.5">Tiếp theo: lưu bằng chứng ở dưới, rồi khai báo trên Kịp.</p>
+            <button type="button" onClick={() => markCalled(false)} className="mt-1 min-h-11 font-medium underline">Chưa gọi được, bỏ đánh dấu</button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => markCalled(true)}
+            className="mt-3 flex min-h-12 w-full items-center justify-center rounded-full bg-surface px-4 font-medium text-primary-ink ring-1 ring-line-strong">Tôi đã gọi xong</button>
         )}
       </div>
 
@@ -118,9 +162,9 @@ export default function Khan() {
         ))}
       </ol>
 
-      <section aria-labelledby="ev">
+      <section id="ev" aria-labelledby="ev-h" className="scroll-mt-4">
         <div className="flex items-baseline justify-between">
-          <SectionTitle id="ev">Bằng chứng nên lưu</SectionTitle>
+          <SectionTitle id="ev-h">Bằng chứng nên lưu</SectionTitle>
           <span className="rounded-full bg-container px-3 py-1 text-sm font-medium tabular-nums text-primary-ink">{done}/{EVIDENCE.length}</span>
         </div>
         <p className="mt-1 px-1 text-sm text-ink-muted">Tích để tự nhớ mình đã lưu gì. Dấu tích chỉ nằm trên máy này.</p>
@@ -142,10 +186,21 @@ export default function Khan() {
 
       <div className="fixed inset-x-0 bottom-0 z-20 bg-surface/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-4px_16px_rgba(9,9,9,0.06)] backdrop-blur">
         <div className="mx-auto flex max-w-md gap-2">
-          <button type="button" onClick={openHow} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-medium text-on-primary">
-            <PhoneIcon size={20} /> Tìm số tổng đài
-          </button>
-          <ButtonLink href="/khai-bao" variant="secondary" className="min-h-12 flex-1 px-4">Khai báo trên Kịp</ButtonLink>
+          {calledTime ? (
+            <>
+              <button type="button" onClick={openHow} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-surface font-medium text-primary-ink ring-1 ring-line-strong">
+                <PhoneIcon size={20} /> Số tổng đài
+              </button>
+              <ButtonLink href="/khai-bao" className="min-h-12 flex-1 px-4">Khai báo trên Kịp</ButtonLink>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={openHow} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-medium text-on-primary">
+                <PhoneIcon size={20} /> Tìm số tổng đài
+              </button>
+              <ButtonLink href="/khai-bao" variant="secondary" className="min-h-12 flex-1 px-4">Khai báo trên Kịp</ButtonLink>
+            </>
+          )}
         </div>
       </div>
     </main>

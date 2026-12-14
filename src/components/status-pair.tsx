@@ -1,3 +1,5 @@
+import { formatDateTime } from "@/lib/format";
+import { caseMilestones } from "@/domain/milestones";
 import { MILESTONES, milestonesReached, stageOf, STAGE_LABEL, statusPair, type CaseState } from "@/domain/case-state";
 
 const Ok = () => (
@@ -72,5 +74,26 @@ export function StatusTrack({ state, everAccepted, everProcessing, compact }: { 
         <p className="mt-3 text-sm font-medium">Hiện tại: {STAGE_LABEL[side]}</p>
       )}
     </div>
+  );
+}
+
+/** Mốc thật của hồ sơ, mỗi mốc kèm giờ lấy từ nhật ký. Không dùng thanh tiến độ: mốc chưa xảy ra ghi "chưa có". */
+export function CaseMilestones({ state, events, bankName, compact }: { state: CaseState; events: { event: string; created_at: string }[]; bankName: string; compact?: boolean }) {
+  const rows = caseMilestones(state, events, bankName);
+  return (
+    <ol aria-label="Các mốc của hồ sơ" className={compact ? "mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2" : "divide-y divide-container"}>
+      {rows.map((m) => (
+        <li key={m.key} aria-current={m.tone === "waiting" ? "step" : undefined}
+          className={`flex items-start gap-3 ${compact ? "py-0.5" : "py-3 first:pt-0 last:pb-0"}`}>
+          <span aria-hidden="true" className={`mt-1.5 size-2.5 flex-none rounded-full ${m.tone === "done" ? "bg-primary-ink" : m.tone === "stopped" ? "bg-danger" : m.tone === "waiting" ? "bg-caution ring-4 ring-caution-soft" : "bg-container-high"}`} />
+          <span className="min-w-0 flex-1">
+            <span className={`block leading-snug ${m.tone === "todo" ? "text-ink-muted" : "font-medium text-ink"}`}>{m.label}</span>
+            <span className="block text-sm text-ink-muted tabular-nums">
+              {m.at ? formatDateTime(m.at) : m.tone === "waiting" ? (m.who === "customer" ? (compact ? "Đang chờ khách" : "Đang chờ bạn") : `Đang chờ ${compact ? "ngân hàng" : bankName}`) : "Chưa có"}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

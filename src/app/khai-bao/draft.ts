@@ -147,3 +147,6 @@ export function sweepExpiredDraft() {
 }
 
 export const parseAmount = (s: string) => Number(s.replace(/\D/g, "")) || 0;
+
+/** Giờ khách tự đánh dấu đã gọi tổng đài ở trang khẩn cấp. Chỉ lưu trên máy này; form khai báo dùng để điền sẵn "Rồi". */
+export const CALLED_KEY = "kip.khan.called";
