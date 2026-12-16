@@ -170,6 +170,7 @@ export const EVENT_LABELS: Record<string, string> = {
   "case.withdrawn": "Customer withdrew the case",
   "case.withdraw_requested": "Customer asked to withdraw the case",
   "case.info_submitted": "Customer sent the extra information",
+  "customer.self_record": "Customer's own record",
   "message.posted": "New message on the case",
   "case.link_set": "Staff linked two related cases",
   "case.correction": "Customer sent a correction",

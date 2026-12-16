@@ -8,12 +8,17 @@ Kịp giúp người vừa chuyển tiền cho kẻ lừa đảo ghi lại sự 
 
 Bản chạy: https://kip-navy.vercel.app (không cho máy tìm kiếm lập chỉ mục). Giao diện bằng tiếng Anh (từ 2026-12-14); tài liệu trong repo vẫn viết tiếng Việt.
 
+## Hai lớp: hướng dẫn thật và demo
+
+- **Hướng dẫn an toàn là thật** (`/`, `/urgent`, `/after`, `/about`): việc cần làm trong 30 phút đầu, tổng đài chính thức của 10 ngân hàng lớn (lấy từ trang chính thức, ghi ngày kiểm trong `src/lib/hotlines.ts`), cách báo công an (trực tiếp hoặc VNeID), việc nên và không nên làm trong 24 giờ đầu, cảnh báo lừa đảo "lấy lại tiền". Banner ghi "Kip is a portfolio project…".
+- **Khai hồ sơ và màn nhân viên là demo** (`/report`, `/case`, `/staff`, `/inbox`, `/reopen`): banner "Simulation: no bank or police receives cases filed here." Gửi hồ sơ cho Kip không báo cho ngân hàng hay công an; câu này có ở form, trang hồ sơ và trang chủ.
+
 ## Hai hành trình chính
 
 **Khách**
-1. `/urgent`: việc cần làm ngay. Gọi tổng đài chính thức của ngân hàng mình (app không hiện số, không tự gọi), lưu bằng chứng.
+1. `/urgent`: việc cần làm ngay. Gọi tổng đài chính thức (có danh sách số, app không tự gọi), khoá dịch vụ nếu lộ OTP, lưu bằng chứng, báo công an. `/after`: báo công an và 24 giờ đầu.
 2. `/report`: khai 6 bước (giao dịch → tài khoản nhận → chuyện đã xảy ra → xem lại → email và mã 6 số). Nháp lưu trên máy 24 giờ. Mục nào không biết thì để "Chưa biết". `?sample=1` điền sẵn dữ liệu mẫu.
-3. `/case/[id]`: hai mốc trạng thái (Kịp / ngân hàng), thẻ "ai làm tiếp", dòng thời gian, bằng chứng, trao đổi, trả lời yêu cầu bổ sung.
+3. `/case/[id]`: hai mốc trạng thái (Kịp / ngân hàng), thẻ "ai làm tiếp", dòng thời gian, bằng chứng, trao đổi, trả lời yêu cầu bổ sung. Khách tự ghi việc đã làm (đã gọi ngân hàng, đã báo công an, mã tham chiếu, ghi chú) qua hàm `record_self_action` (migration 019), để dòng thời gian không đứng im khi ngân hàng không phản hồi. Việc tự ghi không đổi trạng thái và không vào hàng chờ của nhân viên.
 4. `/case/[id]/summary`: bản tóm tắt do khách tự lập, in ra PDF hoặc tải .txt. Ghi rõ không phải giấy tờ của ngân hàng.
 5. `/reopen`: mở hồ sơ trên máy khác bằng mã khôi phục. `/inbox`: hộp thư mô phỏng.
 
@@ -33,7 +38,7 @@ Thử nhanh: trang chủ → "Thử bản demo trong 3 phút". Đổi vai ở c�
 - Câu chữ cấm ("đã phong toả", "đã giữ tiền"…) bị chặn cả ở TS và SQL.
 - **Xoá dữ liệu 30 ngày**: cron Vercel gọi `/api/cron/purge` (cần `CRON_SECRET`) lúc 20:00 UTC mỗi ngày.
 
-Mã nguồn: `src/app` (trang), `src/components`, `src/domain` (luật nghiệp vụ thuần), `src/lib` (Supabase, định dạng, tóm tắt), `supabase/migrations` (16 migration), `e2e/` (Playwright).
+Mã nguồn: `src/app` (trang), `src/components`, `src/domain` (luật nghiệp vụ thuần), `src/lib` (Supabase, định dạng, tóm tắt), `supabase/migrations` (19 migration), `e2e/` (Playwright).
 
 ## Chạy trên máy
 
@@ -74,7 +79,7 @@ E2E chạy trên màn 390px và 1280px: khai hồ sơ, mã 6 số, tải bằng 
 
 ## Triển khai
 
-1. Tạo dự án Supabase, áp các file trong `supabase/migrations` theo thứ tự (`supabase db push`), bật **Anonymous sign-ins**.
+1. Tạo dự án Supabase **mới**, áp các file trong `supabase/migrations` theo thứ tự, bật **Anonymous sign-ins**. Với dự án prod hiện có, không dùng `supabase db push`: xem `docs/deploy.md`.
 2. Tạo dự án Vercel từ repo, đặt các biến ở bảng trên cho Production. Vercel tự build nhánh `main`.
 3. Tuỳ chọn captcha: đặt `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, triển khai lại, **sau đó** bật Turnstile trong Supabase Auth → Attack Protection với Secret Key. Làm ngược thứ tự sẽ chặn mọi phiên mới.
 4. Kiểm tra: `/api/health` trả ok; `/api/cron/purge` không có khoá trả 401.
@@ -96,3 +101,5 @@ E2E chạy trên màn 390px và 1280px: khai hồ sơ, mã 6 số, tải bằng 
 - 4 số cuối tài khoản người gửi vẫn bắt buộc (cột DB không cho trống).
 - Captcha chặn trình duyệt tự động, nên E2E trên bản chạy thật cần người bấm. E2E trong CI chạy trên Supabase cục bộ không bật captcha.
 - Chưa phỏng vấn người dùng thật; nhân vật và giả định trong tài liệu sản phẩm là giả thuyết.
+- Chưa ngân hàng nào dùng Kip, nên các mốc phía ngân hàng chỉ đổi khi người xem tự đóng vai nhân viên. Lợi ích cho ngân hàng ở trang chủ là giả định thiết kế.
+- Số tổng đài có thể đổi: kiểm lại theo trang chính thức trước mỗi lần chia sẻ demo.

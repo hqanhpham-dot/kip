@@ -391,7 +391,7 @@ export default function KhaiBao() {
             </Field>
           )}
           {d.bankCalled === "no" && (
-            <Note tone="danger">Call your bank now, before or while you fill this in. <Link href="/urgent" className="font-medium underline">How to find the official hotline</Link></Note>
+            <Note tone="danger">Call your bank now, before or while you fill this in. <Link href="/urgent" className="font-medium underline">Official bank hotlines</Link></Note>
           )}
           <Field id="police" label="Have you reported it to the police?" hint="The bank may ask about this. You can send the case either way.">
             <div className="flex flex-wrap gap-2">
@@ -431,6 +431,7 @@ export default function KhaiBao() {
             )}
           </div>
           <p className="mt-4 text-sm text-ink-muted">This card is not sent anywhere until you press send.</p>
+          <Note tone="info">Sending to Kip does not notify your bank or the police. In this demo, only you can see the case, in both roles. <Link href="/about#privacy" className="font-medium underline">What is stored and for how long</Link></Note>
           <Button className="mt-6 w-full" onClick={() => go(6)}>Send to Kip for the bank to review</Button>
           <Link href="/urgent" className="mt-3 flex min-h-12 items-center justify-center text-sm font-medium text-primary-ink">Just use this card, don’t send yet</Link>
         </section>

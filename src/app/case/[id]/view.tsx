@@ -7,6 +7,7 @@ import { CaseMilestones } from "@/components/status-pair";
 import { Button, ErrorBox, Loading, Note, SectionTitle, card, inputCls } from "@/components/ui";
 import { ChatIcon, DocIcon, IconDot, ImageIcon, KeyIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
 import { EvidenceUpload, uploadEvidence } from "@/components/evidence-upload";
+import { SelfRecord } from "@/components/self-record";
 import { MessageThread, messageError } from "@/components/message-thread";
 import { hasCardNumber } from "@/domain/sensitive-input";
 import { EVENT_LABELS, EVIDENCE_KINDS, OUTCOMES, type CaseRow, type EventRow } from "@/lib/case-types";
@@ -129,7 +130,7 @@ export function View() {
       {isNew && c.state === "submitted_to_kip" && (
         <div className="fade-in mb-5 rounded-2xl bg-primary-soft px-5 py-4 text-primary-ink">
           <p className="font-medium">{TRANSITIONS.T1.customerText.split(". ")[0]}.</p>
-          <p className="mt-1 text-sm">The bank has not confirmed it yet. The next step is the bank’s.</p>
+          <p className="mt-1 text-sm">The bank has not confirmed it yet. Sending to Kip did not notify your bank or the police, so call them yourself if you have not.</p>
         </div>
       )}
       <p className="px-1"><span className="inline-flex rounded-full bg-container px-3 py-1 text-sm text-ink-muted">Case <span className="ml-1 font-medium text-ink tabular-nums">{c.code}</span></span></p>
@@ -202,8 +203,16 @@ export function View() {
       <SectionTitle>What you can do</SectionTitle>
       <ul className={`${card} mt-3 overflow-hidden text-[15px]`}>
         <li className="flex items-center gap-4 px-5 py-5"><IconDot size={40}><PhoneIcon size={20} /></IconDot><span>Call your bank’s hotline and read out case code <b className="font-medium">{c.code}</b>.</span></li>
+        <li className="flex items-center gap-4 border-t border-line px-5 py-5"><IconDot size={40}><ShieldIcon size={20} /></IconDot><span>Report it to the police. <Link href="/after#police" className="font-medium text-primary-ink underline underline-offset-2">How to report</Link></span></li>
         <li className="flex items-center gap-4 border-t border-line px-5 py-5"><IconDot size={40}><ImageIcon size={20} /></IconDot><span>Keep messages and transaction screenshots. Add them to the case below.</span></li>
       </ul>
+      {session && (
+        <section aria-labelledby="self" className={`${card} mt-4 p-5`}>
+          <h2 id="self" className="font-medium">Record what you did yourself</h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">Your own notes go on the timeline, even if the bank does not reply on Kip. They do not notify anyone and do not change the case status.</p>
+          <div className="mt-4"><SelfRecord sb={session.sb} caseId={c.id} onSaved={load} /></div>
+        </section>
+      )}
       <div className="mt-5 flex gap-3 rounded-2xl bg-caution-soft px-5 py-4 text-sm leading-relaxed text-caution-ink">
         <span className="mt-0.5"><ShieldIcon /></span>
         <p>No one from Kip or your bank will ask for your password or OTP, or tell you to send more money to &ldquo;get your money back&rdquo;.</p>
@@ -219,7 +228,7 @@ export function View() {
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${e.actor_kind === "bank_staff" ? "bg-primary-soft text-primary-ink" : e.actor_kind === "customer" ? "bg-caution-soft text-caution-ink" : "bg-container-high text-ink-body"}`}>{e.actor_kind === "bank_staff" ? bankName : e.actor_kind === "customer" ? "You" : "Kip"}</span>
               <span>{formatDateTime(e.created_at)}</span>
-              <span className="text-xs">· {e.transition_id ? "Status change" : e.event === "message.posted" ? "Message" : "Record"}{e.actor_kind === "bank_staff" && e.manual_record ? ", entered by staff" : ""}</span>
+              <span className="text-xs">· {e.transition_id ? "Status change" : e.event === "message.posted" ? "Message" : e.event === "customer.self_record" ? "Your own record" : "Record"}{e.actor_kind === "bank_staff" && e.manual_record ? ", entered by staff" : ""}</span>
             </p>
             <p className="mt-0.5 font-medium">{e.customer_text ?? EVENT_LABELS[e.event] ?? e.event}</p>
           </li>

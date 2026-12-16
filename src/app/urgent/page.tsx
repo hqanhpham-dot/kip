@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { ButtonLink, SectionTitle, card } from "@/components/ui";
 import { CALLED_KEY } from "@/app/report/draft";
 import { CheckIcon, IconDot, PhoneIcon, ShieldIcon } from "@/components/icons";
+import { HotlineList } from "@/components/hotline-list";
+import Link from "next/link";
 
 const EVIDENCE = [
   "Screenshot of the transaction in your banking app (amount, time, receiving account)",
@@ -29,10 +31,20 @@ const NOTE = [
   "What the bank told you to do next",
 ];
 
+/** Lộ thêm thông tin: việc cần làm ngay (theo khuyến nghị của Bộ Công an được báo chí dẫn lại, 11/2026). */
+const LEAK = [
+  "Read an OTP, password or card number to someone: tell the hotline and ask them to lock those services.",
+  "Installed an app they sent you: turn off Wi-Fi and mobile data on that phone, and use another device for banking.",
+  "Change your email password first, from a device you trust, then your other passwords.",
+  "Phone suddenly has no signal, or you got a SIM change message you did not ask for: call your mobile carrier.",
+  "Your social media account was taken over: warn friends and family through another channel.",
+];
+
 /** Việc làm sau khi đã gọi ngân hàng. Không bắt buộc, không gấp bằng cuộc gọi. */
 const AFTER = [
   { n: 2, title: "Save evidence", body: "Take screenshots of the transaction, messages, phone numbers and links. Do not delete your chat with the scammer." },
-  { n: 3, title: "Report it on Kip", body: "Record what happened in the fields your bank needs, so you don't have to tell the story again and again. You can do this later, when you feel calmer." },
+  { n: 3, title: "Report to the police", body: "At your local police station, or in the VNeID app. Bring your transaction record and screenshots. Reporting early does not guarantee the money comes back, but waiting gives the money more time to move." },
+  { n: 4, title: "Write it down once (Kip demo)", body: "Kip shows how one written record could save you retelling the story. In this demo, filing reaches no bank or police." },
 ];
 
 export default function Khan() {
@@ -64,7 +76,8 @@ export default function Khan() {
   const STEPS = [
     { n: 1, label: "Call your bank's hotline", status: calledTime ? `Called at ${calledTime}` : "Do it now", done: !!calledTime, href: "#goi" },
     { n: 2, label: "Save evidence", status: `${done}/${EVIDENCE.length} saved`, done: done === EVIDENCE.length, href: "#ev" },
-    { n: 3, label: "Report it on Kip", status: calledTime ? "Do this next" : "After the call", done: false, href: "/report" },
+    { n: 3, label: "Report to the police", status: "Today, at the station or in VNeID", done: false, href: "/after#police" },
+    { n: 4, label: "Write it down on Kip (demo)", status: calledTime ? "When you are ready" : "After the call", done: false, href: "/report" },
   ];
   const openHow = () => { setHowOpen(true); document.getElementById("goi")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
@@ -103,12 +116,14 @@ export default function Khan() {
         </div>
         <button type="button" onClick={() => setHowOpen((o) => !o)} aria-expanded={howOpen} aria-controls="call-how"
           className="mt-5 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-primary px-4 text-base font-medium text-on-primary transition active:scale-[0.99]">
-          <PhoneIcon /> <span className="text-left">{howOpen ? "Hide how to find the number" : "How to find the official hotline"}</span>
+          <PhoneIcon /> <span className="text-left">{howOpen ? "Hide hotlines" : "Show official hotlines"}</span>
         </button>
         {howOpen && (
           <div id="call-how" className="mt-4 rounded-xl bg-container p-4">
-            <p className="font-medium">Find your bank’s real number</p>
-            <div className="mt-3 flex gap-3 text-sm leading-relaxed text-ink-body">
+            <p className="font-medium">Official hotlines</p>
+            <div className="mt-2"><HotlineList /></div>
+            <p className="mt-4 font-medium">Bank not listed?</p>
+            <div className="mt-2 flex gap-3 text-sm leading-relaxed text-ink-body">
               <svg width="72" height="46" viewBox="0 0 72 46" aria-hidden="true" className="flex-none">
                 <rect x="0.5" y="0.5" width="71" height="45" rx="7" fill="var(--container)" stroke="var(--line)" />
                 <rect x="0" y="7" width="72" height="9" fill="var(--ink-body)" />
@@ -119,14 +134,13 @@ export default function Khan() {
                 <li>Or turn your card over: the official number is printed near the signature strip.</li>
               </ol>
             </div>
-            <p className="mt-3 text-sm font-medium text-danger-ink">Do not call a number a stranger sent you, even in a message that uses the bank’s name.</p>
-            <p className="mt-2 text-xs text-ink-muted">Kip does not show numbers or make calls. You call from your own phone.</p>
+            <p className="mt-2 text-xs text-ink-muted">Kip does not call for you. You call from your own phone.</p>
           </div>
         )}
         {calledTime ? (
           <div className="mt-4 rounded-[16px] bg-primary-soft px-4 py-3 text-sm text-primary-ink">
             <p className="font-medium">You called at {calledTime}.</p>
-            <p className="mt-0.5">Next: save your evidence below, then report it on Kip.</p>
+            <p className="mt-0.5">Next: save your evidence below, then report it to the police.</p>
             <button type="button" onClick={() => markCalled(false)} className="mt-1 min-h-11 font-medium underline">Couldn’t get through, undo</button>
           </div>
         ) : (
@@ -140,13 +154,18 @@ export default function Khan() {
         <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-ink-body">{SAY.map((x) => <li key={x}>{x}</li>)}</ul>
         <h3 className="mt-4 font-medium">After the call, write down</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-ink-body">{NOTE.map((x) => <li key={x}>{x}</li>)}</ul>
-        <p className="mt-3 text-sm text-ink-muted">When you report on Kip, you can add the call reference so bank staff can match it.</p>
+        <p className="mt-3 text-sm text-ink-muted">Keep the call reference. The bank and the police may ask for it.</p>
       </section>
 
       <div className="mt-4 flex gap-3 rounded-2xl bg-caution-soft px-5 py-4 text-sm leading-relaxed text-caution-ink">
         <span className="mt-0.5"><ShieldIcon /></span>
         <p>Do not send more money to anyone who promises to get it back for you, including people who say they are police, lawyers or a &ldquo;recovery service&rdquo;. Kip and banks never ask for your password or OTP.</p>
       </div>
+
+      <section aria-labelledby="leak" className={`${card} mt-4 p-5`}>
+        <h2 id="leak" className="font-medium">If you shared more than money</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-ink-body">{LEAK.map((x) => <li key={x}>{x}</li>)}</ul>
+      </section>
 
       <SectionTitle>Once you have called</SectionTitle>
       <p className="mt-1 px-1 text-sm text-ink-muted">Less urgent than the call. Do it when you are ready.</p>
@@ -157,6 +176,7 @@ export default function Khan() {
             <div className="min-w-0">
               <h3 className="font-medium">{s.title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-body">{s.body}</p>
+              {s.n === 3 && <Link href="/after#police" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary-ink">How to report to the police</Link>}
             </div>
           </li>
         ))}
@@ -191,14 +211,14 @@ export default function Khan() {
               <button type="button" onClick={openHow} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-surface font-medium text-primary-ink ring-1 ring-line-strong">
                 <PhoneIcon size={20} /> Hotline
               </button>
-              <ButtonLink href="/report" className="min-h-12 flex-1 px-4">Report on Kip</ButtonLink>
+              <ButtonLink href="/after" className="min-h-12 flex-1 px-4">Next steps</ButtonLink>
             </>
           ) : (
             <>
               <button type="button" onClick={openHow} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-medium text-on-primary">
                 <PhoneIcon size={20} /> Find hotline
               </button>
-              <ButtonLink href="/report" variant="secondary" className="min-h-12 flex-1 px-4">Report on Kip</ButtonLink>
+              <ButtonLink href="/after" variant="secondary" className="min-h-12 flex-1 px-4">Next steps</ButtonLink>
             </>
           )}
         </div>
