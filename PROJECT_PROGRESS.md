@@ -2,7 +2,7 @@
 
 ## Đã xong
 - Ưu tiên 1: khẩu hiệu mới, nút khẩn cấp đúng hành động, thẻ "ai làm tiếp", bản tóm tắt hồ sơ, gợi ý "vì sao cần" ở form, dữ liệu mẫu, thanh đổi vai, hướng dẫn demo 3 phút.
-- Chuẩn bị ra mắt: trang `/ve-ban-demo` (làm gì / không làm, quyền riêng tư, giới hạn, đặt lại demo), footer, tiêu đề từng trang, ảnh chia sẻ `public/og.png`, icon, `robots.txt` chặn lập chỉ mục, header bảo mật, README đầy đủ, `.env.example` đủ biến.
+- Chuẩn bị ra mắt: trang `/about` (trước là `/ve-ban-demo`) (làm gì / không làm, quyền riêng tư, giới hạn, đặt lại demo), footer, tiêu đề từng trang, ảnh chia sẻ `public/og.png`, icon, `robots.txt` chặn lập chỉ mục, header bảo mật, README đầy đủ, `.env.example` đủ biến.
 - Hàng chờ nhân viên gọn còn 7 cột, không tràn ở 1280px.
 - Kiểm tra: lint, typecheck, 77 unit, build, check:secrets, E2E 8/8 (390px và 1280px), không lỗi console trên 5 trang chính.
 
@@ -15,7 +15,7 @@
 - Đặt lại demo = thoát phiên ẩn danh và xoá nháp trên máy. Không cần migration. Dữ liệu phiên cũ bị xoá theo lịch 30 ngày.
 - Giữ noindex: người thật vừa bị lừa không nên tìm thấy bản demo thay cho ngân hàng của họ.
 - Giữ máy trạng thái 8 bước, không đổi.
-- Không đặt CSP đầy đủ (Turnstile, Supabase cần miền ngoài); chỉ chặn nhúng khung.
+- CSP đầy đủ, chỉ mở Supabase của dự án và Cloudflare Turnstile (`src/lib/csp.ts`), kèm HSTS và chặn nhúng khung.
 
 ## Còn lại
 - Phỏng vấn người bị lừa và nhân viên tổng đài: mọi persona vẫn là giả thuyết.
@@ -35,3 +35,12 @@ Bản tiếng Anh cho portfolio nằm ngoài repo (Claude Docs), dùng nội dun
 - Tên hiển thị "Kip" (không dấu) trong giao diện, email mô phỏng và ảnh chia sẻ (og.png vẽ lại bằng tiếng Anh).
 - Migration 018: thông báo lỗi nhật ký chỉ thêm, nhãn mốc Form 01, dữ liệu mẫu của phiên cũ, tên "Kip" trong hàm DB.
 - UI: thẻ trắng viền mảnh (khối màu chỉ dành cho thông báo), nút phụ có viền, nút "quiet" cho việc phụ, trạng thái tải có vòng quay, hộp lỗi có hướng dẫn, hiệu ứng hiện nhẹ (tắt khi giảm chuyển động). Trang chủ có ô xem trước trang hồ sơ. Hàng chờ nhân viên: giới thiệu một dòng, cách sắp xếp và chú thích nhãn thu gọn. Hồ sơ nhân viên: lời khách lên đầu, nút phụ trách/ưu tiên/báo trưởng nhóm gọn.
+
+## 2026-12-16: tách hướng dẫn thật và demo (góp ý từ trang chủ)
+- Rà soát chỉ đọc trước khi sửa: main = prod = c61c09d, prod 18/18 migration trong `_kip_migrations`; lịch sử của Supabase CLI chỉ ghi 001 đến 011 nên không dùng `supabase db push` trên prod (ghi ở `docs/deploy.md`).
+- Banner hai lớp theo trang. Trang chủ viết lại: gọi ngân hàng trước, 30 phút đầu, tổng đài chính thức, Kip giúp gì sau cuộc gọi, demo có nhãn riêng, phần "cho ngân hàng" ghi rõ là giả định, người làm và liên hệ ở chân trang và `/about`.
+- `/urgent`: danh sách tổng đài 10 ngân hàng (kèm nguồn, ngày kiểm 16/12/2026), việc khi lộ OTP hoặc cài app lạ, bước báo công an. Trang mới `/after`.
+- `/about`: thêm "ai xem được" và "có chia sẻ với ngân hàng hay công an không", phần người làm.
+- Migration 019 `record_self_action`: khách tự ghi việc đã làm lên dòng thời gian.
+- Giữ giao diện tiếng Anh (quyết định của chủ dự án ngày 16/12/2026).
+- Kiểm tra: lint, typecheck, unit 143, DB 78, build, check:secrets, E2E 14 (390px và 1280px).

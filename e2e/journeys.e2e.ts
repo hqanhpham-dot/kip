@@ -137,6 +137,13 @@ test("khách khai, nhắn kèm tệp; nhân viên tiếp nhận, yêu cầu bổ
   await expect(page.getByText(/Bank recorded a partial refund/).first()).toBeVisible();
   await noHorizontalScroll(page);
 
+  // Khách tự ghi việc đã làm: lên dòng thời gian, không đổi trạng thái.
+  await page.getByRole("button", { name: "I reported it to the police" }).click();
+  await page.locator("#self-note").fill("Ward police station, ref 77");
+  await page.getByRole("button", { name: "Save to my timeline" }).click();
+  await expect(page.getByText("You reported it to the police: Ward police station, ref 77")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Case closed" })).toBeVisible();
+
   // Bản tóm tắt: đủ phần, nói rõ không phải văn bản ngân hàng, tải được.
   await page.getByRole("link", { name: /Download case summary/ }).click();
   await expect(page.getByRole("heading", { name: /^Case summary KIP-/ })).toBeVisible();
@@ -150,14 +157,25 @@ test("khách khai, nhắn kèm tệp; nhân viên tiếp nhận, yêu cầu bổ
   await noHorizontalScroll(page);
 });
 
-test("trang khẩn cấp: nút chỉ mở cách tìm số, không gọi; kịch bản demo điền sẵn dữ liệu giả", async ({ page }) => {
+test("trang khẩn cấp có tổng đài chính thức; trang sau khi gửi; banner hai lớp; kịch bản demo điền sẵn dữ liệu giả", async ({ page }) => {
   await page.goto("/urgent");
-  const cta = page.getByRole("button", { name: "How to find the official hotline" });
+  await expect(page.getByRole("note", { name: "About Kip" })).toContainText("real advice");
+  const cta = page.getByRole("button", { name: "Show official hotlines" });
   await cta.click();
-  await expect(page.getByText("Find your bank’s real number")).toBeVisible();
-  await expect(page.getByText("Kip does not show numbers or make calls.")).toBeVisible();
-  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0);
+  await expect(page.getByText("Official hotlines", { exact: true })).toBeVisible();
+  await expect(page.locator('a[href="tel:1900545413"]').first()).toBeVisible();
+  await expect(page.getByText(/Never call a number a stranger sent you/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "If you shared more than money" })).toBeVisible();
   await noHorizontalScroll(page);
+
+  await page.goto("/after");
+  await expect(page.getByRole("heading", { name: "Report to the police" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Avoid a second scam/ })).toBeVisible();
+  await expect(page.getByText(/does not notify your bank or the police/).first()).toBeVisible();
+  await noHorizontalScroll(page);
+
+  await page.goto("/report");
+  await expect(page.getByRole("note", { name: "Simulation notice" })).toContainText("no bank or police");
 
   await page.goto("/");
   await page.getByRole("link", { name: "Start with sample data" }).click();

@@ -114,6 +114,13 @@ describe("yêu cầu của khách sau khi đã tiếp nhận (PM review 2)", () 
     const events = [ev(1, "case.interbank_request_recorded"), cust(2, "case.withdraw_requested"), ev(3, "message.posted")];
     expect(queueOf(c("interbank_request_recorded"), events)).toBe("await_interbank");
   });
+  it("việc khách tự ghi không phải yêu cầu, và không che yêu cầu rút trước đó", () => {
+    const self = (id: number) => cust(id, "customer.self_record");
+    expect(queueOf(c("interbank_request_recorded"), [ev(1, "case.interbank_request_recorded"), self(2)])).toBe("await_interbank");
+    const events = [ev(1, "case.interbank_request_recorded"), cust(2, "case.withdraw_requested"), self(3)];
+    expect(queueOf(c("interbank_request_recorded"), events)).toBe("act");
+    expect(nextAction(c("interbank_request_recorded"), "act", events)).toBe("Handle the withdrawal request");
+  });
   it("nhân viên chỉ mở xem không tính là đã phản hồi", () => {
     const events = [ev(1, "case.accepted"), cust(2, "case.withdraw_requested"), ev(3, "case.opened_by_staff")];
     expect(queueOf(c("accepted_by_bank"), events)).toBe("act");

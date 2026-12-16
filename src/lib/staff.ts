@@ -44,7 +44,8 @@ const INTERNAL_ONLY = new Set(["case.opened_by_staff", "case.assigned", "case.pr
  */
 export function pendingCustomerAsk(events: EventRow[]): { kind: CustomerAsk; event: EventRow } | null {
   // Tệp đính kèm tin nhắn sinh thêm sự kiện evidence.uploaded ngay sau tin: không tính là "việc cuối" của khách.
-  const lastCustomer = [...events].reverse().find((e) => e.actor_kind === "customer" && e.event !== "evidence.uploaded");
+  // Việc khách tự ghi (đã gọi ngân hàng, đã báo công an…) là thông tin, không phải yêu cầu cần nhân viên trả lời.
+  const lastCustomer = [...events].reverse().find((e) => e.actor_kind === "customer" && e.event !== "evidence.uploaded" && e.event !== "customer.self_record");
   const kind = lastCustomer ? ASK_OF[lastCustomer.event] : undefined;
   if (!lastCustomer || !kind) return null;
   const lastStaff = [...events].reverse().find((e) => e.actor_kind === "bank_staff" && !INTERNAL_ONLY.has(e.event));
