@@ -1,4 +1,7 @@
+"use client";
 import { formatDateTime } from "@/lib/format";
+import { useLang } from "@/components/lang-provider";
+import { tFor } from "@/lib/i18n";
 import { caseMilestones } from "@/domain/milestones";
 import { MILESTONES, milestonesReached, stageOf, STAGE_LABEL, statusPair, type CaseState } from "@/domain/case-state";
 
@@ -79,9 +82,11 @@ export function StatusTrack({ state, everAccepted, everProcessing, compact }: { 
 
 /** Mốc thật của hồ sơ, mỗi mốc kèm giờ lấy từ nhật ký. Không dùng thanh tiến độ: mốc chưa xảy ra ghi "chưa có". */
 export function CaseMilestones({ state, events, bankName, compact }: { state: CaseState; events: { event: string; created_at: string }[]; bankName: string; compact?: boolean }) {
-  const rows = caseMilestones(state, events, bankName);
+  const lang = useLang();
+  const t = tFor(lang);
+  const rows = caseMilestones(state, events, bankName, lang);
   return (
-    <ol aria-label="Case milestones" className={compact ? "mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-flow-col sm:grid-rows-3" : "divide-y divide-container"}>
+    <ol aria-label={t("Case milestones", "Các mốc vụ việc")} className={compact ? "mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-flow-col sm:grid-rows-3" : "divide-y divide-container"}>
       {rows.map((m) => (
         <li key={m.key} aria-current={m.tone === "waiting" ? "step" : undefined}
           className={`flex items-start gap-3 ${compact ? "py-0.5" : "py-3 first:pt-0 last:pb-0"}`}>
@@ -89,7 +94,7 @@ export function CaseMilestones({ state, events, bankName, compact }: { state: Ca
           <span className="min-w-0 flex-1">
             <span className={`block leading-snug ${m.tone === "todo" ? "text-ink-muted" : "font-medium text-ink"}`}>{m.label}</span>
             <span className="block text-sm text-ink-muted tabular-nums">
-              {m.at ? formatDateTime(m.at) : m.tone === "waiting" ? (m.who === "customer" ? (compact ? "Waiting for customer" : "Waiting for you") : `Waiting for ${compact ? "the bank" : bankName}`) : "Not yet"}
+              {m.at ? formatDateTime(m.at, lang) : m.tone === "waiting" ? (m.who === "customer" ? (compact ? t("Waiting for customer", "Chờ khách") : t("Waiting for you", "Chờ bạn")) : t(`Waiting for ${compact ? "the bank" : bankName}`, `Chờ ${compact ? "ngân hàng" : bankName}`)) : t("Not yet", "Chưa có")}
             </span>
           </span>
         </li>

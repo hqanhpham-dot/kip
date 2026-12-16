@@ -53,31 +53,7 @@ export function Back({ href, children }: { href: string; children: ReactNode }) 
   return <Link href={href} className="inline-flex min-h-11 items-center text-sm font-medium text-primary-ink">← {children}</Link>;
 }
 
-export function Steps({ at, total }: { at: number; total: number }) {
-  return (
-    <div className="flex items-center gap-3" aria-label={`Step ${at} of ${total}`}>
-      <div className="flex flex-1 gap-1.5">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={`h-1.5 flex-1 rounded-full ${i < at ? "bg-primary" : "bg-container-high"}`} />
-        ))}
-      </div>
-      <span className="text-sm text-ink-muted">Step {at}/{total}</span>
-    </div>
-  );
-}
-
-export function Loading({ label = "Loading…" }: { label?: string }) {
-  return <p className="flex min-h-[100svh] items-start justify-center gap-2.5 px-5 py-10 text-ink-muted" role="status">
-      <span aria-hidden="true" className="mt-0.5 size-5 flex-none animate-spin rounded-full border-2 border-line border-t-primary-ink motion-reduce:animate-none" />{label}
-    </p>;
-}
-export function ErrorBox({ children }: { children: ReactNode }) {
-  return <div role="alert" className="mx-auto my-8 max-w-md rounded-2xl bg-danger-soft px-5 py-4 text-danger-ink">
-      <p className="font-medium">Something went wrong</p>
-      <div className="mt-1 text-sm">{children}</div>
-      <p className="mt-2 text-sm">Reload the page to try again. If it keeps happening, reset the demo on the <Link href="/about#reset" className="font-medium underline">About</Link> page.</p>
-    </div>;
-}
+export { Steps, Loading, ErrorBox } from "./ui-client";
 
 /** Khối nội dung kiểu ví điện tử: nền màu nhạt, bo tròn lớn, không viền. */
 export const card = "rounded-2xl bg-surface ring-1 ring-line [.staff_&]:rounded-[6px]";

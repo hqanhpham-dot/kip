@@ -52,3 +52,15 @@ export function findBannedPhrases(text: string, opts: { accepted: boolean }): Ba
   }
   return hits;
 }
+
+/** Lý do chặn bằng tiếng Việt, theo id luật (bản tiếng Anh ở trường why). */
+const WHY_VI: Record<string, string> = {
+  frozen: "Kip không phong tỏa được tài khoản và không có bằng chứng là đã phong tỏa.",
+  money_held: "Đừng nói tiền đang được giữ khi chưa có bằng chứng.",
+  will_recover: "Đừng hứa là sẽ lấy lại được tiền.",
+  recovered: "Đừng nói đã lấy lại được tiền khi chưa có bằng chứng.",
+  sent_to_bank: "Khi ngân hàng chưa tiếp nhận, chỉ nói là “đã gửi lên Kip”.",
+};
+export function bannedWhy(hit: BannedHit, lang: "vi" | "en"): string {
+  return lang === "vi" ? WHY_VI[hit.id] ?? hit.why : hit.why;
+}
