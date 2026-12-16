@@ -1,3 +1,4 @@
+import type { Lang } from "@/lib/i18n";
 import type { CaseState } from "@/domain/case-state";
 
 export interface CaseRow {
@@ -188,3 +189,77 @@ export const EVENT_LABELS: Record<string, string> = {
   "case.recovery_code_issued": "Customer created a recovery code",
   "case.access_recovered": "Case reopened in another browser",
 };
+
+// Bản tiếng Việt của các nhãn trên. Dùng labels(lang) trong giao diện; bản tiếng Anh ở trên giữ nguyên cho test và dữ liệu.
+const VI = {
+  PRIORITY_LABEL: { normal: "Bình thường", high: "Cao", urgent: "Khẩn" } as Record<Priority, string>,
+  CHANNELS: { bank_transfer: "Chuyển khoản ngân hàng", ewallet: "Ví điện tử", card: "Thẻ", other: "Khác" } as Record<string, string>,
+  INDICATOR_KINDS: {
+    phone: { label: "Số điện thoại", placeholder: "Số đã gọi hoặc nhắn tin cho bạn" },
+    social: { label: "Zalo, Facebook, Telegram", placeholder: "Tên tài khoản hoặc đường link trang cá nhân" },
+    url: { label: "Đường link", placeholder: "Đường link họ gửi cho bạn" },
+    ewallet: { label: "Ví điện tử", placeholder: "Số ví hoặc tên ví" },
+    other: { label: "Khác", placeholder: "Ghi ngắn gọn" },
+  } as Record<string, { label: string; placeholder: string }>,
+  EVIDENCE_KINDS: {
+    transaction_screenshot: "Ảnh chụp giao dịch",
+    receipt: "Biên lai chuyển khoản",
+    statement: "Sao kê tài khoản",
+    chat: "Tin nhắn",
+    other: "Khác",
+  } as Record<string, string>,
+  REVIEW_LABEL: { unreviewed: "Chưa xem", usable: "Đã xem, dùng được", unclear: "Cần bản rõ hơn", not_relevant: "Không liên quan" } as Record<ReviewStatus, string>,
+  OUTCOMES: {
+    refunded_full: "Ngân hàng ghi nhận đã hoàn đủ tiền",
+    refunded_partial: "Ngân hàng ghi nhận đã hoàn một phần",
+    not_refunded: "Không hoàn được tiền",
+    withdrawn: "Khách đã rút vụ việc",
+    duplicate: "Trùng với vụ việc khác",
+    out_of_scope: "Ngoài phạm vi xử lý",
+    referred_police: "Chuyển sang công an",
+  } as Record<string, string>,
+  SCAM_TYPES: {
+    impersonation_authority: "Giả danh công an, cơ quan nhà nước",
+    investment: "Đầu tư hứa lãi cao",
+    online_job: "Việc làm online, làm nhiệm vụ nhận tiền",
+    shopping: "Mua hàng, đặt cọc online",
+    romance: "Làm quen, hẹn hò qua mạng",
+    loan: "Vay tiền online",
+    other: "Khác",
+  } as Record<string, string>,
+  RELATIONS: { child: "Con", spouse: "Vợ hoặc chồng", parent: "Bố hoặc mẹ", sibling: "Anh chị em", other: "Khác" } as Record<string, string>,
+  EVENT_LABELS: {
+    "case.submitted": "Đã gửi vụ việc lên Kip",
+    "case.accepted": "Ngân hàng mô phỏng đã tiếp nhận vụ việc",
+    "case.declined": "Ngân hàng mô phỏng không tiếp nhận vụ việc",
+    "case.info_requested": "Ngân hàng cần bổ sung thông tin",
+    "case.info_confirmed": "Ngân hàng đã nhận thông tin bổ sung",
+    "case.interbank_request_recorded": "Nhân viên ghi nhận đã gửi đề nghị hỗ trợ",
+    "case.response_recorded": "Nhân viên ghi nhận phản hồi của ngân hàng nhận tiền",
+    "case.closed": "Đã đóng vụ việc",
+    "case.closed_early": "Đã đóng vụ việc",
+    "case.withdrawn": "Khách đã rút vụ việc",
+    "case.withdraw_requested": "Khách đề nghị rút vụ việc",
+    "case.info_submitted": "Khách đã gửi thông tin bổ sung",
+    "customer.self_record": "Khách tự ghi lại",
+    "message.posted": "Có tin nhắn mới",
+    "case.link_set": "Nhân viên liên kết hai vụ việc liên quan",
+    "case.correction": "Khách gửi đính chính",
+    "owner.verified": "Ngân hàng đã xác minh chủ tài khoản",
+    "owner.contacted": "Nhân viên đã liên hệ chủ tài khoản",
+    "police_doc.received": "Đã nhận văn bản của công an",
+    "case.opened_by_staff": "Nhân viên đã mở vụ việc",
+    "case.assigned": "Đổi người phụ trách",
+    "case.priority_set": "Đổi mức ưu tiên",
+    "case.escalated": "Nhân viên chuyển lên trưởng nhóm",
+    "case.escalation_resolved": "Trưởng nhóm đã xử lý yêu cầu chuyển lên",
+    "evidence.reviewed": "Nhân viên đã xem bằng chứng",
+    "evidence.uploaded": "Khách tải lên tệp bằng chứng",
+    "evidence.deleted_by_customer": "Khách xóa một tệp bằng chứng",
+    "case.recovery_code_issued": "Khách tạo mã mở lại",
+    "case.access_recovered": "Vụ việc được mở lại trên trình duyệt khác",
+  } as Record<string, string>,
+};
+const EN = { PRIORITY_LABEL, CHANNELS, INDICATOR_KINDS, EVIDENCE_KINDS, REVIEW_LABEL, OUTCOMES, SCAM_TYPES, RELATIONS, EVENT_LABELS };
+export type Labels = typeof EN;
+export const labels = (lang: Lang): Labels => (lang === "vi" ? VI : EN);

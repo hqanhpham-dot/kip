@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type Lang, tFor } from "@/lib/i18n";
 
 /**
  * Dữ liệu khai báo (PRD, mục "Dữ liệu cần thu và lưu"). Chỉ thu những gì
@@ -63,16 +64,17 @@ export interface Form01Check { field: string; label: string; status: FieldStatus
  * - bank_lookup: khách chọn "chưa biết", ngân hàng tra nội bộ được (không chặn)
  * - missing: thiếu thật, chặn gửi giao dịch đó
  */
-export function checkForm01(tx: TransactionDraft): Form01Check[] {
+export function checkForm01(tx: TransactionDraft, lang: Lang = "en"): Form01Check[] {
+  const t = tFor(lang);
   const st = (v: unknown): FieldStatus => (v === UNKNOWN ? "bank_lookup" : "complete");
   const checks: Form01Check[] = [
-    { field: "datetime", label: "Transaction date and time", status: "complete" },
-    { field: "amount", label: "Amount", status: "complete" },
-    { field: "sender_account", label: "Sending account", status: "bank_lookup" },
-    { field: "receiving_account", label: "Receiving account",
+    { field: "datetime", label: t("Transaction date and time", "Ngày giờ giao dịch"), status: "complete" },
+    { field: "amount", label: t("Amount", "Số tiền"), status: "complete" },
+    { field: "sender_account", label: t("Sending account", "Tài khoản chuyển"), status: "bank_lookup" },
+    { field: "receiving_account", label: t("Receiving account", "Tài khoản nhận"),
       status: tx.receivingAccount === UNKNOWN ? (tx.hasReceiptImage ? "bank_lookup" : "missing") : "complete" },
-    { field: "receiving_bank", label: "Receiving bank", status: st(tx.receivingBank) },
-    { field: "trace_code", label: "Transaction reference", status: st(tx.traceCode) },
+    { field: "receiving_bank", label: t("Receiving bank", "Ngân hàng nhận tiền"), status: st(tx.receivingBank) },
+    { field: "trace_code", label: t("Transaction reference", "Mã giao dịch"), status: st(tx.traceCode) },
   ];
   return checks;
 }

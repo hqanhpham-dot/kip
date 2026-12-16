@@ -1,3 +1,5 @@
+import { type Lang, tFor } from "@/lib/i18n";
+
 /**
  * Máy trạng thái hồ sơ Kip (PRD Phase 2, mục "Mô hình trạng thái hồ sơ").
  *
@@ -101,24 +103,26 @@ export const RECORD_ONLY_EVENTS = ["owner.verified", "police_doc.received"] as c
  * Trạng thái hiển thị cho khách luôn là hai dòng: Kip và ngân hàng (Phase 4).
  * Hàm này chỉ suy ra từ trạng thái đã xác nhận, không đoán.
  */
-export function statusPair(state: CaseState): { kip: string; bank: string } {
+export function statusPair(state: CaseState, lang: Lang = "en"): { kip: string; bank: string } {
+  const t = tFor(lang);
+  const got = t("Case received", "Đã nhận vụ việc");
   switch (state) {
     case S.S1:
-      return { kip: "Not sent", bank: "Nothing received" };
+      return { kip: t("Not sent", "Chưa gửi"), bank: t("Nothing received", "Chưa nhận gì") };
     case S.S2:
-      return { kip: "Case received", bank: "Not accepted yet" };
+      return { kip: got, bank: t("Not accepted yet", "Chưa tiếp nhận") };
     case S.S5:
-      return { kip: "Case received", bank: "Not accepted (reason given)" };
+      return { kip: got, bank: t("Not accepted (reason given)", "Không tiếp nhận (có nêu lý do)") };
     case S.S4:
-      return { kip: "Case received", bank: "Needs more from you" };
+      return { kip: got, bank: t("Needs more from you", "Cần bạn bổ sung thông tin") };
     case S.S8:
-      return { kip: "Case received", bank: "Case closed" };
+      return { kip: got, bank: t("Case closed", "Đã đóng vụ việc") };
     case S.S6:
-      return { kip: "Case received", bank: "In progress: request sent to the receiving bank" };
+      return { kip: got, bank: t("In progress: request sent to the receiving bank", "Đang xử lý: đã gửi yêu cầu sang ngân hàng nhận tiền") };
     case S.S7:
-      return { kip: "Case received", bank: "In progress: receiving bank's response recorded" };
+      return { kip: got, bank: t("In progress: receiving bank's response recorded", "Đang xử lý: đã ghi nhận phản hồi của ngân hàng nhận tiền") };
     default:
-      return { kip: "Case received", bank: "Accepted" };
+      return { kip: got, bank: t("Accepted", "Đã tiếp nhận") };
   }
 }
 
@@ -150,6 +154,17 @@ export const STAGE_LABEL: Record<Stage, string> = {
   declined: "Not accepted by bank",
   closed: "Closed",
 };
+
+export const STAGE_LABEL_VI: Record<Stage, string> = {
+  draft: "Chưa gửi",
+  sent: "Đã gửi lên Kip",
+  accepted: "Ngân hàng đã tiếp nhận",
+  processing: "Đang xử lý",
+  needs_info: "Cần khách bổ sung",
+  declined: "Ngân hàng không tiếp nhận",
+  closed: "Đã đóng",
+};
+export const stageLabel = (stage: Stage, lang: Lang = "en") => (lang === "vi" ? STAGE_LABEL_VI : STAGE_LABEL)[stage];
 
 /** Ba mốc chính, theo thứ tự. Trả về số mốc đã đạt (0 đến 3). */
 export const MILESTONES = [
