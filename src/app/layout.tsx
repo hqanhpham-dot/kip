@@ -2,7 +2,7 @@ import type React from "react";
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { SimulationBanner } from "@/components/simulation-banner";
+import { SIMULATION_TEXT, SimulationBanner } from "@/components/simulation-banner";
 import { DemoBar } from "@/components/demo-bar";
 import Link from "next/link";
 import { TAGLINE } from "@/lib/brand";
@@ -41,13 +41,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${beVietnamPro.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-paper text-ink">
-        <SimulationBanner />
+        <Suspense fallback={<div role="note" aria-label="Simulation notice" className="w-full border-b border-line bg-caution-soft px-4 py-2 text-center text-sm font-medium text-caution-ink">{SIMULATION_TEXT}</div>}><SimulationBanner /></Suspense>
         <Suspense fallback={<div className="h-[45px] border-b border-line bg-surface print:hidden" />}><DemoBar /></Suspense>
         {children}
         <footer className="mt-auto border-t border-line px-5 py-6 text-sm text-ink-muted print:hidden">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <span>Kip · portfolio project, fake data</span>
-            <Link href="/about" className="inline-flex min-h-11 items-center font-medium text-primary-ink">About the demo and privacy</Link>
+            <span>Kip is a portfolio project by <a href="https://pham-hoang-quynh-anh.pages.dev" className="font-medium text-primary-ink underline-offset-2 hover:underline">Phạm Hoàng Quỳnh Anh</a>. It cannot help with a real case: call your bank and the police.</span>
+            <span className="flex flex-wrap gap-x-5">
+              <Link href="/after" className="inline-flex min-h-11 items-center font-medium text-primary-ink">After you report</Link>
+              <Link href="/about" className="inline-flex min-h-11 items-center font-medium text-primary-ink">About the demo and privacy</Link>
+            </span>
           </div>
         </footer>
       </body>
