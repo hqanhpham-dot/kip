@@ -31,7 +31,7 @@ export function DemoBar() {
     <nav aria-label={t("Demo navigation", "Điều hướng bản demo")} className="print:hidden flex w-full items-center justify-between gap-3 border-b border-line bg-surface px-4 py-1.5 text-sm">
       <span className="flex min-w-0 items-center gap-2.5">
         <Link href="/" className="inline-flex min-h-9 flex-none items-center gap-1.5 font-medium text-ink" aria-label={t("Kip, go to home page", "Kip, về trang chủ")}><LogoMark size={26} /><span className="hidden sm:inline">Kip</span></Link>
-        <span className="truncate text-ink-muted"><span className="hidden min-[400px]:inline">{t("Role: ", "Vai: ")}</span><b className="font-medium text-ink">{staff ? <>{t("Bank staff", "Nhân viên ngân hàng")}<span className="hidden md:inline">{t(" (simulated)", " (mô phỏng)")}</span></> : t("Customer", "Khách hàng")}</b></span>
+        <span className="truncate text-ink-muted"><span className="hidden min-[400px]:inline">{t("Role: ", "Vai: ")}</span><b className="font-medium text-ink">{staff ? <>{t("Bank staff", "Nhân viên")}<span className="hidden md:inline">{t(" (simulated)", " ngân hàng (mô phỏng)")}</span></> : t("Customer", "Khách hàng")}</b></span>
       </span>
       <span className="flex flex-none items-center gap-3 sm:gap-4">
         <Link href="/#try-demo" className="hidden min-h-9 items-center font-medium text-primary-ink min-[360px]:inline-flex">{t("Guide", "Hướng dẫn")}</Link>
