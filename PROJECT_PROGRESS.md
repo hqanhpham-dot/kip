@@ -28,7 +28,7 @@
 - Màn nhân viên trên điện thoại có ô đổi vai; trang khai báo giữ chỗ khi tải để chân trang không nhảy.
 
 ## Case study
-Bản tiếng Anh cho portfolio nằm ngoài repo (Claude Docs), dùng nội dung của file này và `docs/pm-review-2026-12-14.md`.
+Bản tiếng Anh cho portfolio nằm ngoài repo, dùng nội dung của file này và `docs/pm-review-2026-12-14.md`.
 
 ## 2026-12-14: đường dẫn tiếng Anh và đợt UI/UX
 - Đường dẫn đổi sang tiếng Anh: /urgent, /report (?sample=1), /case/[id], /case/[id]/summary, /reopen, /inbox, /staff, /staff/[id], /staff/metrics, /staff/settings, /about. Link cũ tiếng Việt chuyển hướng vĩnh viễn (next.config.ts).
