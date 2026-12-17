@@ -3,6 +3,7 @@
  * kiểm lại ngày CHECKED_ON. Khi sửa số, sửa cả ngày kiểm và đường dẫn nguồn.
  */
 export const HOTLINES_CHECKED_ON = "16 Dec 2026";
+export const HOTLINES_CHECKED_ON_VI = "16/12/2026";
 
 export interface Hotline { bank: string; display: string; tel: string; note?: string; source: string }
 

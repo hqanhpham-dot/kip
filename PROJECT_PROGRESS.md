@@ -44,3 +44,11 @@ Bản tiếng Anh cho portfolio nằm ngoài repo (Claude Docs), dùng nội dun
 - Migration 019 `record_self_action`: khách tự ghi việc đã làm lên dòng thời gian.
 - Giữ giao diện tiếng Anh (quyết định của chủ dự án ngày 16/12/2026).
 - Kiểm tra: lint, typecheck, unit 143, DB 78, build, check:secrets, E2E 14 (390px và 1280px).
+
+## 2026-12-16: giao diện song ngữ tiếng Việt và tiếng Anh
+- Mọi trang nằm dưới `src/app/[lang]/` (vi, en). `src/proxy.ts` giữ nguyên đường dẫn cũ và chọn ngôn ngữ theo thứ tự: `?lang=`, cookie `kip_lang`, Accept-Language (vi* ra tiếng Việt, còn lại tiếng Anh). Chuyển hướng 301 cũ vẫn chạy.
+- Nút VI | EN trong thanh demo. Chuỗi viết theo cặp `t("English", "Tiếng Việt")` (`src/lib/i18n.ts`, `src/components/lang-provider.tsx`); hàm miền nhận `lang`, mặc định "en".
+- Bản tiếng Việt theo bộ copy của chủ dự án: xưng "bạn", câu ngắn, việc cần làm đứng trước; thuật ngữ thống nhất (Vụ việc, Bản tóm tắt vụ việc, Mốc, Mã tham chiếu cuộc gọi, Bằng chứng, Ngân hàng nhận tiền, Ngân hàng chuyển tiền, Lừa đảo chiếm đoạt tiền lần hai, Mẫu 01).
+- Câu gửi khách ghi theo ngôn ngữ lúc thao tác; đều qua bộ lọc câu cấm SQL. Chưa dịch (nằm trong DB): dữ liệu mẫu của `start_demo`, thư mô phỏng, nhãn của `deadline_rules`, nhật ký cũ trên prod.
+- Không đổi DB, không có migration mới.
+- Kiểm tra: lint, typecheck, unit 146, build, E2E 18 (thêm `e2e/vietnamese.e2e.ts`), quét 11 trang tiếng Việt ở 320 đến 1280px không tràn ngang.

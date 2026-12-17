@@ -5,7 +5,9 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 // Mọi test: CSP không được chặn gì của chính app (Supabase, Turnstile, ảnh bằng chứng).
 const cspViolations = new WeakMap<Page, string[]>();
-test.beforeEach(({ page }) => {
+// Trình duyệt vi-VN mặc định thấy tiếng Việt; bộ test này kiểm tra bản tiếng Anh nên đặt sẵn cookie ngôn ngữ.
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: "kip_lang", value: "en", url: baseURL! }]);
   const seen: string[] = [];
   cspViolations.set(page, seen);
   page.on("console", (m) => { if (/Content Security Policy|Refused to (load|connect|frame|execute)/i.test(m.text())) seen.push(m.text().slice(0, 200)); });
